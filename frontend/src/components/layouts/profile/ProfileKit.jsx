@@ -155,9 +155,9 @@ export const RangePager = ({ label, start, count, total, hasPrevious, hasNext, o
 };
 
 export const StatGrid = ({ items }) => (
-  <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border-subtle bg-border-subtle sm:grid-cols-4'>
+  <dl className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
     {items.map(({ label, value, hint }) => (
-      <div key={label} className='bg-surface-1 px-4 py-3'>
+      <div key={label} className='rounded-2xl border border-border-subtle bg-surface-1 px-4 py-3'>
         <dt className='text-caption text-fg-muted'>{label}</dt>
         <dd className='mt-1 text-title-sm font-semibold text-fg tabular'>{value}</dd>
         {hint && <dd className='text-caption text-fg-muted'>{hint}</dd>}

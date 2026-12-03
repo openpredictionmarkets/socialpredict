@@ -2,17 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { API_URL } from '../../../../config';
 import { useAuth } from '../../../../helpers/AuthContent';
-import { ActivityTable, Cell } from '../../../activity/ActivityKit';
 import { formatDateTime, formatNumber, formatRelative } from '../../../../utils/format';
 import { LoginGate, PanelState, RangePager, StatGrid } from '../ProfileKit';
 
 const PAGE_SIZE = 20;
-const COLUMNS = [
-    { key: 'market', label: 'Market' },
-    { key: 'yes', label: 'Yes', className: 'w-16 text-right sm:w-20' },
-    { key: 'no', label: 'No', className: 'w-16 text-right sm:w-20' },
-    { key: 'last', label: 'Last trade', className: 'hidden w-28 text-right sm:table-cell' },
-];
 const PortfolioTabContent = ({ username }) => {
     const [positions, setPositions] = useState([]);
     const [page, setPage] = useState(0);
@@ -76,30 +69,29 @@ const PortfolioTabContent = ({ username }) => {
                         { label: 'Total shares', value: formatNumber(sum('yesSharesOwned') + sum('noSharesOwned')) },
                     ]}
                 />
-                <ActivityTable caption='Positions by market' columns={COLUMNS}>
-                    {visiblePositions.map((position, index) => (
-                        <tr key={position.marketId || index}>
-                            <Cell className='min-w-0'>
-                                <Link to={`/markets/${position.marketId}`} className='line-clamp-2 rounded-sm font-medium text-fg underline-offset-2 hover:underline'>
-                                    {position.questionTitle || 'Unknown market'}
+                <section aria-label='Positions by market' className='overflow-hidden rounded-2xl border border-border-subtle bg-surface-1'>
+                    <ul className='divide-y divide-border-subtle'>
+                        {visiblePositions.map((position, index) => (
+                            <li key={position.marketId || index}>
+                                <Link to={`/markets/${position.marketId}`} className='flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2'>
+                                    <span className='min-w-0 flex-1'>
+                                        <span className='line-clamp-2 text-body-sm font-semibold text-fg sm:text-body'>{position.questionTitle || 'Unknown market'}</span>
+                                        {position.lastBetPlaced && (
+                                            <time dateTime={position.lastBetPlaced} title={formatDateTime(position.lastBetPlaced)} className='text-caption tabular text-fg-muted'>
+                                                Last trade {formatRelative(position.lastBetPlaced)}
+                                            </time>
+                                        )}
+                                    </span>
+                                    <span className='flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center'>
+                                        {position.yesSharesOwned > 0 && <span className='rounded-md bg-yes/15 px-2 py-1 text-caption font-semibold tabular text-yes'>Yes · {formatNumber(position.yesSharesOwned)}</span>}
+                                        {position.noSharesOwned > 0 && <span className='rounded-md bg-no/15 px-2 py-1 text-caption font-semibold tabular text-no'>No · {formatNumber(position.noSharesOwned)}</span>}
+                                    </span>
+                                    <span className='sr-only'>shares</span>
                                 </Link>
-                            </Cell>
-                            <Cell className={`text-right tabular ${position.yesSharesOwned > 0 ? 'font-semibold text-yes' : 'text-fg-muted'}`}>
-                                {position.yesSharesOwned > 0 ? formatNumber(position.yesSharesOwned) : '–'}
-                            </Cell>
-                            <Cell className={`text-right tabular ${position.noSharesOwned > 0 ? 'font-semibold text-no' : 'text-fg-muted'}`}>
-                                {position.noSharesOwned > 0 ? formatNumber(position.noSharesOwned) : '–'}
-                            </Cell>
-                            <Cell className='hidden text-right text-fg-muted sm:table-cell'>
-                                {position.lastBetPlaced && (
-                                    <time dateTime={position.lastBetPlaced} title={formatDateTime(position.lastBetPlaced)} className='tabular'>
-                                        {formatRelative(position.lastBetPlaced)}
-                                    </time>
-                                )}
-                            </Cell>
-                        </tr>
-                    ))}
-                </ActivityTable>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
                 <RangePager
                     label='Portfolio'
                     start={start}
