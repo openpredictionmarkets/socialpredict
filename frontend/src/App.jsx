@@ -1,11 +1,12 @@
 import React from 'react';
-import { BrowserRouter as Router, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router } from 'react-router-dom';
 import { ErrorBoundary } from 'react-error-boundary';
 import { AuthProvider } from './helpers/AuthContent';
 import AppRoutes from './helpers/AppRoutes';
 import Sidebar from './components/shell/Sidebar';
 import { MobileBottomNav, MobileTopBar } from './components/shell/MobileNav';
 import { ThemeProvider } from './components/ui/ThemeProvider';
+import { ToastHost } from './components/ui/Toast';
 import { LoginDialogHost } from './components/modals/login/LoginModal';
 
 function ErrorFallback({ error, resetErrorBoundary }) {
@@ -28,12 +29,7 @@ function ErrorFallback({ error, resetErrorBoundary }) {
   );
 }
 
-// Market detail pages own the mobile bottom area for the trade bar.
-const hidesBottomNav = (pathname) => /^\/markets\/(\d+|group\/[^/]+)$/.test(pathname);
-
 function Shell() {
-  const location = useLocation();
-  const tradeBarPage = hidesBottomNav(location.pathname);
   return (
     <div className='flex min-h-dvh bg-canvas text-fg'>
       <a href='#main' className='skip-link'>
@@ -45,15 +41,14 @@ function Shell() {
         <main
           id='main'
           tabIndex={-1}
-          className={`mx-auto w-full max-w-content flex-1 px-4 pt-5 sm:px-6 md:pt-8 lg:px-8 focus:outline-none ${
-            tradeBarPage ? 'pb-28 md:pb-12' : 'pb-24 md:pb-12'
-          }`}
+          className='mx-auto w-full max-w-content flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-12 md:pt-8 lg:px-8 focus:outline-none'
         >
           <AppRoutes />
         </main>
       </div>
-      <MobileBottomNav hidden={tradeBarPage} />
+      <MobileBottomNav />
       <LoginDialogHost />
+      <ToastHost />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'sp-theme';
 const PREFERENCES = ['dark', 'light', 'system'];
@@ -27,11 +27,17 @@ export const ThemeProvider = ({ children }) => {
   const [preference, setPreferenceState] = useState(readPreference);
   const [system, setSystem] = useState(systemTheme);
   const theme = preference === 'system' ? system : preference;
+  const preferenceRef = useRef(preference);
 
+  // Themes are applied before the state update so children that read tokens while rendering see the new values.
   useEffect(() => {
     if (!window.matchMedia) return undefined;
     const query = window.matchMedia('(prefers-color-scheme: light)');
-    const onChange = () => setSystem(query.matches ? 'light' : 'dark');
+    const onChange = () => {
+      const next = query.matches ? 'light' : 'dark';
+      if (preferenceRef.current === 'system') applyTheme(next);
+      setSystem(next);
+    };
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
@@ -47,6 +53,8 @@ export const ThemeProvider = ({ children }) => {
     } catch {
       // Storage can be unavailable (private mode); the choice still applies for this visit.
     }
+    preferenceRef.current = next;
+    applyTheme(next === 'system' ? systemTheme() : next);
     setPreferenceState(next);
   }, []);
 
