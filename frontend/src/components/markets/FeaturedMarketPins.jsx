@@ -39,8 +39,8 @@ const SingleSparkline = ({ details }) => {
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio='none' className='h-full w-full' role='img' aria-label={`Chance of Yes over time, now ${formatProbability(p)}`}>
       <Gridlines />
-      <path d={area} fill='rgb(var(--yes) / 0.08)' />
-      <path d={path} fill='none' stroke='rgb(var(--yes))' strokeWidth='2' vectorEffect='non-scaling-stroke' strokeLinejoin='round' />
+      <path d={area} style={{ fill: 'rgb(var(--yes) / 0.08)' }} />
+      <path d={path} fill='none' style={{ stroke: 'rgb(var(--yes))' }} strokeWidth='2' vectorEffect='non-scaling-stroke' strokeLinejoin='round' />
     </svg>
   );
 };

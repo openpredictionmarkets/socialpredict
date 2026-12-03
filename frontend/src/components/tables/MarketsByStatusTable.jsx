@@ -5,7 +5,7 @@ import MarketList, { EmptyState, MarketListSkeleton } from '../markets/MarketLis
 import { groupMarketRows } from '../../helpers/marketGroups';
 
 const DEFAULT_LIMIT = 20;
-const DEFAULT_CREATOR_EMOJI = '👤';
+const DEFAULT_CREATOR_EMOJI = 'NONE'; // creatorEmoji() treats this as missing, so the avatar shows an initial
 
 const toNumber = (value, fallback = 0) => {
   if (typeof value === 'number') {
