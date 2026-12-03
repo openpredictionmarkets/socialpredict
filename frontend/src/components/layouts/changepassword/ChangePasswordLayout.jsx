@@ -84,14 +84,14 @@ function ChangePasswordLayout() {
     );
 
     return (
-        <div className='mx-auto max-w-md space-y-6'>
+        <div className='mx-auto max-w-md space-y-6 pt-4 sm:pt-10'>
             <header className='space-y-2'>
                 <h1 className='page-title'>Change your password</h1>
                 <p className='text-body text-fg-secondary'>
                     You need to set a new password before continuing. You’ll be logged out afterwards so you can sign in with it.
                 </p>
             </header>
-            <form onSubmit={handleSubmit} className='panel panel-pad space-y-5' noValidate>
+            <form onSubmit={handleSubmit} className='space-y-5 rounded-3xl border border-border-subtle bg-surface-1 p-6 sm:p-7' noValidate>
                 {field('current-password', 'Current password', currentPassword, handleCurrentPasswordChange, 'current-password')}
                 <div>
                     {field('new-password', 'New password', newPassword, handleNewPasswordChange, 'new-password', 'new-password-requirements')}
@@ -102,7 +102,7 @@ function ChangePasswordLayout() {
                 {field('confirm-new-password', 'Confirm new password', confirmPassword, handleConfirmPasswordChange, 'new-password')}
                 {error && <InlineAlert>{error}</InlineAlert>}
                 {success && <InlineAlert tone='success'>{success}</InlineAlert>}
-                <button type='submit' className='btn btn-primary w-full' disabled={Boolean(success)}>
+                <button type='submit' className='btn btn-primary btn-lg w-full' disabled={Boolean(success)}>
                     Save new password
                 </button>
             </form>
