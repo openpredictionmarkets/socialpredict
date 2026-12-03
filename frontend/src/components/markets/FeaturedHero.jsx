@@ -54,7 +54,7 @@ const Slide = ({ card }) => {
             <p className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
               <span className='text-[3.5rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-fg'>{pct(card.p)}</span>
               <span className='text-body font-medium text-fg-secondary'>chance</span>
-              {delta !== null && <PointChange value={delta} suffix=' this week' className='text-body-sm' />}
+              {delta !== null && <PointChange value={delta} suffix={Math.abs(delta) === 1 ? ' pt this week' : ' pts this week'} className='text-body-sm' />}
             </p>
             {open && (
               <div className='mt-6 grid grid-cols-2 gap-3'>

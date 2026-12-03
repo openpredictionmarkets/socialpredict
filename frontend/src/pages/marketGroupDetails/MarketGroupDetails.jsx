@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Redirect, useParams } from 'react-router-dom';
+import { Link, Redirect, useLocation, useParams } from 'react-router-dom';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { CHIP_CLASS } from '../../components/ui/Market';
 import { InlineAlert } from '../../components/trade/TradeFields';
@@ -8,6 +8,7 @@ import { getMarketGroupDetails } from '../../api/marketsApi';
 
 function MarketGroupDetails() {
   const { groupId } = useParams();
+  const { search } = useLocation();
   const [groupData, setGroupData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,10 +51,12 @@ function MarketGroupDetails() {
 
   const group = groupData?.group || {};
   const answers = [...(groupData?.answers || [])].sort((left, right) => left.displayOrder - right.displayOrder);
-  const firstChildMarketId = answers[0]?.marketId;
+  const wanted = Number(new URLSearchParams(search).get('answer'));
+  const targetMarketId = answers.find((a) => Number(a.marketId) === wanted)?.marketId || answers[0]?.marketId;
 
-  if (firstChildMarketId) {
-    return <Redirect to={`/markets/${firstChildMarketId}`} />;
+  // The group page lives on a child market's URL; the query carries the answer and side picked on a card.
+  if (targetMarketId) {
+    return <Redirect to={`/markets/${targetMarketId}${search}`} />;
   }
 
   const status = String(group.lifecycleStatus || group.status || 'unknown');

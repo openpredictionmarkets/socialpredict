@@ -2,36 +2,30 @@ import React from 'react';
 import Dialog from '../ui/Dialog';
 import TradeTabs from '../tabs/TradeTabs';
 import { openLogin } from '../modals/login/LoginModal';
-import { formatProbability } from '../../utils/format';
+import { pct } from '../markets/MarketKit';
+import { TradeBarShell } from './DetailKit';
 
-// Below xl the trade panel lives in a sheet opened from this bar. On phones it sits above the bottom nav;
-// on tablets it spans the content area beside the rail or sidebar.
-export const TradeBarShell = ({ children }) => (
-  <div
-    data-trade-zone
-    className='fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-sticky border-t border-border-subtle bg-surface-1 px-4 py-2.5 md:bottom-0 md:left-rail md:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:left-sidebar xl:hidden'
-  >
-    <div className='mx-auto max-w-content'>{children}</div>
-  </div>
-);
+export { TradeBarShell };
 
-export const LoginToTrade = () => (
-  <button type='button' className='btn btn-primary w-full' onClick={() => openLogin()}>
+export const LoginToTrade = ({ className = 'w-full' }) => (
+  <button type='button' className={`inline-flex h-12 items-center justify-center rounded-xl bg-accent px-5 text-[0.9375rem] font-semibold text-on-accent transition-colors hover:bg-accent-hover ${className}`} onClick={() => openLogin()}>
     Log in to trade
   </button>
 );
 
+const BAR_BUTTON = 'inline-flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 text-[0.9375rem] font-semibold transition-colors';
+
 export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onPick }) => (
   <TradeBarShell>
     {isLoggedIn ? (
-      <div className='grid grid-cols-2 gap-2'>
-        <button type='button' className='btn btn-yes min-w-0' onClick={() => onPick('YES')}>
-          <span className='truncate'>{yesLabel}</span>
-          <span className='tabular opacity-80'>{formatProbability(probability)}</span>
+      <div className='grid grid-cols-2 gap-2.5'>
+        <button type='button' className={`${BAR_BUTTON} bg-yes text-on-yes hover:bg-yes-hover`} onClick={() => onPick('YES')}>
+          <span className='truncate'>Buy {yesLabel}</span>
+          <span className='tabular-nums opacity-80'>{pct(probability)}</span>
         </button>
-        <button type='button' className='btn btn-no min-w-0' onClick={() => onPick('NO')}>
-          <span className='truncate'>{noLabel}</span>
-          <span className='tabular opacity-80'>{formatProbability(1 - probability)}</span>
+        <button type='button' className={`${BAR_BUTTON} bg-no text-on-no hover:bg-no-hover`} onClick={() => onPick('NO')}>
+          <span className='truncate'>Buy {noLabel}</span>
+          <span className='tabular-nums opacity-80'>{pct(1 - probability)}</span>
         </button>
       </div>
     ) : (

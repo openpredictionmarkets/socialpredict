@@ -1,15 +1,14 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import LoadingSpinner from '../loaders/LoadingSpinner';
-import GroupedMarketChart, { MAX_SERIES, answerProbability } from '../charts/GroupedMarketChart';
-import MarketTagChips from '../markets/MarketTagChips';
-import StewardTag, { stewardUsernameFor } from '../markets/StewardTag';
+import { MAX_SERIES, answerProbability } from '../charts/GroupedMarketChart';
+import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
+import { stewardUsernameFor } from '../markets/StewardTag';
 import { creatorEmoji as emojiFor } from '../markets/MarketList';
 import TradeTabs from '../tabs/TradeTabs';
 import Dialog from '../ui/Dialog';
 import Icon from '../ui/Icon';
 import { toast } from '../ui/Toast';
-import { Avatar, CHIP_CLASS, CoinAmount } from '../ui/Market';
+import { CoinAmount } from '../ui/Market';
 import { InlineAlert } from '../trade/TradeFields';
 import GroupedAnswers from '../marketGroups/GroupedAnswers';
 import GroupedActivityTabs, { withRateLimitRetry } from '../marketGroups/GroupedActivity';
@@ -17,12 +16,16 @@ import GroupedResolveDialog from '../marketGroups/GroupedResolveDialog';
 import { AddAnswerForm, AnswerReview, GroupAmendmentForm } from '../marketGroups/GroupedStewardTools';
 import MarketAbout from './MarketAbout';
 import { LoginToTrade, TradeBarShell } from './MarketTradeBar';
+import { ClosedTicket, DetailHeader, PANEL, RelatedMarkets, TicketCard, useRelated, useTradeIntent } from './DetailKit';
+import { historyFromDetails, pct } from '../markets/MarketKit';
+import { topicForMarket } from '../markets/topics';
+import useMediaQuery from '../../hooks/useMediaQuery';
 import { openLogin } from '../modals/login/LoginModal';
 import { resolveMarketGroup } from '../modals/resolution/ResolveUtils';
 import { summarizeGroupedResolutions } from '../../helpers/marketGroups';
 import { getMarketGroupDetails } from '../../api/marketsApi';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
-import { formatDate, formatDateTime, formatNumber, formatProbability, formatRelative } from '../../utils/format';
+import { formatDate, formatNumber, formatProbability } from '../../utils/format';
 
 const toNumber = (value, fallback = 0) => {
   const parsed = Number(value);
@@ -79,10 +82,10 @@ const isOpenForTrading = (market) => {
   return Boolean(closeDate && !Number.isNaN(closeDate.getTime()) && closeDate > new Date());
 };
 
-const Stat = ({ label, children }) => (
+const Fact = ({ label, children }) => (
   <div className='min-w-0'>
     <dt className='text-caption text-fg-muted'>{label}</dt>
-    <dd className='mt-0.5 truncate text-body font-semibold text-fg'>{children}</dd>
+    <dd className='mt-0.5 truncate text-body-sm font-semibold text-fg'>{children}</dd>
   </div>
 );
 
@@ -98,7 +101,7 @@ const GroupedResolutionAlert = ({ summary }) => {
         ? `Resolved Yes: ${yesAnswers.join(', ')}`
         : 'Resolved with no winning answer';
   return (
-    <div role='status' className={`flex items-start gap-3 rounded-md border px-4 py-3 ${tone}`}>
+    <div role='status' className={`flex items-start gap-3 rounded-2xl border px-4 py-3 ${tone}`}>
       <Icon name='check' size={20} className={`mt-0.5 shrink-0 ${yesAnswers.length ? 'text-yes' : 'text-fg-muted'}`} />
       <div className='min-w-0'>
         <p className='text-body-sm font-semibold text-fg wrap-anywhere'>{headline}</p>
@@ -145,7 +148,7 @@ const GroupedTradePanel = ({ answers, selectedId, onSelect, outcome, token, onTr
           onTransactionSuccess={onTransactionSuccess}
         />
       ) : (
-        <p className='text-body-sm text-fg-secondary'>This answer is not open for trading.</p>
+        <ClosedTicket>This answer is not open for trading.</ClosedTicket>
       )}
     </div>
   );
@@ -158,8 +161,10 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
-  const [selectedTradeMarketId, setSelectedTradeMarketId] = useState(0);
-  const [tradeOutcome, setTradeOutcome] = useState(null);
+  const intent = useTradeIntent();
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const [selectedTradeMarketId, setSelectedTradeMarketId] = useState(() => intent.answer || Number(fallbackMarket?.id) || 0);
+  const [tradeOutcome, setTradeOutcome] = useState(intent.side);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [showResolveModal, setShowResolveModal] = useState(false);
   const [resolveMode, setResolveMode] = useState('exclusive_yes');
@@ -209,12 +214,12 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     if (!answers.length) {
       setWinningMarketId(0);
       setManualResolutions({});
-      setSelectedTradeMarketId(0);
       return;
     }
     setWinningMarketId((current) => current || answers[0]?.marketId || 0);
     setSelectedTradeMarketId((current) => {
-      if (answers.some((a) => Number(a.marketId) === Number(current))) return current;
+      const wanted = answers.find((a) => Number(a.marketId) === Number(current) && isOpenForTrading(a?.market?.market || {}));
+      if (wanted) return wanted.marketId;
       const firstOpen = answers.find((a) => isOpenForTrading(a?.market?.market || {}));
       return firstOpen?.marketId || answers[0]?.marketId || 0;
     });
@@ -226,6 +231,11 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
       return next;
     });
   }, [answers]);
+
+  // A card's answer shortcut lands here with ?side; phones open the trade sheet once answers load.
+  useEffect(() => {
+    if (intent.side && token && !wide && answers.length) setSheetOpen(true);
+  }, [intent.side, token, wide, answers.length]);
 
   const group = groupData?.group || marketGroup || {};
   const groupId = group.id || marketGroup.id;
@@ -303,7 +313,7 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     }
     setSelectedTradeMarketId(marketId);
     setTradeOutcome(outcome);
-    if (window.matchMedia('(min-width: 1280px)').matches) {
+    if (window.matchMedia('(min-width: 1024px)').matches) {
       asideRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       asideRef.current?.querySelector('select')?.focus({ preventScroll: true });
     } else {
@@ -336,6 +346,25 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     }
   };
 
+  const topicSource = sortedAnswers[0]?.market?.market || fallbackMarket;
+  const topic = useMemo(() => topicForMarket({ ...topicSource, tags: topicSource?.tags?.length ? topicSource.tags : tags }), [topicSource, tags]);
+  const related = useRelated(topic.slug, '');
+  const chartSeries = useMemo(
+    () =>
+      [...sortedAnswers]
+        .sort((x, y) => answerProbability(y) - answerProbability(x))
+        .slice(0, MAX_SERIES)
+        .map((a) => ({
+          label: answerLabelFor(a),
+          history: historyFromDetails({
+            probabilityChanges: a.probabilityChanges,
+            market: { createdAt: group.createdAt || a?.market?.market?.createdAt, initialProbability: a?.market?.market?.initialProbability ?? a.probabilityChanges?.[0]?.probability },
+          }),
+        }))
+        .filter((x) => x.history.length > 1),
+    [sortedAnswers, group.createdAt]
+  );
+
   if (loading) return <LoadingSpinner label='Loading market' />;
   if (error) return <InlineAlert>{error}</InlineAlert>;
 
@@ -351,39 +380,47 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     token,
     onTransactionSuccess: handleTransactionSuccess,
   };
+  const selectedAnswer = sortedAnswers.find((a) => Number(a.marketId) === Number(selectedTradeMarketId));
+  const relatedCards = related.filter((c) => !sortedAnswers.some((a) => Number(a.marketId) === Number(c.marketId)));
 
   return (
     <>
-      <div className='xl:grid xl:grid-cols-[minmax(0,1fr)_21.5rem] xl:items-start xl:gap-8'>
-        <article className='min-w-0 space-y-8'>
-          <header className='space-y-3'>
-            <Link to='/markets' className='inline-flex items-center gap-1 rounded-sm text-body-sm text-fg-muted hover:text-fg'>
-              <Icon name='arrowLeft' size={16} />
-              Markets
-            </Link>
-            {(status || tags.length > 0) && (
-              <div className='flex flex-wrap items-center gap-2'>
-                {status && <span className={CHIP_CLASS[status.tone]}>{status.label}</span>}
-                <MarketTagChips tags={tags} />
-              </div>
-            )}
-            <h1 className='text-h1 font-bold text-fg wrap-anywhere'>{title}</h1>
-            <div className='flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm text-fg-muted'>
-              <Link to={`/user/${creatorUsername}`} className='inline-flex items-center gap-2 rounded-sm hover:text-fg'>
-                <Avatar emoji={emojiFor(groupCreator)} name={creatorUsername} size={24} />
-                <span>@{creatorUsername}</span>
-              </Link>
-              <StewardTag username={groupStewardUsername} creatorUsername={creatorUsername} />
-            </div>
-          </header>
+      <div className='grid gap-8 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:items-start'>
+        <article className='min-w-0 space-y-6'>
+          <DetailHeader
+            topic={topic}
+            title={title}
+            status={status}
+            tags={tags}
+            volume={aggregate.volume}
+            traders={aggregate.users}
+            closes={closeDate}
+            isOpen={Boolean(isFutureClose) && !anyResolved}
+            isResolved={anyResolved}
+            creator={creatorUsername}
+            creatorEmoji={emojiFor(groupCreator)}
+            steward={groupStewardUsername}
+          />
 
           <GroupedResolutionAlert summary={resolutionSummary} />
 
-          <section aria-labelledby='group-chance-heading' className='panel panel-pad'>
-            <h2 id='group-chance-heading' className='sr-only'>
-              Chance over time
-            </h2>
-            <GroupedMarketChart answers={sortedAnswers} />
+          <section aria-labelledby='group-chance-heading' className={`${PANEL} p-5 sm:p-6`}>
+            <h2 id='group-chance-heading' className='sr-only'>Chance over time</h2>
+            {chartSeries.length > 0 && (
+              <ul className='mb-4 flex flex-wrap gap-x-5 gap-y-1.5' aria-hidden='true'>
+                {chartSeries.map((x, i) => (
+                  <li key={x.label} className='flex items-center gap-2 text-body-sm text-fg-secondary'>
+                    <span className='h-2.5 w-2.5 rounded-full' style={{ background: SERIES[i] }} />
+                    {x.label} <span className='font-semibold tabular-nums text-fg'>{pct(x.history[x.history.length - 1].p)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {chartSeries.length > 0 ? (
+              <ProbabilityChart series={chartSeries} height={wide ? 300 : 200} label={`Chance over time for the leading answers of ${title}`} />
+            ) : (
+              <p className='rounded-xl bg-surface-2 px-4 py-10 text-center text-body-sm text-fg-muted'>The chart appears after the first trade.</p>
+            )}
           </section>
 
           <GroupedAnswers
@@ -393,27 +430,11 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
             seriesIndexFor={(a) => seriesIndexById.get(Number(a.marketId)) ?? -1}
             isTradable={(a) => isOpenForTrading(a?.market?.market || {})}
             onPick={pickAnswer}
+            selectedId={wide && token ? selectedTradeMarketId : null}
           />
 
-          <dl className='grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4'>
-            <Stat label='Traders'>{formatNumber(aggregate.users)}</Stat>
-            <Stat label='Volume'>
-              <CoinAmount value={Math.round(aggregate.volume)} compact />
-            </Stat>
-            <Stat label={anyResolved ? 'Resolved' : isFutureClose ? 'Closes' : 'Closed'}>
-              <span title={closeDate ? formatDateTime(closeDate) : undefined}>{closeDate ? (isFutureClose ? formatRelative(closeDate) : formatDate(closeDate)) : '—'}</span>
-            </Stat>
-            {aggregate.dust > 0 ? (
-              <Stat label='Dust'>
-                <CoinAmount value={aggregate.dust} />
-              </Stat>
-            ) : (
-              <Stat label='Answers'>{formatNumber(sortedAnswers.length)}</Stat>
-            )}
-          </dl>
-
           {(canResolveGroup || canManageAnswerAdditions || canProposeAnswerAddition || canProposeDescriptionAmendment) && (
-            <section aria-labelledby='steward-heading' className='space-y-3'>
+            <section aria-labelledby='steward-heading' className={`${PANEL} space-y-4 p-5 sm:p-6`}>
               <div className='flex flex-wrap items-center justify-between gap-3'>
                 <h2 id='steward-heading' className='section-title'>
                   {isSteward ? 'Steward tools' : 'Moderator tools'}
@@ -440,15 +461,23 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
             </section>
           )}
 
-          <MarketAbout description={group.description || ''} amendments={descriptionAmendments} canAmend={false} />
+          <section className={`${PANEL} space-y-6 p-5 sm:p-6`}>
+            <MarketAbout description={group.description || ''} amendments={descriptionAmendments} canAmend={false} />
+            <dl className='grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border-subtle pt-5 sm:grid-cols-4'>
+              <Fact label='Created'>{group.createdAt ? formatDate(group.createdAt) : '—'}</Fact>
+              <Fact label={anyResolved || !isFutureClose ? 'Closed' : 'Closes'}>{closeDate ? formatDate(closeDate) : '—'}</Fact>
+              <Fact label='Answers'>{formatNumber(sortedAnswers.length)}</Fact>
+              {aggregate.dust > 0 ? <Fact label='Dust'><CoinAmount value={aggregate.dust} /></Fact> : <Fact label='Volume'><CoinAmount value={Math.round(aggregate.volume)} compact /></Fact>}
+            </dl>
+          </section>
 
           <section aria-label='Activity'>
             <GroupedActivityTabs groupId={groupId} token={token} refreshTrigger={refreshKey} />
           </section>
         </article>
 
-        <aside ref={asideRef} aria-label='Trade' className='hidden xl:sticky xl:top-8 xl:block'>
-          <div className='panel panel-pad'>
+        <aside ref={asideRef} aria-label='Trade and related markets' className='hidden space-y-5 lg:sticky lg:top-[5.75rem] lg:block'>
+          <TicketCard topic={topic} title={title} subtitle={selectedAnswer && anyOpenAnswer && token ? answerLabelFor(selectedAnswer) : status?.label || 'Pick an answer'}>
             {!token ? (
               <div className='space-y-3 text-center'>
                 <p className='text-body-sm text-fg-secondary'>Log in to trade on this market.</p>
@@ -457,21 +486,19 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
             ) : anyOpenAnswer ? (
               <GroupedTradePanel {...tradePanelProps} />
             ) : (
-              <div className='space-y-2 text-center'>
-                {status && <span className={CHIP_CLASS[status.tone]}>{status.label}</span>}
-                <p className='text-body-sm text-fg-secondary'>No answers are open for trading.</p>
-              </div>
+              <ClosedTicket status={status}>No answers are open for trading.</ClosedTicket>
             )}
-          </div>
+          </TicketCard>
+          <RelatedMarkets topic={topic} cards={relatedCards} />
         </aside>
       </div>
 
       {anyOpenAnswer && (
         <>
-          <div className='h-16 xl:hidden' aria-hidden='true' />
+          <div className='h-20 lg:hidden' aria-hidden='true' />
           <TradeBarShell>
             {token ? (
-              <button type='button' className='btn w-full bg-fg text-canvas hover:bg-fg-secondary' onClick={() => pickAnswer(selectedTradeMarketId)}>
+              <button type='button' className='inline-flex h-12 w-full items-center justify-center rounded-xl bg-fg text-[0.9375rem] font-semibold text-canvas hover:bg-fg-secondary' onClick={() => pickAnswer(selectedTradeMarketId)}>
                 Trade an answer
               </button>
             ) : (

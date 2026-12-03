@@ -80,7 +80,7 @@
 
   /* iOS zooms into inputs smaller than 16px. */
   @media (max-width: 767px) {
-    input:not([type='checkbox']):not([type='radio']),
+    input:not([type='checkbox']):not([type='radio']):not(.input-bare),
     select,
     textarea {
       font-size: max(1rem, 1em);
@@ -262,6 +262,10 @@
 .outline-none:focus-visible {
   outline: 2px solid rgb(var(--accent-fg));
   outline-offset: 2px;
+}
+/* For an input whose wrapper draws the focus ring instead. */
+.input-bare:focus-visible {
+  outline: none;
 }
 [data-trade-zone] .focus\:outline-none:focus-visible {
   outline-color: rgb(var(--fg));

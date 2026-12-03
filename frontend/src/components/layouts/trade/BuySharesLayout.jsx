@@ -110,6 +110,7 @@ const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess, initia
     <form onSubmit={handleSubmit} className='space-y-5' noValidate>
       <OutcomePicker
         legend='Buy'
+        hideLegend
         value={selectedOutcome}
         onChange={(o) => {
           setSelectedOutcome(o);

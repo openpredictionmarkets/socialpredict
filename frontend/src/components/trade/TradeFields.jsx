@@ -3,12 +3,12 @@ import { formatProbability } from '../../utils/format';
 import { Coin } from '../ui/Market';
 
 const TONE = {
-  YES: { ring: 'border-yes bg-yes-subtle', dot: 'border-yes bg-yes', text: 'text-yes' },
-  NO: { ring: 'border-no bg-no-subtle', dot: 'border-no bg-no', text: 'text-no' },
+  YES: { on: 'border-yes bg-yes text-on-yes', off: 'border-transparent bg-yes/10 text-yes hover:bg-yes/20' },
+  NO: { on: 'border-no bg-no text-on-no', off: 'border-transparent bg-no/10 text-no hover:bg-no/20' },
 };
 
 // Yes/No choice as native radios: arrow keys, labels and screen readers work without extra code.
-export const OutcomePicker = ({ legend = 'Outcome', value, onChange, yesLabel, noLabel, probability, disabledOutcomes = [], extra = {} }) => {
+export const OutcomePicker = ({ legend = 'Outcome', hideLegend = false, value, onChange, yesLabel, noLabel, probability, disabledOutcomes = [], extra = {} }) => {
   const name = useId();
   const options = [
     { value: 'YES', label: yesLabel, p: probability },
@@ -16,24 +16,21 @@ export const OutcomePicker = ({ legend = 'Outcome', value, onChange, yesLabel, n
   ];
   return (
     <fieldset>
-      <legend className='field-label'>{legend}</legend>
-      <div className='grid grid-cols-2 gap-2'>
+      <legend className={hideLegend ? 'sr-only' : 'field-label'}>{legend}</legend>
+      <div className='grid grid-cols-2 gap-2.5'>
         {options.map((o) => {
           const checked = value === o.value;
           const disabled = disabledOutcomes.includes(o.value);
           return (
             <label
               key={o.value}
-              className={`relative flex min-h-[3.5rem] min-w-0 cursor-pointer flex-col justify-center rounded-md border px-3 py-2 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg
-                ${checked ? TONE[o.value].ring : 'border-border-subtle bg-surface-2 hover:border-border-strong'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+              className={`relative flex min-h-[3.5rem] min-w-0 cursor-pointer flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg
+                ${checked ? TONE[o.value].on : TONE[o.value].off} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
             >
               <input type='radio' name={name} value={o.value} checked={checked} disabled={disabled} onChange={() => onChange(o.value)} className='sr-only' />
-              <span className='flex min-w-0 items-center gap-2'>
-                <span aria-hidden='true' className={`h-3 w-3 shrink-0 rounded-full border-2 ${checked ? TONE[o.value].dot : 'border-border-strong'}`} />
-                <span className={`truncate text-body-sm font-semibold ${checked ? TONE[o.value].text : 'text-fg'}`}>{o.label}</span>
-              </span>
-              {o.p != null && <span className='ml-5 text-caption tabular text-fg-muted'>{formatProbability(o.p)}</span>}
-              {extra[o.value] && <span className='ml-5 text-caption text-fg-muted'>{extra[o.value]}</span>}
+              <span className='max-w-full truncate text-[0.9375rem] font-semibold'>{o.label}</span>
+              {o.p != null && <span className='text-caption font-medium tabular-nums opacity-80'>{formatProbability(o.p)}</span>}
+              {extra[o.value] && <span className='text-caption opacity-80'>{extra[o.value]}</span>}
             </label>
           );
         })}
@@ -42,20 +39,19 @@ export const OutcomePicker = ({ legend = 'Outcome', value, onChange, yesLabel, n
   );
 };
 
-export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, hint, quickAdds = [10, 25, 100], id }) => {
+export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, hint, quickAdds = [1, 10, 25, 100], id }) => {
   const autoId = useId();
   const inputId = id || autoId;
   const hintId = `${inputId}-hint`;
   const current = Number(value) || 0;
+  const chip = 'flex-1 rounded-lg border border-border-subtle py-1.5 text-caption font-semibold tabular-nums text-fg-secondary transition-colors hover:border-border-strong hover:text-fg disabled:opacity-50';
   return (
     <div>
-      <label htmlFor={inputId} className='field-label'>
-        {label}
+      <label htmlFor={inputId} className='field-label flex items-center justify-between'>
+        {label} <span className='font-normal text-fg-muted'>credits</span>
       </label>
-      <div className='relative'>
-        <span className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2'>
-          <Coin size={16} />
-        </span>
+      <div className='flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-2 px-4 transition-colors focus-within:border-fg focus-within:shadow-[0_0_0_1px_rgb(var(--fg))]'>
+        <Coin size={20} />
         <input
           id={inputId}
           type='number'
@@ -67,24 +63,24 @@ export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, 
           onChange={onChange}
           disabled={disabled}
           aria-describedby={hint ? hintId : undefined}
-          className='input pl-9 text-right text-num-lg font-semibold tabular'
+          className='h-14 w-full min-w-0 appearance-none bg-transparent text-right text-[1.75rem] font-bold tabular-nums text-fg input-bare [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
         />
       </div>
       {quickAdds.length > 0 && (
-        <div className='mt-2 flex gap-2'>
+        <div className='mt-2.5 flex gap-1.5'>
           {quickAdds.map((n) => (
             <button
               key={n}
               type='button'
               disabled={disabled}
               onClick={() => onChange({ target: { value: String(max ? Math.min(current + n, max) : current + n) } })}
-              className='btn btn-sm btn-secondary flex-1 tabular'
+              className={chip}
             >
               +{n}
             </button>
           ))}
           {max > 0 && (
-            <button type='button' disabled={disabled} onClick={() => onChange({ target: { value: String(max) } })} className='btn btn-sm btn-secondary flex-1'>
+            <button type='button' disabled={disabled} onClick={() => onChange({ target: { value: String(max) } })} className={chip}>
               Max
             </button>
           )}
