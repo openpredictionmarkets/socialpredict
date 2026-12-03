@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../api/queryKeys';
+import { getJson } from '../../api/queryFetch';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { API_URL } from '../../config';
 import { backgroundJson } from '../../api/backgroundFetch';
 import { searchMarkets } from '../../api/marketsApi';
@@ -62,100 +64,90 @@ const rowsToCards = (rows) => groupMarketRows(rows.filter((r) => r?.market)).map
 
 const unwrap = (body) => (body?.result && typeof body.result === 'object' ? body.result : body);
 
+const rowsOf = (page) => (Array.isArray(page?.markets) ? page.markets : []);
+
+const fetchFeedPage = ({ status, tagSlug, discoverySlug }, offset, signal) => {
+  const params = new URLSearchParams({ limit: String(FEED_PAGE_SIZE), offset: String(offset) });
+  if (status && status !== 'all') params.set('status', status);
+  if (tagSlug) params.set('tagSlug', tagSlug);
+  return getJson(`/v0/read/market-discovery/${encodeURIComponent(discoverySlug)}?${params}`, { signal, fallbackMessage: 'Markets could not be loaded' });
+};
+
+const EMPTY_FEED = { cards: [], pinned: [], total: null };
+
 /**
  * Markets for a discovery page: paginated read-model rows, or search results when `query` is set.
- * Returns cards plus the admin-pinned markets for the page.
+ * Returns cards plus the admin-pinned markets for the page. Each filter combination is its own cached list,
+ * so switching filters mid-load can never mix pages from two lists.
  */
 export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug = 'markets', query = '' }) => {
-  const [state, setState] = useState({ loading: true, error: '', cards: [], pinned: [], total: null, hasMore: false, loadingMore: false, fallback: [] });
-  const offsetRef = useRef(0);
-  const busyRef = useRef(false);
-  // Bumped whenever the filters change, so a page that was loading for the old filters is dropped.
-  const generationRef = useRef(0);
+  const term = query.trim();
+  const searchTerm = useDebouncedValue(term, 250);
+  const searching = Boolean(term);
+  const params = { status, tagSlug, discoverySlug: discoverySlug || 'markets' };
 
-  const loadPage = useCallback(async (offset, signal) => {
-    const params = new URLSearchParams({ limit: String(FEED_PAGE_SIZE), offset: String(offset) });
-    if (status && status !== 'all') params.set('status', status);
-    if (tagSlug) params.set('tagSlug', tagSlug);
-    const res = await fetch(`${API_URL}/v0/read/market-discovery/${encodeURIComponent(discoverySlug || 'markets')}?${params}`, { signal });
-    if (!res.ok) throw new Error('Markets could not be loaded');
-    return unwrap(await res.json());
-  }, [status, tagSlug, discoverySlug]);
+  const pages = useInfiniteQuery({
+    queryKey: queryKeys.feed(params),
+    queryFn: ({ pageParam, signal }) => fetchFeedPage(params, pageParam, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => {
+      const loaded = all.reduce((n, page) => n + rowsOf(page).length, 0);
+      return hasMoreAfter(loaded, last?.total, rowsOf(last).length) ? loaded : undefined;
+    },
+    enabled: !searching,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    generationRef.current += 1;
-    offsetRef.current = 0;
-    setState((s) => ({ ...s, loading: true, error: '' }));
-    const run = async () => {
-      try {
-        if (query.trim()) {
-          const body = unwrap(await searchMarkets(query, status, 50, { tagSlug }));
-          if (controller.signal.aborted) return;
-          setState({
-            loading: false,
-            error: '',
-            cards: rowsToCards(body.primaryResults || []),
-            fallback: rowsToCards(body.fallbackResults || []),
-            pinned: [],
-            total: num(body.primaryCount, null),
-            hasMore: false,
-            loadingMore: false,
-          });
-          return;
-        }
-        const page = await loadPage(0, controller.signal);
-        const rows = Array.isArray(page.markets) ? page.markets : [];
-        offsetRef.current = rows.length;
-        setState({
-          loading: false,
-          error: '',
-          cards: rowsToCards(rows),
-          fallback: [],
-          pinned: (page.pinnedMarkets || []).map((p) => ({ pin: p.pin, details: p.details })),
-          total: num(page.total, null),
-          hasMore: hasMoreAfter(rows.length, page.total, rows.length),
-          loadingMore: false,
-        });
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-        setState((s) => ({ ...s, loading: false, error: err.message || 'Markets could not be loaded' }));
-      }
+  const search = useQuery({
+    queryKey: queryKeys.feedSearch({ term: searchTerm, status, tagSlug }),
+    queryFn: ({ signal }) => searchMarkets(searchTerm, status, 50, { tagSlug, signal }).then(unwrap),
+    enabled: searching && Boolean(searchTerm),
+  });
+
+  const feed = useMemo(() => {
+    if (!pages.data) return EMPTY_FEED;
+    const seen = new Set();
+    const cards = pages.data.pages.flatMap((page) => rowsToCards(rowsOf(page))).filter((c) => !seen.has(c.key) && seen.add(c.key));
+    const first = pages.data.pages[0] || {};
+    return { cards, pinned: (first.pinnedMarkets || []).map((p) => ({ pin: p.pin, details: p.details })), total: num(first.total, null) };
+  }, [pages.data]);
+
+  const results = useMemo(
+    () => (search.data ? { cards: rowsToCards(search.data.primaryResults || []), fallback: rowsToCards(search.data.fallbackResults || []), total: num(search.data.primaryCount, null) } : null),
+    [search.data]
+  );
+
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = pages;
+  // A failed page ends the list instead of letting the scroll sentinel retry it in a loop.
+  const hasMore = !searching && Boolean(hasNextPage) && !isFetchNextPageError;
+  const loadMore = useCallback(() => {
+    if (hasMore && !isFetchingNextPage) fetchNextPage();
+  }, [hasMore, isFetchingNextPage, fetchNextPage]);
+
+  if (searching) {
+    return {
+      loading: searchTerm !== term || search.isPending,
+      error: search.isError ? search.error.message || 'Markets could not be loaded' : '',
+      cards: results?.cards ?? [],
+      fallback: results?.fallback ?? [],
+      pinned: [],
+      total: results?.total ?? null,
+      hasMore: false,
+      loadingMore: false,
+      loadMore,
     };
-    const timer = setTimeout(run, query ? 250 : 0);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [loadPage, query, status, tagSlug]);
+  }
 
-  const loadMore = useCallback(async () => {
-    if (busyRef.current || !state.hasMore) return;
-    busyRef.current = true;
-    const generation = generationRef.current;
-    setState((s) => ({ ...s, loadingMore: true }));
-    try {
-      const page = await loadPage(offsetRef.current);
-      if (generation !== generationRef.current) return;
-      const rows = Array.isArray(page.markets) ? page.markets : [];
-      offsetRef.current += rows.length;
-      setState((s) => {
-        const seen = new Set(s.cards.map((c) => c.key));
-        return {
-          ...s,
-          cards: [...s.cards, ...rowsToCards(rows).filter((c) => !seen.has(c.key))],
-          hasMore: hasMoreAfter(offsetRef.current, page.total, rows.length),
-          loadingMore: false,
-        };
-      });
-    } catch {
-      if (generation === generationRef.current) setState((s) => ({ ...s, loadingMore: false, hasMore: false }));
-    } finally {
-      busyRef.current = false;
-    }
-  }, [loadPage, state.hasMore]);
-
-  return { ...state, loadMore };
+  return {
+    loading: pages.isPending,
+    error: pages.isError && !pages.data ? pages.error.message || 'Markets could not be loaded' : '',
+    cards: feed.cards,
+    fallback: [],
+    pinned: feed.pinned,
+    total: feed.total,
+    hasMore,
+    loadingMore: isFetchingNextPage,
+    loadMore,
+  };
 };
 
 // --- Market groups: one request returns every answer with its current chance and history. ---

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useHistory, useLocation, useParams } from 'react-router-dom';
 import Icon from '../../components/ui/Icon';
-import { apiRequest } from '../../api/httpClient';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
 import { listMarketTags } from '../../api/marketTagsApi';
 import MarketCard, { MarketCardSkeleton, isOpen } from '../../components/markets/MarketCard';
 import { FeaturedHero, RailList, cardFromPin, useMovers } from '../../components/markets/FeaturedHero';
@@ -22,44 +24,38 @@ const SORTS = {
   closing: { label: 'Closing soon', fn: (a, b) => new Date(a.closes || 8.64e15) - new Date(b.closes || 8.64e15) },
 };
 
+const NO_TAGS = {};
+const tagsToMap = (r) => Object.fromEntries((r.tags || []).filter((t) => t.slug).map((t) => [t.slug, t]));
+
 const useTagsBySlug = () => {
-  const [tags, setTags] = useState({});
-  useEffect(() => {
-    let live = true;
-    listMarketTags()
-      .then((r) => live && setTags(Object.fromEntries((r.tags || []).filter((t) => t.slug).map((t) => [t.slug, t]))))
-      .catch(() => live && setTags({}));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return tags;
+  const { data } = useQuery({ queryKey: queryKeys.marketTags(), queryFn: () => listMarketTags(), select: tagsToMap, staleTime: 5 * 60_000 });
+  return data ?? NO_TAGS;
 };
 
+const layoutQuery = (slug, enabled = true) => ({
+  queryKey: queryKeys.discoveryLayout(slug),
+  queryFn: ({ signal }) => getJson(`/v0/content/market-discovery/${slug}`, { signal, fallbackMessage: 'Failed to load market discovery layout' }),
+  staleTime: 5 * 60_000,
+  enabled,
+});
+
+// Until the CMS copy arrives (or if it fails) the page uses the topic's fallback, never the previous topic's copy.
 const useDiscoveryLayout = (topicSlug, tagsBySlug) => {
-  const [state, setState] = useState({ layout: defaultDiscoveryLayout, topics: [] });
-  useEffect(() => {
-    let live = true;
+  const page = useQuery(layoutQuery(topicSlug || 'markets'));
+  const top = useQuery(layoutQuery('markets', Boolean(topicSlug)));
+  const settled = !page.isPending && (!topicSlug || !top.isPending);
+  return useMemo(() => {
     const fallback = topicSlug
       ? { title: slugTitle(topicSlug), primaryTagSlug: topicSlug, searchScope: 'tag', featuredMarketsEnabled: true }
       : {};
-    // Show the new topic's fallback straight away rather than the previous topic's copy.
-    setState((prev) => ({ ...prev, layout: normalizeDiscoveryLayout({}, fallback) }));
-    const get = (slug) => apiRequest(`/v0/content/market-discovery/${slug}`, { fallbackMessage: 'Failed to load market discovery layout' }).catch(() => null);
-    Promise.all([get(topicSlug || 'markets'), topicSlug ? get('markets') : Promise.resolve(null)]).then(([page, top]) => {
-      if (!live) return;
-      const layout = normalizeDiscoveryLayout(page || {}, fallback);
-      const nav = topicSlug ? normalizeDiscoveryLayout(top || {}, {}) : layout;
-      const topics = nav.featuredTopicsEnabled
-        ? attachTagsToPins(nav.pins || [], tagsBySlug).filter((p) => p.pinType === 'discovery_page' && p.targetPageSlug)
-        : [];
-      setState({ layout: { ...layout, pins: sortBySortOrder(layout.pins || []) }, topics });
-    });
-    return () => {
-      live = false;
-    };
-  }, [topicSlug, tagsBySlug]);
-  return state;
+    if (!settled) return { layout: topicSlug ? normalizeDiscoveryLayout({}, fallback) : defaultDiscoveryLayout, topics: [] };
+    const layout = normalizeDiscoveryLayout(page.data || {}, fallback);
+    const nav = topicSlug ? normalizeDiscoveryLayout(top.data || {}, {}) : layout;
+    const topics = nav.featuredTopicsEnabled
+      ? attachTagsToPins(nav.pins || [], tagsBySlug).filter((p) => p.pinType === 'discovery_page' && p.targetPageSlug)
+      : [];
+    return { layout: { ...layout, pins: sortBySortOrder(layout.pins || []) }, topics };
+  }, [settled, page.data, top.data, topicSlug, tagsBySlug]);
 };
 
 const TopicTabs = ({ topics, current }) => {

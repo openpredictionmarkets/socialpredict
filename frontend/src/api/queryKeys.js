@@ -3,6 +3,8 @@
 export const queryKeys = {
   frontendConfig: () => ['setup', 'frontend'],
   homeContent: () => ['content', 'home'],
+  discoveryLayout: (slug) => ['content', 'discovery', slug],
+  marketTags: () => ['market-tags'],
 
   market: (id) => ['market', String(id)],
   marketDetails: (id) => ['market', String(id), 'details'],

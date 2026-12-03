@@ -22,11 +22,13 @@ export const searchMarkets = async (query, status = 'all', limit = 20, options =
         params.set('tagSlug', options.tagSlug);
     }
 
-    const response = await fetch(`${API_URL}/v0/markets/search?${params}`);
+    const response = await fetch(`${API_URL}/v0/markets/search?${params}`, { signal: options.signal });
 
     if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Search failed: ${response.status} ${errorText}`);
+        const error = new Error(`Search failed: ${response.status} ${errorText}`);
+        error.status = response.status;
+        throw error;
     }
 
     return await response.json();
