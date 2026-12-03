@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import MarkdownLite from '../markdown/MarkdownLite';
+import Icon from '../ui/Icon';
 import { InlineAlert } from '../trade/TradeFields';
 import { proposeMarketDescriptionAmendment } from '../../api/marketDescriptionAmendmentsApi';
 import { formatDateTime } from '../../utils/format';
@@ -34,9 +35,7 @@ const AmendmentForm = ({ token, marketId }) => {
     <details className='group rounded-md border border-border-subtle'>
       <summary className='flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-body-sm font-semibold text-fg [&::-webkit-details-marker]:hidden'>
         Propose a description amendment
-        <span aria-hidden='true' className='text-fg-muted transition-transform group-open:rotate-180'>
-          ▾
-        </span>
+        <Icon name='chevron' size={18} className='shrink-0 text-fg-muted transition-transform duration-fast group-open:rotate-180' />
       </summary>
       <form onSubmit={submit} className='space-y-4 border-t border-border-subtle px-4 py-4'>
         <p className='text-body-sm text-fg-secondary'>

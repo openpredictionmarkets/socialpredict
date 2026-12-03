@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import MarkdownLite from '../markdown/MarkdownLite';
+import Icon from '../ui/Icon';
 import { InlineAlert } from '../trade/TradeFields';
 import MarketGroupAnswerAdditionReviewQueue from './MarketGroupAnswerAdditionReviewQueue';
 import { proposeMarketGroupAnswerAddition, updateMarketGroupAnswerAdditionSettings } from '../../api/marketsApi';
@@ -9,9 +10,7 @@ export const ToolSection = ({ title, children, defaultOpen = false }) => (
   <details className='group rounded-md border border-border-subtle' open={defaultOpen}>
     <summary className='flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-body-sm font-semibold text-fg [&::-webkit-details-marker]:hidden'>
       {title}
-      <span aria-hidden='true' className='text-fg-muted transition-transform group-open:rotate-180'>
-        ▾
-      </span>
+      <Icon name='chevron' size={18} className='shrink-0 text-fg-muted transition-transform duration-fast group-open:rotate-180' />
     </summary>
     <div className='space-y-4 border-t border-border-subtle px-4 py-4'>{children}</div>
   </details>
