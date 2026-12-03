@@ -462,12 +462,12 @@ function Create() {
                     aria-pressed={selected}
                     onClick={() => toggleTagSlug(tag.slug)}
                     disabled={!selected && selectedTagSlugs.length >= 5}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-body-sm font-medium transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-body-sm font-medium transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-40 ${
                       selected ? 'border-fg bg-fg text-canvas' : 'border-border-subtle text-fg-secondary hover:border-border-strong hover:text-fg'
                     }`}
                   >
-                    {selected && <Icon name='check' size={14} />}
-                    {tag.displayName || tag.slug}
+                    {selected && <Icon name='check' size={14} className='shrink-0' />}
+                    <span className='truncate'>{tag.displayName || tag.slug}</span>
                   </button>
                 );
               })}

@@ -6,7 +6,7 @@ import { summarizeGroupedResolutions } from '../../helpers/marketGroups';
 import { ChanceGauge, Sparkline, TopicTile, changeOver, noText, pct, useHistories, useInView, yesText } from './MarketKit';
 import { useGroup } from './useMarketFeed';
 
-const CARD = 'group/card relative flex min-h-[13rem] flex-col rounded-2xl border border-border-subtle bg-surface-1 p-4 transition-[border-color,box-shadow] duration-fast hover:border-border-strong hover:shadow-[0_8px_28px_-14px_rgb(0_0_0/0.45)]';
+const CARD = 'min-w-0 group/card relative flex min-h-[13rem] flex-col rounded-2xl border border-border-subtle bg-surface-1 p-4 transition-[border-color,box-shadow] duration-fast hover:border-border-strong hover:shadow-[0_8px_28px_-14px_rgb(0_0_0/0.45)]';
 
 export const isOpen = (market) => statusFor(market).tone === 'open' || statusFor(market).tone === 'warning';
 

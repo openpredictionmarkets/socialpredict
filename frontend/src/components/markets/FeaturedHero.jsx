@@ -58,11 +58,13 @@ const Slide = ({ card }) => {
             </p>
             {open && (
               <div className='mt-6 grid grid-cols-2 gap-3'>
-                <Link to={`${card.href}?side=yes`} className='inline-flex h-12 min-w-0 items-center justify-center truncate rounded-lg bg-yes px-3 text-[0.9375rem] font-semibold text-on-yes transition-colors hover:bg-yes-hover'>
-                  Buy {yesText(card.market)} · {pct(card.p)}
+                <Link to={`${card.href}?side=yes`} className='inline-flex h-12 min-w-0 items-center justify-center gap-1 rounded-lg bg-yes px-3 text-[0.9375rem] font-semibold text-on-yes transition-colors hover:bg-yes-hover'>
+                  <span className='truncate'>Buy {yesText(card.market)}</span>
+                  <span className='shrink-0'>· {pct(card.p)}</span>
                 </Link>
-                <Link to={`${card.href}?side=no`} className='inline-flex h-12 min-w-0 items-center justify-center truncate rounded-lg bg-no px-3 text-[0.9375rem] font-semibold text-on-no transition-colors hover:bg-no-hover'>
-                  Buy {noText(card.market)} · {pct(1 - card.p)}
+                <Link to={`${card.href}?side=no`} className='inline-flex h-12 min-w-0 items-center justify-center gap-1 rounded-lg bg-no px-3 text-[0.9375rem] font-semibold text-on-no transition-colors hover:bg-no-hover'>
+                  <span className='truncate'>Buy {noText(card.market)}</span>
+                  <span className='shrink-0'>· {pct(1 - card.p)}</span>
                 </Link>
               </div>
             )}
@@ -101,8 +103,8 @@ export const FeaturedHero = ({ cards, label = 'Featured' }) => {
             {label} · {card.topic.label}
             {card.closes && !card.market.isResolved ? ` · closes ${formatRelative(card.closes)}` : ''}
           </p>
-          <h2 className='mt-0.5'>
-            <Link to={card.href} className='text-[1.375rem] font-bold leading-tight tracking-[-0.015em] text-fg hover:underline sm:text-[1.625rem]'>
+          <h2 className='mt-0.5 line-clamp-3'>
+            <Link to={card.href} title={card.title} className='text-[1.375rem] font-bold leading-tight tracking-[-0.015em] text-fg hover:underline sm:text-[1.625rem]'>
               {card.title}
             </Link>
           </h2>
@@ -113,7 +115,7 @@ export const FeaturedHero = ({ cards, label = 'Featured' }) => {
       </div>
       {cards.length > 1 && (
         <div className='mt-auto flex items-center justify-between gap-3 border-t border-border-subtle pt-4'>
-          <button type='button' onClick={() => setIndex(i - 1 + cards.length)} className='inline-flex min-w-0 items-center gap-1 rounded-sm text-body-sm font-medium text-fg-secondary hover:text-fg'>
+          <button type='button' onClick={() => setIndex(i - 1 + cards.length)} className='inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-md text-body-sm font-medium text-fg-secondary hover:text-fg'>
             <Icon name='chevronLeft' size={18} />
             <span className='sr-only'>Previous featured market: </span>
             <span className='hidden max-w-[14rem] truncate sm:inline'>{prev.title}</span>
@@ -121,7 +123,7 @@ export const FeaturedHero = ({ cards, label = 'Featured' }) => {
           <div className='flex gap-1.5' aria-hidden='true'>
             {cards.map((c, k) => <span key={c.key} className={`h-1.5 rounded-full transition-all duration-base ${k === i ? 'w-5 bg-fg' : 'w-1.5 bg-border-strong'}`} />)}
           </div>
-          <button type='button' onClick={() => setIndex(i + 1)} className='inline-flex min-w-0 items-center gap-1 rounded-sm text-body-sm font-medium text-fg-secondary hover:text-fg'>
+          <button type='button' onClick={() => setIndex(i + 1)} className='inline-flex min-h-10 min-w-10 items-center justify-center gap-1 rounded-md text-body-sm font-medium text-fg-secondary hover:text-fg'>
             <span className='sr-only'>Next featured market: </span>
             <span className='hidden max-w-[14rem] truncate sm:inline'>{next.title}</span>
             <Icon name='chevronRight' size={18} />

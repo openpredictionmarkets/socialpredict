@@ -30,6 +30,16 @@
     text-wrap: balance;
   }
 
+  /* Market titles and names are user content: an unbroken word must wrap rather than widen the layout. */
+  h1,
+  h2,
+  h3,
+  h4,
+  .line-clamp-2,
+  .line-clamp-3 {
+    overflow-wrap: anywhere;
+  }
+
   p {
     text-wrap: pretty;
   }
