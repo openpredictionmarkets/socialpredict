@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { API_URL } from '../../config';
-import { authStorage } from '../../api/authStorage';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
+import { useAuth } from '../../helpers/AuthContent';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import SiteTabs from '../../components/tabs/SiteTabs';
 import { unwrapApiResponse } from '../../utils/apiResponse';
@@ -21,10 +24,6 @@ const loginRequiredError = (message) => {
   return error;
 };
 
-const getOptionalAuthHeaders = () => {
-  const token = authStorage.getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
 
 const readReportingError = async (response, loginMessage, fallbackMessage) => {
   let payload = {};
@@ -38,7 +37,19 @@ const readReportingError = async (response, loginMessage, fallbackMessage) => {
     throw loginRequiredError(loginMessage);
   }
 
-  throw new Error(payload?.message || payload?.reason || `${fallbackMessage}: ${response.status}`);
+  const error = new Error(payload?.message || payload?.reason || `${fallbackMessage}: ${response.status}`);
+  error.status = response.status;
+  error.reason = payload?.reason;
+  throw error;
+};
+
+const fetchReporting = async (path, token, signal, loginMessage, fallbackMessage) => {
+  const response = await fetch(`${API_URL}${path}`, {
+    signal,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (!response.ok) await readReportingError(response, loginMessage, fallbackMessage);
+  return unwrapApiResponse(await response.json());
 };
 
 const freshnessTimeLabel = (freshness) => {
@@ -107,122 +118,71 @@ const SectionHeader = ({ title, beta, action, children }) => (
 const ComputePrompt = ({ children }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
 
 const Stats = () => {
-  const [statsData, setStatsData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // System metrics state
-  const [systemMetrics, setSystemMetrics] = useState(null);
-  const [metricsLoading, setMetricsLoading] = useState(false);
-  const [metricsError, setMetricsError] = useState(null);
-  const [metricsLoginRequired, setMetricsLoginRequired] = useState(false);
-  const [metricsFreshness, setMetricsFreshness] = useState(null);
+  const { token, username } = useAuth();
+  const queryClient = useQueryClient();
   const [showFormulas, setShowFormulas] = useState({});
 
-  // Global leaderboard state
-  const [globalLeaderboard, setGlobalLeaderboard] = useState(null);
-  const [leaderboardFreshness, setLeaderboardFreshness] = useState(null);
-  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const [leaderboardError, setLeaderboardError] = useState(null);
-  const [leaderboardLoginRequired, setLeaderboardLoginRequired] = useState(false);
+  const summary = useQuery({
+    queryKey: [...queryKeys.stats(), 'summary'],
+    queryFn: ({ signal }) => getJson('/v0/stats', { signal, fallbackMessage: 'Failed to fetch stats' }),
+    staleTime: 5 * 60_000,
+  });
+  const statsData = summary.data;
+  const loading = summary.isPending;
+  const error = summary.error?.message ?? null;
+
+  // System metrics are expensive, so they only run when asked: the query stays disabled and the button refetches it.
+  const metrics = useQuery({
+    queryKey: [...queryKeys.stats(), 'metrics', username],
+    queryFn: ({ signal }) =>
+      fetchReporting('/v0/system/metrics', token, signal, 'Log in to see system stats', 'Failed to fetch system metrics'),
+    enabled: false,
+    refetchOnReconnect: false,
+  });
+  const systemMetrics = metrics.data ? { ...metrics.data, freshness: undefined } : null;
+  const metricsFreshness = metrics.data?.freshness || null;
+  const metricsLoading = metrics.isFetching;
+  const metricsError = metrics.error?.message ?? null;
+  const metricsLoginRequired = Boolean(metrics.error?.loginRequired);
+  const fetchSystemMetrics = () => metrics.refetch();
+
+  // The leaderboard is also computed on request; once asked for, paging fetches each page.
+  const [leaderboardRequested, setLeaderboardRequested] = useState(false);
   const [leaderboardPage, setLeaderboardPage] = useState(0);
-  const [leaderboardHasNextPage, setLeaderboardHasNextPage] = useState(false);
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const response = await fetch(`${API_URL}/v0/stats`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch stats: ${response.status}`);
-        }
-
-        const data = await response.json();
-        setStatsData(unwrapApiResponse(data));
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStats();
-  }, []);
-
-  const fetchSystemMetrics = async () => {
-    setMetricsLoading(true);
-    setMetricsError(null);
-    setMetricsLoginRequired(false);
-    try {
-      const response = await fetch(`${API_URL}/v0/system/metrics`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getOptionalAuthHeaders(),
-        },
-      });
-
-      if (!response.ok) {
-        await readReportingError(
-          response,
-          'Log in to see system stats',
-          'Failed to fetch system metrics'
-        );
-      }
-
-      const data = await response.json();
-      const result = unwrapApiResponse(data);
-      setMetricsFreshness(result?.freshness || null);
-      setSystemMetrics(result ? { ...result, freshness: undefined } : result);
-    } catch (err) {
-      setMetricsError(err.message);
-      setMetricsLoginRequired(Boolean(err.loginRequired));
-    } finally {
-      setMetricsLoading(false);
+  const leaderboardKey = [...queryKeys.stats(), 'leaderboard', username];
+  const leaderboard = useQuery({
+    queryKey: [...leaderboardKey, leaderboardPage],
+    queryFn: async ({ signal }) => {
+      const offset = leaderboardPage * LEADERBOARD_PAGE_SIZE;
+      const result = await fetchReporting(
+        `/v0/global/leaderboard?limit=${LEADERBOARD_PAGE_SIZE + 1}&offset=${offset}`,
+        token,
+        signal,
+        'Log in to see leaderboard',
+        'Failed to fetch global leaderboard'
+      );
+      const rows = Array.isArray(result) ? result : Array.isArray(result?.entries) ? result.entries : [];
+      return { rows: rows.slice(0, LEADERBOARD_PAGE_SIZE), hasNext: rows.length > LEADERBOARD_PAGE_SIZE, freshness: Array.isArray(result) ? null : result?.freshness || null };
+    },
+    enabled: leaderboardRequested,
+    refetchOnReconnect: false,
+    placeholderData: keepPreviousData,
+  });
+  const globalLeaderboard = leaderboard.data?.rows ?? null;
+  const leaderboardFreshness = leaderboard.data?.freshness ?? null;
+  const leaderboardHasNextPage = Boolean(leaderboard.data?.hasNext) && !leaderboard.isError;
+  const leaderboardLoading = leaderboard.isFetching;
+  const leaderboardError = leaderboard.error?.message ?? null;
+  const leaderboardLoginRequired = Boolean(leaderboard.error?.loginRequired);
+  const fetchGlobalLeaderboard = (page = 0) => {
+    if (!leaderboardRequested) {
+      setLeaderboardRequested(true);
+    } else if (page === 0) {
+      // Recalculate: every cached page is out of date. Refetch in place, or mark stale so the jump to page 0 fetches.
+      if (leaderboardPage === 0) leaderboard.refetch();
+      else queryClient.invalidateQueries({ queryKey: leaderboardKey, refetchType: 'none' });
     }
-  };
-
-  const fetchGlobalLeaderboard = async (page = 0) => {
-    setLeaderboardLoading(true);
-    setLeaderboardError(null);
-    setLeaderboardLoginRequired(false);
-    try {
-      const offset = page * LEADERBOARD_PAGE_SIZE;
-      const response = await fetch(`${API_URL}/v0/global/leaderboard?limit=${LEADERBOARD_PAGE_SIZE + 1}&offset=${offset}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getOptionalAuthHeaders(),
-        },
-      });
-
-      if (!response.ok) {
-        await readReportingError(
-          response,
-          'Log in to see leaderboard',
-          'Failed to fetch global leaderboard'
-        );
-      }
-
-      const data = await response.json();
-      const result = unwrapApiResponse(data);
-      const leaderboardRows = Array.isArray(result) ? result : (Array.isArray(result?.entries) ? result.entries : []);
-      setLeaderboardFreshness(Array.isArray(result) ? null : (result?.freshness || null));
-      setGlobalLeaderboard(leaderboardRows.slice(0, LEADERBOARD_PAGE_SIZE));
-      setLeaderboardPage(page);
-      setLeaderboardHasNextPage(leaderboardRows.length > LEADERBOARD_PAGE_SIZE);
-    } catch (err) {
-      setLeaderboardError(err.message);
-      setLeaderboardLoginRequired(Boolean(err.loginRequired));
-      setLeaderboardHasNextPage(false);
-    } finally {
-      setLeaderboardLoading(false);
-    }
+    setLeaderboardPage(page);
   };
 
   const canPageLeaderboardForward = leaderboardHasNextPage;
