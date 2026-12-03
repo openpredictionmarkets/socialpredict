@@ -1,77 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Redirect, useParams } from 'react-router-dom';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
-import MarketTagChips from '../../components/markets/MarketTagChips';
+import { CHIP_CLASS } from '../../components/ui/Market';
+import { InlineAlert } from '../../components/trade/TradeFields';
+import { EmptyState } from '../../components/markets/MarketList';
 import { getMarketGroupDetails } from '../../api/marketsApi';
-
-const formatPercent = (value) => {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) {
-    return '0.50%';
-  }
-  return `${numeric.toFixed(2)}%`;
-};
-
-const statusLabel = (market) => (
-  market?.lifecycleStatus || market?.status || 'unknown'
-);
-
-const MarketGroupAnswerCard = ({ answer }) => {
-  const overview = answer?.market || {};
-  const market = overview.market || {};
-  const tags = market.tags || [];
-  const probability = overview.lastProbability ?? market.initialProbability ?? 0.5;
-
-  return (
-    <article className='rounded-xl border border-gray-700 bg-gray-900/70 p-4 shadow-lg'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div>
-          <p className='text-xs uppercase tracking-[0.18em] text-primary-pink'>
-            Answer Option
-          </p>
-          <h2 className='mt-1 text-xl font-bold text-fg'>
-            {answer.answerLabel}
-          </h2>
-          <p className='mt-2 text-sm text-gray-400'>
-            Child Market #{answer.marketId}
-          </p>
-        </div>
-        <span className='rounded-full border border-gray-600 bg-gray-800 px-3 py-1 text-xs font-semibold uppercase text-gray-200'>
-          {statusLabel(market)}
-        </span>
-      </div>
-
-      <div className='mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3'>
-        <div className='rounded-lg bg-gray-800/80 p-3'>
-          <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Probability</p>
-          <p className='mt-1 text-lg font-bold text-fg'>{formatPercent(probability)}</p>
-        </div>
-        <div className='rounded-lg bg-gray-800/80 p-3'>
-          <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Users</p>
-          <p className='mt-1 text-lg font-bold text-fg'>{overview.numUsers ?? 0}</p>
-        </div>
-        <div className='rounded-lg bg-gray-800/80 p-3'>
-          <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Volume</p>
-          <p className='mt-1 text-lg font-bold text-fg'>{overview.totalVolume ?? 0}</p>
-        </div>
-      </div>
-
-      <MarketTagChips tags={tags} className='mt-4' />
-
-      <div className='mt-5 flex flex-wrap items-center justify-between gap-3'>
-        <p className='text-sm text-gray-400'>
-          Trade this answer by opening its normal binary market.
-        </p>
-        <Link
-          to={`/markets/${answer.marketId}`}
-          className='rounded-lg bg-primary-pink px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-pink/80'
-        >
-          Open Market
-        </Link>
-      </div>
-    </article>
-  );
-};
 
 function MarketGroupDetails() {
   const { groupId } = useParams();
@@ -108,17 +41,11 @@ function MarketGroupDetails() {
   }, [groupId]);
 
   if (loading) {
-    return <LoadingSpinner />;
+    return <LoadingSpinner label='Loading market' />;
   }
 
   if (error) {
-    return (
-      <div className='mx-auto max-w-4xl p-6'>
-        <div className='rounded-lg border border-red-500 bg-red-950/50 p-4 text-red-100'>
-          {error}
-        </div>
-      </div>
-    );
+    return <InlineAlert>{error}</InlineAlert>;
   }
 
   const group = groupData?.group || {};
@@ -129,60 +56,37 @@ function MarketGroupDetails() {
     return <Redirect to={`/markets/${firstChildMarketId}`} />;
   }
 
+  const status = String(group.lifecycleStatus || group.status || 'unknown');
+
+  // Groups with answers redirect above, so this only renders for an empty group.
   return (
-    <main className='mx-auto max-w-5xl p-4 sm:p-6'>
-      <section className='rounded-2xl border border-gray-700 bg-gray-900/70 p-5 shadow-xl'>
-        <div className='flex flex-wrap items-start justify-between gap-4'>
-          <div>
-            <p className='text-xs uppercase tracking-[0.2em] text-primary-pink'>
-              Multiple-Choice Binary Group
-            </p>
-            <h1 className='mt-2 text-2xl font-bold text-fg sm:text-3xl'>
-              {group.questionTitle}
-            </h1>
-            {group.description && (
-              <p className='mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-gray-300'>
-                {group.description}
-              </p>
-            )}
-          </div>
-          <span className='rounded-full border border-gray-600 bg-gray-800 px-3 py-1 text-xs font-semibold uppercase text-gray-200'>
-            {group.lifecycleStatus || group.status || 'unknown'}
-          </span>
+    <div className='mx-auto max-w-3xl space-y-6'>
+      <header className='space-y-3'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <span className={CHIP_CLASS.neutral}>Multiple choice</span>
+          <span className={CHIP_CLASS.neutral}>{status.charAt(0).toUpperCase() + status.slice(1)}</span>
         </div>
-
-        <div className='mt-5 rounded-xl border border-cyan-500/30 bg-cyan-950/30 p-4 text-sm text-cyan-50'>
-          Each answer below is a separate YES/NO child market. Probabilities are independent and are not normalized to add up to 100%.
-        </div>
-
-        <div className='mt-5 grid grid-cols-1 gap-3 text-sm text-gray-300 sm:grid-cols-3'>
-          <div className='rounded-lg bg-gray-800/80 p-3'>
-            <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Answers</p>
-            <p className='mt-1 font-bold text-fg'>{group.answerCount || answers.length}</p>
-          </div>
-          <div className='rounded-lg bg-gray-800/80 p-3'>
-            <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Proposal Cost</p>
-            <p className='mt-1 font-bold text-fg'>{group.proposalCost ?? 0} credits</p>
-          </div>
-          <div className='rounded-lg bg-gray-800/80 p-3'>
-            <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Creator</p>
-            <p className='mt-1 font-bold text-fg'>@{group.creatorUsername}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className='mt-6 space-y-4'>
-        {answers.length > 0 ? (
-          answers.map((answer) => (
-            <MarketGroupAnswerCard key={answer.id || answer.marketId} answer={answer} />
-          ))
-        ) : (
-          <div className='rounded-lg border border-gray-700 bg-gray-900/70 p-4 text-gray-300'>
-            No child markets are linked to this group yet.
-          </div>
-        )}
-      </section>
-    </main>
+        <h1 className='page-title wrap-anywhere'>{group.questionTitle}</h1>
+        {group.description && <p className='max-w-prose whitespace-pre-wrap text-body text-fg-secondary'>{group.description}</p>}
+        <p className='text-body-sm text-fg-muted'>
+          Created by{' '}
+          <Link to={`/user/${group.creatorUsername}`} className='font-medium text-fg underline-offset-2 hover:underline'>
+            @{group.creatorUsername}
+          </Link>
+          {group.proposalCost ? ` · ${group.proposalCost} credit proposal` : ''}
+        </p>
+      </header>
+      <EmptyState
+        title='No answers yet'
+        action={
+          <Link to='/markets' className='btn btn-secondary'>
+            Browse markets
+          </Link>
+        }
+      >
+        This market has no answers to trade. Each answer becomes its own Yes / No market once it is added.
+      </EmptyState>
+    </div>
   );
 }
 

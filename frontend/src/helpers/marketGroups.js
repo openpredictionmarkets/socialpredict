@@ -46,7 +46,7 @@ export const summarizeGroupedResolutions = (items = []) => {
       yesAnswers: [],
       naResolved: true,
       label: 'Resolved: N/A',
-      className: 'text-gray-300',
+      className: 'text-fg-secondary',
     };
   }
 
@@ -55,7 +55,7 @@ export const summarizeGroupedResolutions = (items = []) => {
       isResolved: true,
       yesAnswers,
       label: 'Resolved: no YES answers',
-      className: 'text-gray-300',
+      className: 'text-fg-secondary',
     };
   }
 
@@ -63,7 +63,7 @@ export const summarizeGroupedResolutions = (items = []) => {
     isResolved: true,
     yesAnswers,
     label: `YES: ${yesAnswers.join(', ')}`,
-    className: 'text-green-400',
+    className: 'text-yes',
   };
 };
 

@@ -10,7 +10,7 @@ const renderInlineToken = (token, key) => {
     return <em key={key}>{token.slice(1, -1)}</em>;
   }
   if (token.startsWith('`') && token.endsWith('`')) {
-    return <code key={key} className="rounded bg-gray-900 px-1 py-0.5 text-xs text-sky-100">{token.slice(1, -1)}</code>;
+    return <code key={key} className="rounded-sm bg-surface-3 px-1 py-0.5 font-mono text-[0.875em] text-fg">{token.slice(1, -1)}</code>;
   }
   const linkMatch = token.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)$/);
   if (linkMatch) {
@@ -22,7 +22,7 @@ const renderInlineToken = (token, key) => {
         href={href}
         target={isExternal ? '_blank' : undefined}
         rel={isExternal ? 'noreferrer' : undefined}
-        className="text-sky-300 underline decoration-sky-400/50 hover:text-sky-200"
+        className="link"
       >
         {linkMatch[1]}
       </a>
@@ -75,7 +75,7 @@ const MarkdownLite = ({ children, className = '' }) => {
     }
     if (line.trimStart().startsWith('>')) {
       blocks.push(
-        <blockquote key={`quote-${index}`} className="border-l-2 border-sky-500/50 pl-3 text-gray-300">
+        <blockquote key={`quote-${index}`} className="border-l-2 border-border-strong pl-3 text-fg-secondary">
           {renderInline(line.replace(/^\s*>\s?/, ''))}
         </blockquote>,
       );
@@ -85,7 +85,7 @@ const MarkdownLite = ({ children, className = '' }) => {
   });
   flushList();
 
-  return <div className={`space-y-2 text-sm leading-6 ${className}`.trim()}>{blocks}</div>;
+  return <div className={`space-y-2 text-body-sm text-fg ${className}`.trim()}>{blocks}</div>;
 };
 
 export default MarkdownLite;
