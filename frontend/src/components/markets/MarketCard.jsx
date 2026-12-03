@@ -36,7 +36,8 @@ const Title = ({ card }) => (
 );
 
 // Trade shortcuts sit above the card-wide link so they stay separately clickable.
-const TradeButton = ({ to, tone, children, compact = false }) => (
+// `context` stays outside the truncating span: an absolutely positioned sr-only child would escape its clip.
+const TradeButton = ({ to, tone, children, context, compact = false }) => (
   <Link
     to={to}
     className={`relative z-[1] inline-flex min-w-0 items-center justify-center whitespace-nowrap rounded-md font-semibold transition-colors duration-fast ${
@@ -44,6 +45,7 @@ const TradeButton = ({ to, tone, children, compact = false }) => (
     } ${tone === 'yes' ? 'bg-yes/15 text-yes hover:bg-yes hover:text-on-yes' : 'bg-no/15 text-no hover:bg-no hover:text-on-no'}`}
   >
     <span className='min-w-0 truncate'>{children}</span>
+    {context && <span className='sr-only'> on {context}</span>}
   </Link>
 );
 
@@ -69,8 +71,8 @@ const BinaryCard = ({ card, history }) => {
           <div className='mt-2 h-10'>{history && <Sparkline history={history} height={40} color={card.p >= 0.5 ? 'rgb(var(--yes))' : 'rgb(var(--no))'} />}</div>
           {open ? (
             <div className='mt-2 grid grid-cols-2 gap-2'>
-              <TradeButton to={`${card.href}?side=yes`} tone='yes'>Buy {yes}<span className='sr-only'> on {card.title}</span></TradeButton>
-              <TradeButton to={`${card.href}?side=no`} tone='no'>Buy {no}<span className='sr-only'> on {card.title}</span></TradeButton>
+              <TradeButton to={`${card.href}?side=yes`} tone='yes' context={card.title}>Buy {yes}</TradeButton>
+              <TradeButton to={`${card.href}?side=no`} tone='no' context={card.title}>Buy {no}</TradeButton>
             </div>
           ) : (
             <p className='mt-2 rounded-md bg-surface-2 px-3 py-2.5 text-center text-caption font-medium text-fg-secondary'>Trading closed · awaiting resolution</p>
@@ -105,8 +107,8 @@ const GroupCard = ({ card, visible }) => {
                   <span className='w-10 text-right text-[0.9375rem] font-bold tabular-nums text-fg'>{pct(a.p)}</span>
                   {open && (
                     <>
-                      <TradeButton compact tone='yes' to={`${card.href}?answer=${a.marketId}&side=yes`}>Yes<span className='sr-only'> on {a.label}</span></TradeButton>
-                      <TradeButton compact tone='no' to={`${card.href}?answer=${a.marketId}&side=no`}>No<span className='sr-only'> on {a.label}</span></TradeButton>
+                      <TradeButton compact tone='yes' to={`${card.href}?answer=${a.marketId}&side=yes`} context={a.label}>Yes</TradeButton>
+                      <TradeButton compact tone='no' to={`${card.href}?answer=${a.marketId}&side=no`} context={a.label}>No</TradeButton>
                     </>
                   )}
                 </>

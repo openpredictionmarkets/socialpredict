@@ -33,8 +33,8 @@ const Slide = ({ card }) => {
   const p = history?.length ? history[history.length - 1].p : card.p;
 
   return (
-    <div className='grid flex-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
-      <div className='flex flex-col'>
+    <div className='grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
+      <div className='flex min-w-0 flex-col'>
         {card.kind === 'group' ? (
           <ul className='divide-y divide-border-subtle'>
             {(answers.length ? answers.slice(0, 4) : [0, 1, 2]).map((a, k) => (
@@ -43,7 +43,7 @@ const Slide = ({ card }) => {
                   <>
                     <span className='h-2.5 w-2.5 shrink-0 rounded-full' style={{ background: SERIES[k] }} aria-hidden='true' />
                     <span className='min-w-0 flex-1 truncate text-body font-medium text-fg'>{a.label}</span>
-                    <span className='text-[1.375rem] font-bold tabular-nums text-fg'>{pct(a.p)}</span>
+                    <span className='shrink-0 text-[1.375rem] font-bold tabular-nums text-fg'>{pct(a.p)}</span>
                   </>
                 ) : (
                   <span className='h-6 w-full animate-pulse rounded-xs bg-surface-2' aria-hidden='true' />
@@ -103,7 +103,7 @@ export const FeaturedHero = ({ cards, label = 'Featured' }) => {
       <div className='flex items-start gap-4'>
         <TopicTile topic={card.topic} size={52} />
         <div className='min-w-0 flex-1'>
-          <p className='text-caption font-medium text-fg-muted'>
+          <p className='text-caption font-medium text-fg-muted wrap-anywhere'>
             {label} · {card.topic.label}
             {card.closes && !card.market.isResolved ? ` · closes ${formatRelative(card.closes)}` : ''}
           </p>

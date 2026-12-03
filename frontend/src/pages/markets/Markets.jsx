@@ -78,8 +78,8 @@ const TopicTabs = ({ topics, current }) => {
         </li>
         {topics.map((t) => (
           <li key={t.slug}>
-            <Link to={`/markets/topic/${t.slug}`} aria-current={current === t.slug ? 'page' : undefined} className={tab(current === t.slug)}>
-              {t.label}
+            <Link to={`/markets/topic/${t.slug}`} aria-current={current === t.slug ? 'page' : undefined} className={`${tab(current === t.slug)} max-w-[14rem]`} title={t.label}>
+              <span className='truncate'>{t.label}</span>
             </Link>
           </li>
         ))}
@@ -181,7 +181,7 @@ function Markets() {
         />
       </div>
 
-      {!query && layout.description && <p className='mb-6 max-w-prose text-body text-fg-secondary'>{layout.description}</p>}
+      {!query && layout.description && <p className='mb-6 max-w-prose text-body text-fg-secondary wrap-anywhere'>{layout.description}</p>}
 
       {showHero && (
         <div className='mb-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22.5rem]'>
