@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { API_URL } from '../../../../config';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { financialQuery } from '../../../../api/userQueries';
 import { useAuth } from '../../../../helpers/AuthContent';
 import { CoinAmount } from '../../../ui/Market';
 import { LoginGate, PanelState, StatGrid } from '../ProfileKit';
@@ -38,44 +39,10 @@ const FinancialSection = ({ title, summary, items, showFormulas }) => (
 );
 
 const UserFinancialStatementsLayout = ({ username }) => {
-    const [financialData, setFinancialData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
     const [showFormulas, setShowFormulas] = useState(false);
     const { isLoggedIn, token } = useAuth();
-
-    useEffect(() => {
-        const fetchFinancialData = async () => {
-            try {
-                const headers = token
-                    ? {
-                        Authorization: `Bearer ${token}`,
-                        'Content-Type': 'application/json',
-                    }
-                    : {};
-
-                const response = await fetch(`${API_URL}/v0/users/${username}/financial`, { headers });
-                if (response.ok) {
-                    const data = await response.json();
-                    setFinancialData(data.financial);
-                } else {
-                    throw new Error(`Error fetching financial data: ${response.statusText}`);
-                }
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (username && token) {
-            fetchFinancialData();
-        } else {
-            setFinancialData(null);
-            setError(null);
-            setLoading(false);
-        }
-    }, [username, token]);
+    const { data: financialData = null, isLoading: loading, error: queryError } = useQuery(financialQuery(username, token));
+    const error = queryError?.message ?? null;
 
     if (!loading && !error && !financialData) {
         if (!isLoggedIn) return <LoginGate what='financials' />;

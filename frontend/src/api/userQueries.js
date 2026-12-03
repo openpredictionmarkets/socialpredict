@@ -1,0 +1,25 @@
+import { getJson } from './queryFetch';
+import { queryKeys } from './queryKeys';
+
+// Shared by the balance chip, profile banner and profile tabs, so each figure is fetched once.
+export const userCreditQuery = (username, token) => ({
+  queryKey: queryKeys.userCredit(username),
+  queryFn: ({ signal }) =>
+    getJson(`/v0/usercredit/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user credit' }).then((data) => data.credit),
+  enabled: Boolean(username) && Boolean(token),
+});
+
+export const portfolioQuery = (username, token) => ({
+  queryKey: queryKeys.portfolio(username),
+  queryFn: ({ signal }) =>
+    getJson(`/v0/portfolio/${username}`, { signal, token, fallbackMessage: 'Failed to fetch portfolio' })
+      .then((data) => ({ ...data, portfolioItems: data?.portfolioItems || [] })),
+  enabled: Boolean(username) && Boolean(token),
+});
+
+export const financialQuery = (username, token) => ({
+  queryKey: queryKeys.financial(username),
+  queryFn: ({ signal }) =>
+    getJson(`/v0/users/${username}/financial`, { signal, token, fallbackMessage: 'Failed to fetch financial data' }).then((data) => data?.financial ?? null),
+  enabled: Boolean(username) && Boolean(token),
+});

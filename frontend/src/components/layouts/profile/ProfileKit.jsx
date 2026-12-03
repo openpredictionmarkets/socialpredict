@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Icon from '../../ui/Icon';
 import { Avatar, CHIP_CLASS, CoinAmount } from '../../ui/Market';
 import { useAuth } from '../../../helpers/AuthContent';
-import { API_URL } from '../../../config';
+import { financialQuery, portfolioQuery, userCreditQuery } from '../../../api/userQueries';
 import { formatNumber } from '../../../utils/format';
 import LoadingSpinner from '../../loaders/LoadingSpinner';
 import LoginModalButton from '../../modals/login/LoginModalClick';
@@ -36,31 +37,21 @@ export const PersonalLinks = ({ links = [], className = '' }) => {
   );
 };
 
+// Null until all three figures have settled; a failed one shows as missing rather than blocking the rest.
 const useProfileStats = (username, token) => {
-  const [stats, setStats] = useState(null);
-  useEffect(() => {
-    if (!username || !token) {
-      setStats(null);
-      return undefined;
-    }
-    let live = true;
-    const headers = { Authorization: `Bearer ${token}` };
-    Promise.all([
-      fetch(`${API_URL}/v0/users/${username}/financial`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch(`${API_URL}/v0/portfolio/${username}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      fetch(`${API_URL}/v0/usercredit/${username}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ]).then(([fin, portfolio, credit]) => {
-      if (!live) return;
-      const f = (fin?.result ?? fin)?.financial;
-      const items = (portfolio?.result ?? portfolio)?.portfolioItems;
-      const spendable = (credit?.result ?? credit)?.credit;
-      setStats({ financial: f || null, positions: Array.isArray(items) ? items.filter((it) => (Number(it.yesSharesOwned) || 0) + (Number(it.noSharesOwned) || 0) > 0).length : null, spendable: spendable ?? null });
-    });
-    return () => {
-      live = false;
+  const financial = useQuery(financialQuery(username, token));
+  const portfolio = useQuery(portfolioQuery(username, token));
+  const credit = useQuery(userCreditQuery(username, token));
+  const settled = Boolean(username && token) && ![financial, portfolio, credit].some((q) => q.isLoading);
+  return useMemo(() => {
+    if (!settled) return null;
+    const items = portfolio.data?.portfolioItems;
+    return {
+      financial: financial.data || null,
+      positions: Array.isArray(items) ? items.filter((it) => (Number(it.yesSharesOwned) || 0) + (Number(it.noSharesOwned) || 0) > 0).length : null,
+      spendable: credit.data ?? null,
     };
-  }, [username, token]);
-  return stats;
+  }, [settled, financial.data, portfolio.data, credit.data]);
 };
 
 const StatTile = ({ label, children, hint, tone = 'text-fg' }) => (

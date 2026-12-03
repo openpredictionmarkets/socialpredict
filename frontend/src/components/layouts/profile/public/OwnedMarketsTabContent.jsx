@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { apiRequest } from '../../../../api/httpClient';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { getJson } from '../../../../api/queryFetch';
+import { queryKeys } from '../../../../api/queryKeys';
 import { useAuth } from '../../../../helpers/AuthContent';
 import { LoginGate, PanelState, RangePager } from '../ProfileKit';
 import MarketLifecycleTable, { groupLifecycleMarketRows } from '../MarketLifecycleTable';
@@ -7,61 +9,28 @@ import MarketLifecycleTable, { groupLifecycleMarketRows } from '../MarketLifecyc
 const PAGE_SIZE = 20;
 const OwnedMarketsTabContent = ({ username }) => {
     const { isLoggedIn, token } = useAuth();
-    const [markets, setMarkets] = useState([]);
-    const [totalMarkets, setTotalMarkets] = useState(0);
     const [page, setPage] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const query = useQuery({
+        queryKey: queryKeys.ownedMarkets(username, page),
+        queryFn: ({ signal }) => {
+            const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) });
+            return getJson(`/v0/users/${username}/owned-markets?${params.toString()}`, { signal, token, fallbackMessage: 'Error fetching owned markets' })
+                .then((data) => {
+                    const rows = groupLifecycleMarketRows(data.markets || []);
+                    return { rows, total: Number.isFinite(Number(data.total)) ? Number(data.total) : rows.length };
+                });
+        },
+        enabled: Boolean(username && token),
+        placeholderData: keepPreviousData,
+    });
+    const markets = query.data?.rows ?? [];
+    const totalMarkets = query.data?.total ?? 0;
+    const loading = query.isLoading;
+    const error = query.error?.message ?? null;
 
     useEffect(() => {
         setPage(0);
     }, [username]);
-
-    useEffect(() => {
-        let ignore = false;
-
-        const fetchOwnedMarkets = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const params = new URLSearchParams({
-                    limit: String(PAGE_SIZE),
-                    offset: String(page * PAGE_SIZE),
-                });
-                const data = await apiRequest(`/v0/users/${username}/owned-markets?${params.toString()}`, {
-                    authenticated: true,
-                    authToken: token,
-                    fallbackMessage: 'Error fetching owned markets',
-                });
-                if (!ignore) {
-                    const rows = groupLifecycleMarketRows(data.markets || []);
-                    setMarkets(rows);
-                    setTotalMarkets(Number.isFinite(Number(data.total)) ? Number(data.total) : rows.length);
-                }
-            } catch (err) {
-                if (!ignore) {
-                    setError(err.message);
-                }
-            } finally {
-                if (!ignore) {
-                    setLoading(false);
-                }
-            }
-        };
-
-        if (username && token) {
-            fetchOwnedMarkets();
-        } else {
-            setMarkets([]);
-            setTotalMarkets(0);
-            setError(null);
-            setLoading(false);
-        }
-
-        return () => {
-            ignore = true;
-        };
-    }, [username, token, page]);
 
     if (!loading && !isLoggedIn) return <LoginGate what='owned markets' />;
 

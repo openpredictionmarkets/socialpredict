@@ -1,55 +1,21 @@
 import React, { useState, useEffect } from 'react';
+import usePortfolio from '../../../../hooks/usePortfolio';
 import { Link } from 'react-router-dom';
-import { API_URL } from '../../../../config';
 import { useAuth } from '../../../../helpers/AuthContent';
 import { formatDateTime, formatNumber, formatRelative } from '../../../../utils/format';
 import { LoginGate, PanelState, RangePager, StatGrid } from '../ProfileKit';
 
 const PAGE_SIZE = 20;
 const PortfolioTabContent = ({ username }) => {
-    const [positions, setPositions] = useState([]);
     const [page, setPage] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const { isLoggedIn, token } = useAuth();
+    const { isLoggedIn } = useAuth();
+    const { portfolio, portfolioLoading: loading, portfolioError } = usePortfolio(username);
+    const positions = portfolio.portfolioItems;
+    const error = portfolioError && portfolioError.replace(/^Error: /, '');
 
     useEffect(() => {
         setPage(0);
     }, [username]);
-
-    useEffect(() => {
-        const fetchPositions = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await fetch(`${API_URL}/v0/portfolio/${username}`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        'Content-Type': 'application/json',
-                    },
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    setPositions(data.portfolioItems || []);
-                    setPage(0);
-                } else {
-                    throw new Error(`Error fetching portfolio: ${response.statusText}`);
-                }
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (username && token) {
-            fetchPositions();
-        } else {
-            setPositions([]);
-            setError(null);
-            setLoading(false);
-        }
-    }, [username, token]);
 
     if (!loading && !error && !isLoggedIn) return <LoginGate what='this portfolio' />;
 

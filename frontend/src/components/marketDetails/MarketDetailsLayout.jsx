@@ -50,7 +50,6 @@ function MarketDetailsTable({
   const stewardUsername = stewardUsernameFor(safeMarket, creatorUsername);
   const { yesLabel, noLabel } = useMarketLabels(safeMarket);
   const status = statusFor(safeMarket);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const queryClient = useQueryClient();
   const [sheetOutcome, setSheetOutcome] = useState(undefined);
   const wide = useMediaQuery('(min-width: 1024px)');
@@ -84,13 +83,11 @@ function MarketDetailsTable({
   }
 
   const handleResolved = () => {
-    setRefreshTrigger((n) => n + 1);
     invalidateAfterResolve(queryClient, { marketId });
   };
   // The trade form invalidates the market, balances and lists itself.
   const handleTransactionSuccess = () => {
     setSheetOutcome(undefined);
-    setRefreshTrigger((n) => n + 1);
   };
 
   const isOpen = !safeMarket.isResolved && safeMarket.resolutionDateTime && new Date(safeMarket.resolutionDateTime) > new Date();
@@ -162,7 +159,7 @@ function MarketDetailsTable({
           </section>
 
           <section aria-label='Activity'>
-            <ActivityTabs marketId={marketId} market={safeMarket} refreshTrigger={refreshTrigger} />
+            <ActivityTabs key={marketId} marketId={marketId} market={safeMarket} />
           </section>
 
           {freshnessAt && !Number.isNaN(freshnessAt.getTime()) && (

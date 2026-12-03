@@ -1,85 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Tabs from '../ui/Tabs';
 import { CoinAmount } from '../ui/Market';
 import { ActivityState, ActivityTable, Cell, FreshnessNote, OutcomeChip, Pager, UserLink } from '../activity/ActivityKit';
 import { ProfitAmount } from '../layouts/activity/leaderboard/LeaderboardActivity';
 import LoginModalButton from '../modals/login/LoginModalClick';
-import { apiRequest } from '../../api/httpClient';
+import { queryKeys } from '../../api/queryKeys';
+import { usePagedActivity } from '../activity/usePagedActivity';
 import { formatDateTime, formatNumber, formatProbability, formatRelative } from '../../utils/format';
-
-const PAGE_SIZE = 20;
-const RATE_LIMIT_DELAY = 1200;
 
 const toNumber = (value, fallback = 0) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const isRateLimitError = (err) => err?.status === 429 || err?.reason === 'RATE_LIMITED';
-
-export const withRateLimitRetry = async (request, retries = 2) => {
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      return await request();
-    } catch (err) {
-      if (!isRateLimitError(err) || attempt === retries) throw err;
-      await wait(RATE_LIMIT_DELAY * (attempt + 1));
-    }
-  }
-  return request();
-};
-
-const groupedFetchJson = (path, token = '') =>
-  withRateLimitRetry(() =>
-    apiRequest(path, {
-      authenticated: Boolean(token),
-      authToken: token,
-      reasonMessages: { RATE_LIMITED: 'Grouped activity is loading. Wait a moment and try again.' },
-      fallbackMessage: 'Failed to load grouped market activity.',
-    })
-  );
-
-// Paged fetch of one grouped activity endpoint; resets to page 1 whenever the group or refresh trigger changes.
-const useGroupedPage = (groupId, resource, refreshTrigger, token = '', requiresAuth = false) => {
-  const [page, setPage] = useState(0);
-  const [state, setState] = useState({ rows: [], hasNext: false, freshness: null, error: '', loading: true });
-
-  useEffect(() => {
-    setPage(0);
-  }, [groupId, refreshTrigger, token]);
-
-  useEffect(() => {
-    if (!groupId) return undefined;
-    if (requiresAuth && !token) {
-      setState({ rows: [], hasNext: false, freshness: null, error: '', loading: false });
-      return undefined;
-    }
-    let ignore = false;
-    const offset = page * PAGE_SIZE;
-    setState((s) => ({ ...s, loading: true, error: '' }));
-    groupedFetchJson(`/v0/market-groups/${groupId}/${resource}?limit=${PAGE_SIZE + 1}&offset=${offset}`, token)
-      .then((payload) => {
-        if (ignore) return;
-        const rows = Array.isArray(payload?.[resource]) ? payload[resource] : [];
-        setState({
-          rows: rows.slice(0, PAGE_SIZE),
-          hasNext: toNumber(payload?.total) > offset + PAGE_SIZE || rows.length > PAGE_SIZE,
-          freshness: payload?.freshness || null,
-          error: '',
-          loading: false,
-        });
-      })
-      .catch((err) => {
-        if (!ignore) setState({ rows: [], hasNext: false, freshness: null, error: err.message || `Failed to load grouped ${resource}.`, loading: false });
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [groupId, resource, page, refreshTrigger, token, requiresAuth]);
-
-  return { ...state, page, setPage };
+// Paged fetch of one grouped activity endpoint, under the group's key so a trade on any answer refreshes it.
+const useGroupedPage = (groupId, resource, token = '', requiresAuth = false) => {
+  const state = usePagedActivity({
+    baseKey: queryKeys.group(groupId).concat(resource),
+    path: `/v0/market-groups/${groupId}/${resource}`,
+    token,
+    parse: (payload) => ({ rows: Array.isArray(payload?.[resource]) ? payload[resource] : [], total: payload?.total, freshness: payload?.freshness || null }),
+    enabled: Boolean(groupId) && (!requiresAuth || Boolean(token)),
+  });
+  const error = state.error ? state.error.message || `Failed to load grouped ${resource}.` : '';
+  return { ...state, error };
 };
 
 const AnswerLink = ({ marketId, label }) => (
@@ -97,8 +42,8 @@ const BET_COLUMNS = [
   { key: 'time', label: 'When', className: 'w-[22%] text-right sm:w-[13%]' },
 ];
 
-const GroupedBets = ({ groupId, refreshTrigger }) => {
-  const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'bets', refreshTrigger);
+const GroupedBets = ({ groupId }) => {
+  const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'bets');
   return (
     <ActivityState loading={loading && rows.length === 0} error={error} empty={rows.length === 0} emptyText='No trades yet.'>
       <ActivityTable caption='Trades across every answer, newest first' columns={BET_COLUMNS}>
@@ -142,8 +87,8 @@ const POSITION_COLUMNS = [
   { key: 'value', label: 'Value', className: 'w-[24%] text-right sm:w-[14%]' },
 ];
 
-const GroupedPositions = ({ groupId, token, refreshTrigger }) => {
-  const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'positions', refreshTrigger, token, true);
+const GroupedPositions = ({ groupId, token }) => {
+  const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'positions', token, true);
   if (!token) {
     return (
       <div className='space-y-3 py-8 text-center'>
@@ -197,8 +142,8 @@ const LEADER_COLUMNS = [
   { key: 'spent', label: 'Spent', className: 'hidden w-24 text-right md:table-cell' },
 ];
 
-const GroupedLeaderboard = ({ groupId, refreshTrigger }) => {
-  const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'leaderboard', refreshTrigger);
+const GroupedLeaderboard = ({ groupId }) => {
+  const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'leaderboard');
   return (
     <ActivityState loading={loading && rows.length === 0} error={error} empty={rows.length === 0} emptyText='No participants yet.'>
       <ActivityTable caption='Traders ranked by profit across every answer' columns={LEADER_COLUMNS}>
@@ -231,7 +176,7 @@ const GroupedLeaderboard = ({ groupId, refreshTrigger }) => {
   );
 };
 
-const GroupedActivityTabs = ({ groupId, token, refreshTrigger }) => {
+const GroupedActivityTabs = ({ groupId, token }) => {
   const [tab, setTab] = useState('bets');
   return (
     <Tabs
@@ -239,9 +184,9 @@ const GroupedActivityTabs = ({ groupId, token, refreshTrigger }) => {
       value={tab}
       onChange={setTab}
       tabs={[
-        { id: 'bets', label: 'Trades', content: <GroupedBets groupId={groupId} refreshTrigger={refreshTrigger} /> },
-        { id: 'positions', label: 'Positions', content: <GroupedPositions groupId={groupId} token={token} refreshTrigger={refreshTrigger} /> },
-        { id: 'leaderboard', label: 'Leaderboard', content: <GroupedLeaderboard groupId={groupId} refreshTrigger={refreshTrigger} /> },
+        { id: 'bets', label: 'Trades', content: <GroupedBets groupId={groupId} /> },
+        { id: 'positions', label: 'Positions', content: <GroupedPositions groupId={groupId} token={token} /> },
+        { id: 'leaderboard', label: 'Leaderboard', content: <GroupedLeaderboard groupId={groupId} /> },
       ]}
     />
   );

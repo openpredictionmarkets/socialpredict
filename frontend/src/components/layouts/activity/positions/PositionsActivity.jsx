@@ -1,14 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { API_URL } from '../../../../config';
+import React from 'react';
+import { queryKeys } from '../../../../api/queryKeys';
+import { usePagedActivity } from '../../../activity/usePagedActivity';
 import { getMarketLabels } from '../../../../utils/labelMapping';
-import { unwrapApiResponse } from '../../../../utils/apiResponse';
 import { useAuth } from '../../../../helpers/AuthContent';
 import { formatNumber } from '../../../../utils/format';
 import { CoinAmount } from '../../../ui/Market';
 import { ActivityState, FreshnessNote, Pager, UserLink } from '../../../activity/ActivityKit';
 import LoginModalButton from '../../../modals/login/LoginModalClick';
 
-const PAGE_SIZE = 20;
 
 const SideList = ({ title, tone, rows, sharesKey }) => (
   <section aria-label={`Holders of ${title}`} className='min-w-0'>
@@ -37,61 +36,23 @@ const SideList = ({ title, tone, rows, sharesKey }) => (
   </section>
 );
 
-const PositionsActivityLayout = ({ marketId, market, refreshTrigger }) => {
-  const [positions, setPositions] = useState([]);
-  const [freshness, setFreshness] = useState(null);
-  const [page, setPage] = useState(0);
-  const [hasNextPage, setHasNextPage] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+const heldLargestFirst = (rows) =>
+  rows
+    .filter((p) => p.noSharesOwned > 0 || p.yesSharesOwned > 0)
+    .sort((a, b) => b.noSharesOwned + b.yesSharesOwned - (a.noSharesOwned + a.yesSharesOwned));
+
+const PositionsActivityLayout = ({ marketId, market }) => {
   const { token } = useAuth();
+  const { rows: positions, hasNext: hasNextPage, freshness, loading, error: failed, page, setPage } = usePagedActivity({
+    baseKey: queryKeys.market(marketId).concat('positions'),
+    path: `/v0/markets/positions/${marketId}`,
+    token,
+    parse: (raw) => ({ rows: Array.isArray(raw?.positions) ? raw.positions : Array.isArray(raw) ? raw : [], freshness: raw?.freshness || null }),
+    shape: heldLargestFirst,
+    enabled: Boolean(marketId && token),
+  });
+  const error = failed ? 'Positions could not be loaded.' : '';
   const labels = market ? getMarketLabels(market) : { yes: 'YES', no: 'NO' };
-
-  useEffect(() => {
-    setPage(0);
-  }, [marketId, refreshTrigger, token]);
-
-  useEffect(() => {
-    let ignore = false;
-    const fetchPositions = async () => {
-      if (!token) {
-        setPositions([]);
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      try {
-        const response = await fetch(`${API_URL}/v0/markets/positions/${marketId}?limit=${PAGE_SIZE + 1}&offset=${page * PAGE_SIZE}`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
-        if (!response.ok) throw new Error(response.statusText);
-        const raw = unwrapApiResponse(await response.json());
-        const rows = Array.isArray(raw?.positions) ? raw.positions : Array.isArray(raw) ? raw : [];
-        if (ignore) return;
-        setPositions(
-          rows
-            .slice(0, PAGE_SIZE)
-            .filter((p) => p.noSharesOwned > 0 || p.yesSharesOwned > 0)
-            .sort((a, b) => b.noSharesOwned + b.yesSharesOwned - (a.noSharesOwned + a.yesSharesOwned))
-        );
-        setFreshness(raw?.freshness || null);
-        setHasNextPage(rows.length > PAGE_SIZE);
-        setError('');
-      } catch {
-        if (ignore) return;
-        setPositions([]);
-        setFreshness(null);
-        setHasNextPage(false);
-        setError('Positions could not be loaded.');
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-    fetchPositions();
-    return () => {
-      ignore = true;
-    };
-  }, [marketId, refreshTrigger, token, page]);
 
   if (!token) {
     return (

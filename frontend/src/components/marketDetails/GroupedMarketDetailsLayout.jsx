@@ -185,7 +185,6 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const loading = groupQuery.isPending;
   // A failed background refresh keeps the answers already shown.
   const error = groupQuery.isError && !groupQuery.data ? groupQuery.error.message || 'Failed to load grouped market.' : '';
-  const [refreshKey, setRefreshKey] = useState(0);
   const intent = useTradeIntent();
   const wide = useMediaQuery('(min-width: 1024px)');
   const [selectedTradeMarketId, setSelectedTradeMarketId] = useState(() => intent.answer || Number(fallbackMarket?.id) || 0);
@@ -287,7 +286,6 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
 
   // Steward actions (answers added, amendments, approvals) change the group and the market this page sits on.
   const refreshGroup = () => {
-    setRefreshKey((n) => n + 1);
     queryClient.invalidateQueries({ queryKey: queryKeys.group(groupId) });
     if (fallbackMarket?.id) queryClient.invalidateQueries({ queryKey: queryKeys.market(fallbackMarket.id) });
   };
@@ -295,7 +293,6 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   // The trade form already invalidated the group and the traded answer.
   const handleTransactionSuccess = () => {
     setSheetOpen(false);
-    setRefreshKey((n) => n + 1);
   };
 
   const pickAnswer = (marketId, outcome = null) => {
@@ -329,7 +326,6 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     try {
       await resolveMarketGroup(groupId, token, payload);
       setShowResolveModal(false);
-      setRefreshKey((n) => n + 1);
       sortedAnswers.forEach((a) => queryClient.invalidateQueries({ queryKey: queryKeys.market(a.marketId) }));
       invalidateAfterResolve(queryClient, { marketId: fallbackMarket?.id, groupId });
       toast('Market resolved. Positions have been paid out.');
@@ -466,7 +462,7 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
           </section>
 
           <section aria-label='Activity'>
-            <GroupedActivityTabs groupId={groupId} token={token} refreshTrigger={refreshKey} />
+            <GroupedActivityTabs key={groupId} groupId={groupId} token={token} />
           </section>
         </article>
 

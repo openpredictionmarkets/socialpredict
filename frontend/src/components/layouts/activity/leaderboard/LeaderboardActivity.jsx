@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { API_URL } from '../../../../config';
+import React from 'react';
+import { queryKeys } from '../../../../api/queryKeys';
+import { usePagedActivity } from '../../../activity/usePagedActivity';
 import { getMarketLabels } from '../../../../utils/labelMapping';
-import { unwrapApiResponse } from '../../../../utils/apiResponse';
 import { formatNumber } from '../../../../utils/format';
 import { CoinAmount } from '../../../ui/Market';
 import { ActivityState, ActivityTable, Cell, FreshnessNote, OutcomeChip, Pager, UserLink } from '../../../activity/ActivityKit';
 
-const PAGE_SIZE = 20;
 const COLUMNS = [
   { key: 'rank', label: <span className='sr-only'>Rank</span>, className: 'w-10' },
   { key: 'user', label: 'Trader' },
@@ -29,48 +28,15 @@ const holdingLabel = (entry, labels) => {
   return entry.position;
 };
 
-const LeaderboardActivity = ({ marketId, market, refreshTrigger }) => {
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [freshness, setFreshness] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [page, setPage] = useState(0);
-  const [hasNextPage, setHasNextPage] = useState(false);
+const LeaderboardActivity = ({ marketId, market }) => {
+  const { rows: leaderboard, hasNext: hasNextPage, freshness, loading, error: failed, page, setPage } = usePagedActivity({
+    baseKey: queryKeys.market(marketId).concat('leaderboard'),
+    path: `/v0/markets/${marketId}/leaderboard`,
+    parse: (data) => ({ rows: Array.isArray(data?.leaderboard) ? data.leaderboard : [], freshness: data?.freshness || null }),
+    enabled: Boolean(marketId),
+  });
+  const error = failed ? 'The leaderboard could not be loaded.' : '';
   const labels = market ? getMarketLabels(market) : { yes: 'YES', no: 'NO' };
-
-  useEffect(() => {
-    setPage(0);
-  }, [marketId, refreshTrigger]);
-
-  useEffect(() => {
-    if (!marketId) return undefined;
-    let ignore = false;
-    const fetchLeaderboard = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch(`${API_URL}/v0/markets/${marketId}/leaderboard?limit=${PAGE_SIZE + 1}&offset=${page * PAGE_SIZE}`);
-        if (!response.ok) throw new Error(response.statusText);
-        const data = unwrapApiResponse(await response.json());
-        const rows = Array.isArray(data?.leaderboard) ? data.leaderboard : [];
-        if (ignore) return;
-        setLeaderboard(rows.slice(0, PAGE_SIZE));
-        setHasNextPage(rows.length > PAGE_SIZE);
-        setFreshness(data?.freshness || null);
-        setError('');
-      } catch {
-        if (ignore) return;
-        setError('The leaderboard could not be loaded.');
-        setHasNextPage(false);
-        setFreshness(null);
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-    fetchLeaderboard();
-    return () => {
-      ignore = true;
-    };
-  }, [marketId, page, refreshTrigger]);
 
   return (
     <ActivityState loading={loading && leaderboard.length === 0} error={error} empty={leaderboard.length === 0} emptyText='No participants yet.'>
