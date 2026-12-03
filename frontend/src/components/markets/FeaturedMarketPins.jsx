@@ -113,6 +113,19 @@ const PinCard = ({ pin, details, groupDetails }) => {
   );
 };
 
+// The pinned read model ships an empty probability history, which would show the
+// initial probability instead of the current one, so fill it from market details.
+const withProbabilityHistory = async ({ pin, details, groupDetails }) => {
+  const id = details.market?.id;
+  if (groupDetails || !id || details.probabilityChanges?.length) return { pin, details, groupDetails };
+  try {
+    const full = await apiRequest(`/v0/markets/${id}`, { fallbackMessage: 'Failed to load market' });
+    return { pin, details: { ...details, probabilityChanges: full?.probabilityChanges || [] }, groupDetails };
+  } catch {
+    return { pin, details, groupDetails };
+  }
+};
+
 const FeaturedMarketPins = ({ marketPins = [], discoverySlug = 'markets' }) => {
   const [pinned, setPinned] = useState([]);
   const pinKey = marketPins.map((p) => `${p.id || ''}:${p.marketId || ''}:${p.sortOrder || ''}`).join('|');
@@ -129,10 +142,10 @@ const FeaturedMarketPins = ({ marketPins = [], discoverySlug = 'markets' }) => {
       fallbackMessage: 'Failed to load pinned market read model',
     })
       .then((data) => {
-        if (ignore) return;
         const items = Array.isArray(data.pinnedMarkets) ? data.pinnedMarkets : [];
-        setPinned(items.map((i) => ({ pin: i.pin, details: i.details, groupDetails: i.groupDetails })).filter((i) => i?.details?.market));
+        return Promise.all(items.filter((i) => i?.details?.market).map(withProbabilityHistory));
       })
+      .then((items) => !ignore && setPinned(items))
       .catch(() => !ignore && setPinned([]));
     return () => {
       ignore = true;
