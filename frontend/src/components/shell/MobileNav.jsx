@@ -28,7 +28,7 @@ const TabLink = ({ item }) => {
   const location = useLocation();
   const active = isActivePath(item, location);
   return (
-    <li className='flex-1'>
+    <li className='min-w-0 flex-1'>
       <Link
         to={item.to}
         aria-current={active ? 'page' : undefined}
@@ -36,7 +36,14 @@ const TabLink = ({ item }) => {
       >
         <span aria-hidden='true' className={`absolute inset-x-5 top-0 h-0.5 rounded-b-full ${active ? 'bg-accent' : ''}`} />
         <Icon name={item.icon} size={22} className={active ? 'text-accent-fg' : ''} />
-        {item.label}
+        {item.shortLabel ? (
+          <>
+            <span aria-hidden='true' className='max-w-full truncate px-1'>{item.shortLabel}</span>
+            <span className='sr-only'>{item.label}</span>
+          </>
+        ) : (
+          <span className='max-w-full truncate px-1'>{item.label}</span>
+        )}
         {item.badge ? <span className='absolute right-[22%] top-2 h-2 w-2 rounded-full bg-accent' aria-label={`${item.badge} pending`} /> : null}
       </Link>
     </li>

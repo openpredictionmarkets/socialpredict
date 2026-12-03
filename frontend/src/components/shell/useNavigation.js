@@ -62,7 +62,7 @@ const useNavigation = () => {
   const home = { to: '/', label: 'Home', icon: 'home', exact: true };
   const markets = { to: '/markets', label: 'Markets', icon: 'markets' };
   const polls = { to: '/polls', label: 'Polls', icon: 'poll' };
-  const stats = { to: '/stats', label: isAdmin ? 'System stats' : 'Stats', icon: 'stats' };
+  const stats = { to: '/stats', label: isAdmin ? 'System stats' : 'Stats', shortLabel: isAdmin ? 'Stats' : undefined, icon: 'stats' };
   const about = { to: '/about', label: 'About', icon: 'info' };
   const create = { to: '/create', label: 'Create', icon: 'plus' };
   const profile = { to: '/profile', label: 'Profile', icon: 'user' };
@@ -75,8 +75,8 @@ const useNavigation = () => {
 
   if (isAdmin) {
     const admin = [
-      { to: '/admin/markets/review', label: 'Review markets', icon: 'shield', badge: pendingReviewCount },
-      { to: '/admin/users', label: 'User governance', icon: 'users' },
+      { to: '/admin/markets/review', label: 'Review markets', shortLabel: 'Reviews', icon: 'shield', badge: pendingReviewCount },
+      { to: '/admin/users', label: 'User governance', shortLabel: 'Users', icon: 'users' },
       { to: '/admin/cms', label: 'CMS', icon: 'settings' },
     ];
     return {
