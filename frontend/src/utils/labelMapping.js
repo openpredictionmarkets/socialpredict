@@ -5,6 +5,13 @@
  * and custom display labels while preserving business logic.
  */
 
+// Emoji in custom labels render inconsistently in buttons and chips, so labels are shown as text only.
+const clean = (label) => {
+  const text = String(label || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
+  const upper = text.toUpperCase();
+  return upper === 'YES' ? 'Yes' : upper === 'NO' ? 'No' : text;
+};
+
 /**
  * Get the display labels for a market
  * @param {Object} market - Market object with yesLabel and noLabel fields
@@ -12,12 +19,12 @@
  */
 export const getMarketLabels = (market) => {
   if (!market) {
-    return { yes: "YES", no: "NO" };
+    return { yes: "Yes", no: "No" };
   }
   
   return {
-    yes: market.yesLabel || "YES",
-    no: market.noLabel || "NO"
+    yes: clean(market.yesLabel) || "Yes",
+    no: clean(market.noLabel) || "No"
   };
 };
 
@@ -35,11 +42,11 @@ export const mapInternalToDisplay = (internalValue, market) => {
   const upperValue = internalValue.toUpperCase();
   
   if (upperValue === "YES") {
-    return market.yesLabel || "YES";
+    return clean(market.yesLabel) || "Yes";
   }
   
   if (upperValue === "NO") {
-    return market.noLabel || "NO";
+    return clean(market.noLabel) || "No";
   }
   
   // Return original value if not YES/NO
@@ -58,12 +65,12 @@ export const mapDisplayToInternal = (displayValue, market) => {
   }
   
   // Check if display value matches YES label
-  if (displayValue === market.yesLabel) {
+  if (displayValue === clean(market.yesLabel)) {
     return "YES";
   }
   
   // Check if display value matches NO label
-  if (displayValue === market.noLabel) {
+  if (displayValue === clean(market.noLabel)) {
     return "NO";
   }
   
@@ -120,10 +127,10 @@ export const getResolvedText = (internalValue, market) => {
  */
 export const hasValidLabels = (market) => {
   return market && 
-         typeof market.yesLabel === 'string' && 
-         typeof market.noLabel === 'string' &&
-         market.yesLabel.trim() !== '' &&
-         market.noLabel.trim() !== '';
+         typeof clean(market.yesLabel) === 'string' && 
+         typeof clean(market.noLabel) === 'string' &&
+         clean(market.yesLabel).trim() !== '' &&
+         clean(market.noLabel).trim() !== '';
 };
 
 /**
@@ -136,7 +143,7 @@ export const getFallbackLabels = (market) => {
   
   // If labels are empty or just whitespace, use defaults
   return {
-    yes: labels.yes.trim() || "YES",
-    no: labels.no.trim() || "NO"
+    yes: labels.yes.trim() || "Yes",
+    no: labels.no.trim() || "No"
   };
 };

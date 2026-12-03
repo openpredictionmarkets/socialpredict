@@ -1,4 +1,5 @@
 import React from 'react';
+import { mapInternalToDisplay } from '../../utils/labelMapping';
 import Icon from './Icon';
 import { formatNumber, formatProbability } from '../../utils/format';
 
@@ -59,8 +60,7 @@ export const statusFor = (market, now = new Date()) => {
   if (!market) return { label: 'Unknown', tone: 'neutral' };
   if (market.isResolved) {
     const r = String(market.resolutionResult || '').toUpperCase();
-    if (r === 'YES') return { label: `Resolved ${market.yesLabel && market.yesLabel !== 'YES' ? market.yesLabel : 'Yes'}`, tone: 'yes' };
-    if (r === 'NO') return { label: `Resolved ${market.noLabel && market.noLabel !== 'NO' ? market.noLabel : 'No'}`, tone: 'no' };
+    if (r === 'YES' || r === 'NO') return { label: `Resolved ${mapInternalToDisplay(r, market)}`, tone: r === 'YES' ? 'yes' : 'no' };
     return { label: 'Resolved N/A', tone: 'neutral' };
   }
   const close = market.resolutionDateTime ? new Date(market.resolutionDateTime) : null;
