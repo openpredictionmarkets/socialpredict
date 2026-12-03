@@ -18,19 +18,18 @@ const Delta = ({ value, className = '' }) => {
   );
 };
 
-// Semicircle gauge for a single chance value.
+// Semicircle gauge for a single chance value; the number sits on the arc's baseline, the label below it.
 const Gauge = ({ p }) => {
-  const r = 22;
-  const len = Math.PI * r;
+  const len = Math.PI * 26;
   const tone = p >= 0.5 ? 'rgb(var(--yes))' : 'rgb(var(--no))';
   return (
-    <div className='relative h-[44px] w-[64px] shrink-0' aria-label={`${pct(p)} chance`}>
-      <svg viewBox='0 0 60 34' className='h-[36px] w-[64px]' aria-hidden='true'>
-        <path d='M8 30a22 22 0 0 1 44 0' fill='none' style={{ stroke: 'rgb(var(--surface-3))' }} strokeWidth='5' strokeLinecap='round' />
-        <path d='M8 30a22 22 0 0 1 44 0' fill='none' style={{ stroke: tone }} strokeWidth='5' strokeLinecap='round' strokeDasharray={`${len * p} ${len}`} />
+    <div className='relative h-[52px] w-[64px] shrink-0' role='img' aria-label={`${pct(p)} chance`}>
+      <svg viewBox='0 0 64 34' className='absolute inset-x-0 top-0 h-[34px] w-[64px]' aria-hidden='true'>
+        <path d='M6 31a26 26 0 0 1 52 0' fill='none' style={{ stroke: 'rgb(var(--surface-3))' }} strokeWidth='4.5' strokeLinecap='round' />
+        <path d='M6 31a26 26 0 0 1 52 0' fill='none' style={{ stroke: tone }} strokeWidth='4.5' strokeLinecap='round' strokeDasharray={`${len * p} ${len}`} />
       </svg>
-      <span className='absolute inset-x-0 top-[17px] text-center text-[14px] font-bold leading-none tabular-nums text-fg'>{pct(p)}</span>
-      <span className='absolute inset-x-0 top-[33px] text-center text-[10px] font-medium leading-none text-fg-muted'>chance</span>
+      <span className='absolute inset-x-0 top-[19px] text-center text-[15px] font-bold leading-none tabular-nums text-fg' aria-hidden='true'>{pct(p)}</span>
+      <span className='absolute inset-x-0 top-[39px] text-center text-[11px] font-medium leading-none text-fg-muted' aria-hidden='true'>chance</span>
     </div>
   );
 };
