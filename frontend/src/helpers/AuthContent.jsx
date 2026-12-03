@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { apiRequest } from '../api/httpClient';
 import { authStorage } from '../api/authStorage';
 import { useQueryClient } from '@tanstack/react-query';
+import { privateProfileQuery } from '../api/userQueries';
 
 const decodeJwtPayload = (token) => {
     if (!token) return null;
@@ -78,11 +79,7 @@ const AuthProvider = ({ children }) => {
         let ignore = false;
         const refreshProfile = async () => {
             try {
-                const profile = await apiRequest('/v0/privateprofile', {
-                    authenticated: true,
-                    authToken: authState.token,
-                    fallbackMessage: 'Failed to refresh user profile.',
-                });
+                const profile = await queryClient.fetchQuery(privateProfileQuery(authState.username, authState.token));
                 if (ignore) return;
 
                 authStorage.saveLogin({

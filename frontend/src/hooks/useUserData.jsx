@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { getJson } from '../api/queryFetch';
 import { queryKeys } from '../api/queryKeys';
+import { privateProfileQuery } from '../api/userQueries';
 import { useAuth } from '../helpers/AuthContent';
 
 const useUserData = (username, usePrivateProfile = false) => {
   const { token } = useAuth();
   const query = useQuery({
-    queryKey: usePrivateProfile ? queryKeys.privateProfile(username) : queryKeys.userInfo(username),
-    queryFn: ({ signal }) =>
-      getJson(usePrivateProfile ? '/v0/privateprofile' : `/v0/userinfo/${username}`, {
-        signal,
-        token,
-        fallbackMessage: 'Failed to fetch user data',
-      }),
+    ...(usePrivateProfile
+      ? privateProfileQuery(username, token)
+      : {
+          queryKey: queryKeys.userInfo(username),
+          queryFn: ({ signal }) => getJson(`/v0/userinfo/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user data' }),
+        }),
     enabled: Boolean(token) && Boolean(username || usePrivateProfile),
   });
 

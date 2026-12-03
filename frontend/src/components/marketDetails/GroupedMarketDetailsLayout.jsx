@@ -170,7 +170,7 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const { frontendConfig } = useFrontendConfig();
   const queryClient = useQueryClient();
   const groupQuery = useQuery({
-    queryKey: queryKeys.groupDetails(marketGroup?.id),
+    queryKey: queryKeys.groupData(marketGroup?.id),
     queryFn: ({ signal }) =>
       getJson(`/v0/market-groups/${marketGroup.id}`, {
         signal,

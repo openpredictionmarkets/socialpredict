@@ -169,8 +169,9 @@ const groupCardFromBody = (body) => {
 // The card preview of a group, fetched through the background queue. Callers read `isError` to stop showing skeletons.
 export const useGroupCard = (groupId, enabled = true) =>
   useQuery({
-    queryKey: queryKeys.groupCard(groupId),
-    queryFn: ({ signal }) => backgroundJson(`${API_URL}/v0/market-groups/${groupId}`, { signal }).then(groupCardFromBody),
+    queryKey: queryKeys.groupData(groupId),
+    queryFn: ({ signal }) => backgroundJson(`${API_URL}/v0/market-groups/${groupId}`, { signal }).then(unwrap),
+    select: groupCardFromBody,
     enabled: Boolean(enabled && groupId),
     staleTime: 60_000,
     retry: false,

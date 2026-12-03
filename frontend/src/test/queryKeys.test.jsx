@@ -9,7 +9,7 @@ describe('invalidateAfterTrade', () => {
       details: queryKeys.marketDetails(7),
       history: queryKeys.marketHistory(7),
       bets: queryKeys.marketActivity(7, 'bets', 0),
-      group: queryKeys.groupCard(1),
+      group: queryKeys.groupData(1),
       credit: queryKeys.userCredit('alice'),
       feed: queryKeys.feed({ status: 'active' }),
       otherMarket: queryKeys.marketDetails(8),

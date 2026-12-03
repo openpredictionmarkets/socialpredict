@@ -13,8 +13,8 @@ export const queryKeys = {
   marketActivity: (id, resource, page) => ['market', String(id), resource, page],
 
   group: (id) => ['group', String(id)],
-  groupDetails: (id) => ['group', String(id), 'details'],
-  groupCard: (id) => ['group', String(id), 'card'],
+  // One cached body per group; the card and the group page each read it through their own `select`.
+  groupData: (id) => ['group', String(id), 'data'],
   groupActivity: (id, resource, page) => ['group', String(id), resource, page],
 
   feeds: () => ['feed'],
