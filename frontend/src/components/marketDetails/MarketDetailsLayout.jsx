@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateAfterResolve } from '../../api/queryKeys';
 import ResolutionAlert from '../resolutions/ResolutionAlert';
 import ProbabilityChart from '../charts/ProbabilityChart';
 import ActivityTabs from '../tabs/ActivityTabs';
@@ -40,7 +42,6 @@ function MarketDetailsTable({
   moderatorStatus,
   isLoggedIn,
   token,
-  refetchData,
 }) {
   const safeMarket = market ?? {};
   const safeCreator = creator ?? {};
@@ -50,6 +51,7 @@ function MarketDetailsTable({
   const { yesLabel, noLabel } = useMarketLabels(safeMarket);
   const status = statusFor(safeMarket);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const queryClient = useQueryClient();
   const [sheetOutcome, setSheetOutcome] = useState(undefined);
   const wide = useMediaQuery('(min-width: 1024px)');
   const intent = useTradeIntent();
@@ -77,18 +79,18 @@ function MarketDetailsTable({
         username={username}
         usertype={usertype}
         moderatorStatus={moderatorStatus}
-        refetchData={refetchData}
       />
     );
   }
 
-  const refresh = () => {
-    refetchData?.();
+  const handleResolved = () => {
     setRefreshTrigger((n) => n + 1);
+    invalidateAfterResolve(queryClient, { marketId });
   };
+  // The trade form invalidates the market, balances and lists itself.
   const handleTransactionSuccess = () => {
     setSheetOutcome(undefined);
-    refresh();
+    setRefreshTrigger((n) => n + 1);
   };
 
   const isOpen = !safeMarket.isResolved && safeMarket.resolutionDateTime && new Date(safeMarket.resolutionDateTime) > new Date();
@@ -145,7 +147,7 @@ function MarketDetailsTable({
           {canResolve && (
             <div className={`${PANEL} flex flex-wrap items-center justify-between gap-3 px-5 py-4`}>
               <p className='text-body-sm text-fg-secondary'>You’re the steward of this market.</p>
-              <ResolveModalButton marketId={marketId} token={token} market={safeMarket} onResolved={refresh} />
+              <ResolveModalButton marketId={marketId} token={token} market={safeMarket} onResolved={handleResolved} />
             </div>
           )}
 

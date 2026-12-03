@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import LoadingSpinner from '../loaders/LoadingSpinner';
 import { MAX_SERIES, answerProbability } from '../charts/GroupedMarketChart';
 import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
@@ -11,7 +12,7 @@ import { toast } from '../ui/Toast';
 import { CoinAmount } from '../ui/Market';
 import { InlineAlert } from '../trade/TradeFields';
 import GroupedAnswers from '../marketGroups/GroupedAnswers';
-import GroupedActivityTabs, { withRateLimitRetry } from '../marketGroups/GroupedActivity';
+import GroupedActivityTabs from '../marketGroups/GroupedActivity';
 import GroupedResolveDialog from '../marketGroups/GroupedResolveDialog';
 import { AddAnswerForm, AnswerReview, GroupAmendmentForm } from '../marketGroups/GroupedStewardTools';
 import MarketAbout from './MarketAbout';
@@ -23,7 +24,8 @@ import useMediaQuery from '../../hooks/useMediaQuery';
 import { openLogin } from '../modals/login/LoginModal';
 import { resolveMarketGroup } from '../modals/resolution/ResolveUtils';
 import { summarizeGroupedResolutions } from '../../helpers/marketGroups';
-import { getMarketGroupDetails } from '../../api/marketsApi';
+import { getJson } from '../../api/queryFetch';
+import { invalidateAfterResolve, queryKeys } from '../../api/queryKeys';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
 import { formatDate, formatNumber, formatProbability } from '../../utils/format';
 
@@ -154,12 +156,35 @@ const GroupedTradePanel = ({ answers, selectedId, onSelect, outcome, token, onTr
   );
 };
 
-export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket, creator, isLoggedIn, token, username, usertype, moderatorStatus, refetchData }) {
+const EMPTY_ANSWERS = [];
+
+// Stable, so TanStack memoises the result and `answers` keeps its identity between renders.
+const selectGroup = (data) => ({
+  ...data,
+  answers: [...(data?.answers || [])]
+    .sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0))
+    .map((answer) => ({ ...answer, descriptionAmendments: childDescriptionAmendments(answer) })),
+});
+
+export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket, creator, isLoggedIn, token, username, usertype, moderatorStatus }) {
   const { frontendConfig } = useFrontendConfig();
-  const [groupData, setGroupData] = useState(null);
-  const [answers, setAnswers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const groupQuery = useQuery({
+    queryKey: queryKeys.groupDetails(marketGroup?.id),
+    queryFn: ({ signal }) =>
+      getJson(`/v0/market-groups/${marketGroup.id}`, {
+        signal,
+        reasonMessages: { RATE_LIMITED: 'Grouped market details are loading. Wait a moment and try again.' },
+        fallbackMessage: 'Failed to fetch market group details.',
+      }),
+    select: selectGroup,
+    enabled: Boolean(marketGroup?.id),
+  });
+  const groupData = groupQuery.data ?? null;
+  const answers = groupQuery.data?.answers ?? EMPTY_ANSWERS;
+  const loading = groupQuery.isPending;
+  // A failed background refresh keeps the answers already shown.
+  const error = groupQuery.isError && !groupQuery.data ? groupQuery.error.message || 'Failed to load grouped market.' : '';
   const [refreshKey, setRefreshKey] = useState(0);
   const intent = useTradeIntent();
   const wide = useMediaQuery('(min-width: 1024px)');
@@ -172,43 +197,7 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const [manualResolutions, setManualResolutions] = useState({});
   const [resolveError, setResolveError] = useState('');
   const [resolvingGroup, setResolvingGroup] = useState(false);
-  const hasLoadedGroupRef = useRef(false);
-  const currentGroupIdRef = useRef(null);
   const asideRef = useRef(null);
-
-  useEffect(() => {
-    let ignore = false;
-    const currentGroupId = marketGroup?.id;
-    if (currentGroupIdRef.current !== currentGroupId) {
-      currentGroupIdRef.current = currentGroupId;
-      hasLoadedGroupRef.current = false;
-    }
-    const loadGroup = async () => {
-      if (!hasLoadedGroupRef.current) {
-        setLoading(true);
-        setError('');
-      }
-      try {
-        const data = await withRateLimitRetry(() => getMarketGroupDetails(marketGroup.id));
-        const rawAnswers = [...(data?.answers || [])].sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
-        if (ignore) return;
-        setGroupData(data);
-        setAnswers(rawAnswers.map((answer) => ({ ...answer, descriptionAmendments: childDescriptionAmendments(answer) })));
-        hasLoadedGroupRef.current = true;
-        setError('');
-      } catch (err) {
-        if (ignore) return;
-        if (!hasLoadedGroupRef.current) setError(err.message || 'Failed to load grouped market.');
-        else console.warn('[grouped-market] background refresh failed', err);
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-    if (marketGroup?.id) loadGroup();
-    return () => {
-      ignore = true;
-    };
-  }, [marketGroup?.id, refreshKey]);
 
   useEffect(() => {
     if (!answers.length) {
@@ -296,11 +285,14 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const canResolveGroup = isLoggedIn && token && sortedAnswers.length > 0 && isSteward && lifecycle === 'published' && allUnresolved;
   const addAnswerCost = toNumber(frontendConfig?.marketGroups?.multipleChoiceBinary?.addAnswerCost, 0);
 
+  // Steward actions (answers added, amendments, approvals) change the group and the market this page sits on.
   const refreshGroup = () => {
     setRefreshKey((n) => n + 1);
-    refetchData?.();
+    queryClient.invalidateQueries({ queryKey: queryKeys.group(groupId) });
+    if (fallbackMarket?.id) queryClient.invalidateQueries({ queryKey: queryKeys.market(fallbackMarket.id) });
   };
 
+  // The trade form already invalidated the group and the traded answer.
   const handleTransactionSuccess = () => {
     setSheetOpen(false);
     setRefreshKey((n) => n + 1);
@@ -337,7 +329,9 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     try {
       await resolveMarketGroup(groupId, token, payload);
       setShowResolveModal(false);
-      refreshGroup();
+      setRefreshKey((n) => n + 1);
+      sortedAnswers.forEach((a) => queryClient.invalidateQueries({ queryKey: queryKeys.market(a.marketId) }));
+      invalidateAfterResolve(queryClient, { marketId: fallbackMarket?.id, groupId });
       toast('Market resolved. Positions have been paid out.');
     } catch (err) {
       setResolveError(err.message || 'Unable to resolve grouped market.');

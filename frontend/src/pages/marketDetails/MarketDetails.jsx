@@ -8,8 +8,7 @@ import { DOMAIN_URL } from '../../config';
 
 const MarketDetails = () => {
   const { username, usertype, moderatorStatus } = useAuth();
-  const { details, isLoggedIn, token, refetchData, currentProbability } =
-    useMarketDetails();
+  const { details, isLoggedIn, token, currentProbability } = useMarketDetails();
 
   useDocumentMeta({
     title: details?.market?.questionTitle
@@ -42,7 +41,6 @@ const MarketDetails = () => {
       moderatorStatus={moderatorStatus}
       isLoggedIn={isLoggedIn}
       token={token}
-      refetchData={refetchData}
     />
   );
 };

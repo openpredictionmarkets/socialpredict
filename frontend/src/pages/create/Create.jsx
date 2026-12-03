@@ -7,7 +7,8 @@ import EmojiPickerInput from '../../components/inputs/EmojiPicker';
 import Icon from '../../components/ui/Icon';
 import { Coin } from '../../components/ui/Market';
 import { InlineAlert } from '../../components/trade/TradeFields';
-import { USER_CREDIT_REFRESH_EVENT } from '../../components/utils/userFinanceTools/FetchUserCredit';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateAfterCreate } from '../../api/queryKeys';
 import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
 import { listMarketTags } from '../../api/marketTagsApi';
 import { createMarketGroup } from '../../api/marketsApi';
@@ -68,6 +69,7 @@ function Create() {
   const [marketTags, setMarketTags] = useState([]);
   const [selectedTagSlugs, setSelectedTagSlugs] = useState([]);
   const { username } = useAuth();
+  const queryClient = useQueryClient();
   const history = useHistory();
 
   const createMarketReasonMessages = {
@@ -242,7 +244,7 @@ function Create() {
           autoApproveAnswerAdditions,
         });
 
-        window.dispatchEvent(new Event(USER_CREDIT_REFRESH_EVENT));
+        invalidateAfterCreate(queryClient, { username });
         const firstChildMarketId = responseData?.answers?.[0]?.marketId;
         if (firstChildMarketId) {
           history.push(`/markets/${firstChildMarketId}`);
@@ -276,7 +278,7 @@ function Create() {
         fallbackMessage: 'Market creation failed. Please try again.',
       });
 
-      window.dispatchEvent(new Event(USER_CREDIT_REFRESH_EVENT));
+      invalidateAfterCreate(queryClient, { username });
       if (String(responseData.status || '').toLowerCase() === 'proposed') {
         const proposalCost = responseData.proposalCost ?? marketCreationCost;
         setCreatedMarket(responseData);

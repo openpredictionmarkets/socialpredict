@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import LoadingSpinner from '../../loaders/LoadingSpinner';
 import { AmountField, InlineAlert, OutcomePicker, SummaryRow } from '../../trade/TradeFields';
 import { CoinAmount } from '../../ui/Market';
@@ -6,28 +6,34 @@ import { toast } from '../../ui/Toast';
 import { formatNumber } from '../../../utils/format';
 import {
     fetchSaleQuote,
-    fetchUserShares,
     NO_SELLABLE_SHARES_MESSAGE,
     submitSale,
+    useAfterTrade,
+    useTradingFees,
+    useUserShares,
 } from './TradeUtils';
 import { useMarketLabels } from '../../../hooks/useMarketLabels';
-import { fetchTradingFees } from '../../../api/tradeApi';
-import { USER_CREDIT_REFRESH_EVENT } from '../../utils/userFinanceTools/FetchUserCredit';
 
 const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => {
-    const [shares, setShares] = useState({ noSharesOwned: 0, yesSharesOwned: 0, value: 0, noSellableValue: 0, yesSellableValue: 0 });
     const [sellAmount, setSellAmount] = useState(1);
     const [selectedOutcome, setSelectedOutcome] = useState(null);
-    const [feeData, setFeeData] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [sharesLoading, setSharesLoading] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [saleQuote, setSaleQuote] = useState(null);
     const [quoteError, setQuoteError] = useState(null);
-    const [sharesNotice, setSharesNotice] = useState('');
     const [isQuoteLoading, setIsQuoteLoading] = useState(false);
     const [actionError, setActionError] = useState('');
     
+    const { data: feeData = null, isLoading } = useTradingFees(token);
+    const sharesQuery = useUserShares(marketId, token);
+    const sharesLoading = sharesQuery.isLoading;
+    const shares = useMemo(() => normalizeShares(sharesQuery.data), [sharesQuery.data]);
+    const sharesNotice = sharesQuery.error
+        ? sharesQuery.error.message || NO_SELLABLE_SHARES_MESSAGE
+        : sharesQuery.data && !(Number(shares.yesSellableValue) > 0 || Number(shares.noSellableValue) > 0)
+            ? NO_SELLABLE_SHARES_MESSAGE
+            : '';
+    const afterTrade = useAfterTrade(marketId, market);
+
     // Get custom labels for this market
     const { yesLabel, noLabel } = useMarketLabels(market);
     const showFeeSection = !isLoading && Number(feeData?.sellSharesFee) > 0;
@@ -39,63 +45,23 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
         ? Number(shares.yesSellableValue) > 0
         : Number(shares.noSellableValue) > 0;
 
-    useEffect(() => {
-        const fetchFeeData = async () => {
-            if (!token) {
-                setIsLoading(false);
-                return;
-            }
-
-            try {
-                setFeeData(await fetchTradingFees({ token }));
-            } catch {
-                setFeeData(null);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        fetchFeeData();
-    }, [token]);
-
+    // Each fresh read of the position (first load, or after a trade) resets the form to the side the user holds.
     useEffect(() => {
         if (!token) {
-            setShares({ noSharesOwned: 0, yesSharesOwned: 0, value: 0, noSellableValue: 0, yesSellableValue: 0 });
-            setSelectedOutcome(null);
-            setSellAmount(1);
             setSaleQuote(null);
             setQuoteError(null);
-            setSharesNotice('');
-            return;
         }
-
-        setSharesLoading(true);
-        fetchUserShares(marketId, token)
-            .then(data => {
-                const normalized = normalizeShares(data);
-                setShares(normalized);
-                setSharesNotice(Number(normalized.yesSellableValue) > 0 || Number(normalized.noSellableValue) > 0 ? '' : NO_SELLABLE_SHARES_MESSAGE);
-
-                // Set outcome and amount based on shares
-                if (normalized.noSharesOwned > 0 && normalized.yesSharesOwned === 0) {
-                    setSelectedOutcome('NO');
-                    setSellAmount(defaultSaleAmount());
-                } else if (normalized.yesSharesOwned > 0 && normalized.noSharesOwned === 0) {
-                    setSelectedOutcome('YES');
-                    setSellAmount(defaultSaleAmount());
-                } else {
-                    setSelectedOutcome(null);
-                    setSellAmount(1);
-                }
-            })
-            .catch(error => {
-                setSharesNotice(error.message || NO_SELLABLE_SHARES_MESSAGE);
-                setShares({ noSharesOwned: 0, yesSharesOwned: 0, value: 0, noSellableValue: 0, yesSellableValue: 0 });
-                setSelectedOutcome(null);
-                setSellAmount(1);
-            })
-            .finally(() => setSharesLoading(false));
-    }, [marketId, token]);
+        if (shares.noSharesOwned > 0 && shares.yesSharesOwned === 0) {
+            setSelectedOutcome('NO');
+            setSellAmount(defaultSaleAmount());
+        } else if (shares.yesSharesOwned > 0 && shares.noSharesOwned === 0) {
+            setSelectedOutcome('YES');
+            setSellAmount(defaultSaleAmount());
+        } else {
+            setSelectedOutcome(null);
+            setSellAmount(1);
+        }
+    }, [shares, token]);
 
     const handleSellAmountChange = (event) => {
         const newAmount = parseInt(event.target.value, 10) || 0; // Ensure it defaults to 0 if conversion fails
@@ -172,8 +138,8 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
                         setSelectedOutcome(null);
                         setSellAmount(1);
                         setIsSubmitting(false);
-                        window.dispatchEvent(new Event(USER_CREDIT_REFRESH_EVENT));
-                        onTransactionSuccess();
+                        afterTrade();
+                        onTransactionSuccess?.();
                     },
                     (error) => {
                         setQuoteError(error);

@@ -91,10 +91,12 @@ export const sellShares = ({ token, marketId, outcome, amount }) => {
   });
 };
 
-export const fetchTradingFees = async ({ token } = {}) => {
+export const fetchTradingFees = async ({ token, signal } = {}) => {
   const setup = await apiRequest('/v0/setup', {
     authenticated: Boolean(token),
     authToken: token,
+    signal,
+    dedupe: !signal,
     fallbackMessage: 'Failed to load trading fees.',
   });
   return setup?.betting?.betFees || null;

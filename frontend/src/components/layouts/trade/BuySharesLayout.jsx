@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { submitBet } from './TradeUtils';
+import { submitBet, useAfterTrade, useTradingFees } from './TradeUtils';
 import { useMarketLabels } from '../../../hooks/useMarketLabels';
-import { fetchTradingFees } from '../../../api/tradeApi';
 import { API_URL } from '../../../config';
-import { USER_CREDIT_REFRESH_EVENT } from '../../utils/userFinanceTools/FetchUserCredit';
 import { AmountField, InlineAlert, OutcomePicker, SummaryRow } from '../../trade/TradeFields';
 import LoginModalButton from '../../modals/login/LoginModalClick';
 import { toast } from '../../ui/Toast';
@@ -44,23 +42,17 @@ const useProjection = (marketId, amount, outcome) => {
 const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess, initialOutcome = null, currentProbability }) => {
   const [betAmount, setBetAmount] = useState(10);
   const [selectedOutcome, setSelectedOutcome] = useState(initialOutcome);
-  const [feeData, setFeeData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { yesLabel, noLabel } = useMarketLabels(market);
   const amount = Number(betAmount) || 0;
   const projection = useProjection(marketId, amount, selectedOutcome);
+  const { data: feeData = null } = useTradingFees(token);
+  const afterTrade = useAfterTrade(marketId, market);
 
   useEffect(() => {
     setSelectedOutcome(initialOutcome);
   }, [initialOutcome]);
-
-  useEffect(() => {
-    if (!token) return;
-    fetchTradingFees({ token })
-      .then(setFeeData)
-      .catch(() => setFeeData(null));
-  }, [token]);
 
   if (!token) {
     return (
@@ -93,7 +85,7 @@ const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess, initia
         setSubmitting(false);
         const label = data?.outcome === 'NO' ? noLabel : data?.outcome === 'YES' ? yesLabel : outcomeLabel;
         toast(`Bought ${data?.amount ?? amount} credits of ${label}.`);
-        window.dispatchEvent(new Event(USER_CREDIT_REFRESH_EVENT));
+        afterTrade();
         onTransactionSuccess?.();
       },
       (err) => {

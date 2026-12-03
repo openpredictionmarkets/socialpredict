@@ -1,55 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { apiRequest } from '../../../api/httpClient';
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from '../../../api/queryFetch';
+import { queryKeys } from '../../../api/queryKeys';
 import { useAuth } from '../../../helpers/AuthContent';
 
-export const USER_CREDIT_REFRESH_EVENT = 'user-credit-refresh';
+export const userCreditQuery = (username, token) => ({
+  queryKey: queryKeys.userCredit(username),
+  queryFn: ({ signal }) =>
+    getJson(`/v0/usercredit/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user credit' }).then((data) => data.credit),
+  enabled: Boolean(username) && Boolean(token),
+});
 
 const useUserCredit = (username) => {
-    const [userCredit, setUserCredit] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const { token } = useAuth();
+  const { token } = useAuth();
+  const query = useQuery(userCreditQuery(username, token));
 
-    useEffect(() => {
-      const fetchCredit = async () => {
-        setLoading(true);
-        setError(null);
-
-        try {
-          const data = await apiRequest(`/v0/usercredit/${username}`, {
-            authenticated: true,
-            authToken: token,
-            fallbackMessage: 'Failed to fetch user credit',
-          });
-          setUserCredit(data.credit);
-        } catch (error) {
-          console.error('Error fetching user credit:', error);
-          setError(error.toString());
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      const handleCreditRefresh = () => {
-        if (username && token) {
-          fetchCredit();
-        }
-      };
-
-      window.addEventListener(USER_CREDIT_REFRESH_EVENT, handleCreditRefresh);
-
-      if (username && token) {
-        fetchCredit();
-      } else if (!username || !token) {
-        setLoading(false);
-      }
-
-      return () => {
-        window.removeEventListener(USER_CREDIT_REFRESH_EVENT, handleCreditRefresh);
-      };
-    }, [username, token]);
-
-    return { userCredit, loading, error };
+  return {
+    userCredit: query.data ?? null,
+    loading: query.isLoading,
+    error: query.error ? query.error.toString() : null,
   };
+};
 
-  export default useUserCredit;
+export default useUserCredit;
