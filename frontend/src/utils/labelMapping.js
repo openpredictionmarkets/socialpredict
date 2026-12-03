@@ -12,6 +12,16 @@ const clean = (label) => {
   return upper === 'YES' ? 'Yes' : upper === 'NO' ? 'No' : text;
 };
 
+// Keep the raw labels when stripping would leave one empty or make the two indistinguishable.
+const displayPair = (market) => {
+  const rawYes = String(market?.yesLabel || '').trim();
+  const rawNo = String(market?.noLabel || '').trim();
+  const yes = clean(rawYes);
+  const no = clean(rawNo);
+  if ((rawYes && !yes) || (rawNo && !no) || (yes && yes === no)) return { yes: rawYes, no: rawNo };
+  return { yes, no };
+};
+
 /**
  * Get the display labels for a market
  * @param {Object} market - Market object with yesLabel and noLabel fields
@@ -23,8 +33,8 @@ export const getMarketLabels = (market) => {
   }
   
   return {
-    yes: clean(market.yesLabel) || "Yes",
-    no: clean(market.noLabel) || "No"
+    yes: displayPair(market).yes || "Yes",
+    no: displayPair(market).no || "No"
   };
 };
 
@@ -42,11 +52,11 @@ export const mapInternalToDisplay = (internalValue, market) => {
   const upperValue = internalValue.toUpperCase();
   
   if (upperValue === "YES") {
-    return clean(market.yesLabel) || "Yes";
+    return displayPair(market).yes || "Yes";
   }
   
   if (upperValue === "NO") {
-    return clean(market.noLabel) || "No";
+    return displayPair(market).no || "No";
   }
   
   // Return original value if not YES/NO
@@ -65,12 +75,12 @@ export const mapDisplayToInternal = (displayValue, market) => {
   }
   
   // Check if display value matches YES label
-  if (displayValue === clean(market.yesLabel)) {
+  if (displayValue === displayPair(market).yes) {
     return "YES";
   }
   
   // Check if display value matches NO label
-  if (displayValue === clean(market.noLabel)) {
+  if (displayValue === displayPair(market).no) {
     return "NO";
   }
   
@@ -127,10 +137,10 @@ export const getResolvedText = (internalValue, market) => {
  */
 export const hasValidLabels = (market) => {
   return market && 
-         typeof clean(market.yesLabel) === 'string' && 
-         typeof clean(market.noLabel) === 'string' &&
-         clean(market.yesLabel).trim() !== '' &&
-         clean(market.noLabel).trim() !== '';
+         typeof displayPair(market).yes === 'string' && 
+         typeof displayPair(market).no === 'string' &&
+         displayPair(market).yes.trim() !== '' &&
+         displayPair(market).no.trim() !== '';
 };
 
 /**

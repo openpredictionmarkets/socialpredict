@@ -122,14 +122,23 @@ function Markets() {
 
   // Topic tabs come from the admin's pinned discovery pages; without any, from the tags in view.
   const topics = useMemo(() => {
-    if (topicPins.length) return topicPins.map((p) => ({ slug: p.targetPageSlug, label: p.label || p.tag?.displayName || slugTitle(p.targetPageSlug) }));
+    if (topicPins.length) {
+      const pinned = topicPins.map((p) => ({ slug: p.targetPageSlug, label: p.label || p.tag?.displayName || slugTitle(p.targetPageSlug) }));
+      if (topicSlug && !pinned.some((t) => t.slug === topicSlug)) pinned.push({ slug: topicSlug, label: tagsBySlug[topicSlug]?.displayName || slugTitle(topicSlug) });
+      return pinned;
+    }
     const seen = new Map();
     feed.cards.forEach((c) => c.topic.slug && !seen.has(c.topic.slug) && seen.set(c.topic.slug, { slug: c.topic.slug, label: c.topic.label }));
     if (topicSlug && !seen.has(topicSlug)) seen.set(topicSlug, { slug: topicSlug, label: tagsBySlug[topicSlug]?.displayName || slugTitle(topicSlug) });
     return [...seen.values()];
   }, [topicPins, feed.cards, topicSlug, tagsBySlug]);
 
-  const pinnedCards = useMemo(() => (layout.featuredMarketsEnabled ? feed.pinned.map(cardFromPin).filter(Boolean) : []), [feed.pinned, layout.featuredMarketsEnabled]);
+  // Pin details can lag the feed's read model; the feed's copy of a pinned market is the fresher one.
+  const pinnedCards = useMemo(() => {
+    if (!layout.featuredMarketsEnabled) return [];
+    const byKey = new Map(feed.cards.map((c) => [c.key, c]));
+    return feed.pinned.map(cardFromPin).filter(Boolean).map((c) => byKey.get(c.key) || c);
+  }, [feed.pinned, feed.cards, layout.featuredMarketsEnabled]);
   const featured = useMemo(() => {
     if (pinnedCards.length) return pinnedCards;
     return [...feed.cards].filter((c) => isOpen(c.market)).sort(SORTS.volume.fn).slice(0, 5);
@@ -187,7 +196,9 @@ function Markets() {
             <h1 id='market-grid-title' className='text-[1.5rem] font-bold tracking-[-0.02em] text-fg'>{title}</h1>
             {!feed.loading && (
               <p className='text-body-sm text-fg-muted' aria-live='polite'>
-                {cards.length === 1 ? '1 market' : `${cards.length}${feed.hasMore ? '+' : ''} markets`}
+                {query && cards.length === 0 && feed.fallback.length
+                  ? `No ${status === 'all' ? '' : `${STATUS_OPTIONS.find((o) => o.value === status).label.toLowerCase()} `}markets match`
+                  : cards.length === 1 ? '1 market' : `${cards.length}${feed.hasMore ? '+' : ''} markets`}
               </p>
             )}
           </div>
@@ -220,12 +231,12 @@ function Markets() {
             <p className='mt-1 text-body-sm text-fg-secondary'>{query ? 'Try fewer words, or search all statuses.' : 'New markets appear here once they are published.'}</p>
           </div>
         ) : (
-          <Grid>{cards.map((card) => <MarketCard key={card.key} card={card} />)}</Grid>
+          cards.length > 0 && <Grid>{cards.map((card) => <MarketCard key={card.key} card={card} />)}</Grid>
         )}
 
         {query && feed.fallback.length > 0 && (
-          <div className='mt-10'>
-            <h2 className='mb-4 text-h2 font-bold text-fg'>In other statuses</h2>
+          <div className={cards.length ? 'mt-10' : 'mt-2'}>
+            <h2 className='mb-4 text-[1.125rem] font-bold text-fg'>Matches in other statuses</h2>
             <Grid>{feed.fallback.map((card) => <MarketCard key={card.key} card={card} />)}</Grid>
           </div>
         )}

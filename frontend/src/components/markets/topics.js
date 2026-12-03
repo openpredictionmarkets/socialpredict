@@ -1,5 +1,5 @@
-// Visual identity for a market topic (its first tag): an icon and a hue, derived deterministically
-// so any tag an admin creates gets a stable look without configuration.
+// Visual identity for a market topic (its first tag): an icon from keywords, and the colour the admin
+// picked for the tag; tags without one get a stable hue derived from the slug.
 const KEYWORDS = [
   [/esport|gaming|game/, 'gamepad', 'orange'],
   [/crypto|bitcoin|btc|\beth\b|coin|defi/, 'coin', 'amber'],
@@ -27,7 +27,7 @@ export const topicForTag = (tag) => {
     slug: tag.slug,
     label,
     icon: match ? match[1] : 'spark',
-    hue: match ? match[2] : HUES[hash(tag.slug) % HUES.length],
+    hue: TOPIC_TILE_CLASS[String(tag.colorKey || '').toLowerCase()] ? String(tag.colorKey).toLowerCase() : match ? match[2] : HUES[hash(tag.slug) % HUES.length],
   };
 };
 
@@ -43,5 +43,6 @@ export const TOPIC_TILE_CLASS = {
   teal: 'bg-teal-400/15 text-teal-700 dark:text-teal-300',
   lime: 'bg-lime-400/20 text-lime-700 dark:text-lime-300',
   orange: 'bg-orange-400/15 text-orange-700 dark:text-orange-300',
+  violet: 'bg-violet-400/15 text-violet-700 dark:text-violet-300',
   slate: 'bg-slate-400/15 text-slate-600 dark:text-slate-300',
 };

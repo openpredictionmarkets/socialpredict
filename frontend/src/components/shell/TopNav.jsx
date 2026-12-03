@@ -100,7 +100,7 @@ const MenuLink = ({ item, onNavigate }) => (
 );
 
 // Account and overflow menu: profile, governance tools, theme, sign out. On phones it also carries
-// the destinations that are not in the bottom bar.
+// the destinations that are not in the bottom bar, and on tablets the ones the top bar hides.
 const AccountMenu = () => {
   const nav = useNavigation();
   const { isLoggedIn, username, usertype, primary, admin, mobileTabs, logout, changePasswordNeeded, pendingReviewCount } = nav;
@@ -133,6 +133,8 @@ const AccountMenu = () => {
 
   const tabPaths = new Set(mobileTabs.map((t) => t.to));
   const phoneOnly = primary.filter((item) => !tabPaths.has(item.to) && item.to !== '/profile');
+  // Between the phone tab bar and the desktop bar links, the menu carries the bar destinations.
+  const tabletOnly = primary.filter((item) => BAR_LINKS.has(item.to) || item.to === '/');
   const close = () => setOpen(false);
   const isAdmin = usertype === 'ADMIN';
 
@@ -177,6 +179,11 @@ const AccountMenu = () => {
           {phoneOnly.length > 0 && (
             <ul className='border-t border-border-subtle py-1 md:hidden'>
               {phoneOnly.map((item) => <MenuLink key={item.to} item={item} onNavigate={close} />)}
+            </ul>
+          )}
+          {tabletOnly.length > 0 && (
+            <ul className='hidden border-t border-border-subtle py-1 md:block lg:hidden'>
+              {tabletOnly.map((item) => <MenuLink key={item.to} item={item} onNavigate={close} />)}
             </ul>
           )}
           <div className='border-t border-border-subtle px-3 py-3'>
