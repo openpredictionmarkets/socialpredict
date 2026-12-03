@@ -19,7 +19,7 @@ const BetModalButton = ({ marketId, token, onTransactionSuccess }) => {
             <BetButton onClick={toggleBetModal} className="ml-6 w-10%" />
             {showBetModal && (
                 <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center">
-                    <div className="bet-modal relative bg-blue-900 p-6 rounded-lg text-white m-6 mx-auto" style={{ width: '350px' }}>
+                    <div className="bet-modal relative bg-blue-900 p-6 rounded-lg text-fg m-6 mx-auto" style={{ width: '350px' }}>
 
                     <TradeTabs
                         marketId={marketId}
@@ -27,7 +27,7 @@ const BetModalButton = ({ marketId, token, onTransactionSuccess }) => {
                         onTransactionSuccess={handleTransactionSuccess}
                     />
 
-                        <button onClick={toggleBetModal} className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-white">
+                        <button onClick={toggleBetModal} className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-fg">
                             ✕
                         </button>
                     </div>

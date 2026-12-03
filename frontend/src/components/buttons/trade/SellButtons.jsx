@@ -17,7 +17,7 @@ const SharesBadgeSimple = ({ type, count, label }) => {
 
     return (
         <div
-            className="cursor-default text-white px-4 py-2 rounded-full shadow-md"
+            className="cursor-default text-fg px-4 py-2 rounded-full shadow-md"
             style={{ background: backgrounds[type] }}
         >
             {displayLabel}: {count} 🪙
@@ -93,7 +93,7 @@ const ConfirmSaleButton = ({ onClick, selectedDirection, disabled }) => {
 
     return (
         <button
-            className={`w-full px-4 py-2 text-white border rounded focus:outline-none ${getButtonStyle()} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`w-full px-4 py-2 text-fg border rounded focus:outline-none ${getButtonStyle()} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
             onClick={onClick}
             disabled={disabled}
         >

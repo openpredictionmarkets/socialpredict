@@ -4,7 +4,7 @@ export default function TradeCTA({ onClick, disabled }) {
   const [isSelected, setIsSelected] = useState(false);
   const initialButtonStyle = "bg-custom-gray-light";
   const selectedButtonStyle = "bg-neutral-btn";
-  const buttonBaseStyle = "w-full px-4 py-2 text-white border rounded focus:outline-none";
+  const buttonBaseStyle = "w-full px-4 py-2 text-fg border rounded focus:outline-none";
 
   const handleClick = () => {
     setIsSelected(!isSelected);

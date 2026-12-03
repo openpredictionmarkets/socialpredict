@@ -7,7 +7,7 @@ const BetButton = ({ onClick }) => {
     const [isSelected, setIsSelected] = useState(false);
     const initialButtonStyle = "bg-custom-gray-light";
     const selectedButtonStyle = "bg-neutral-btn";
-    const buttonBaseStyle = "w-full px-4 py-2 text-white border rounded focus:outline-none";
+    const buttonBaseStyle = "w-full px-4 py-2 text-fg border rounded focus:outline-none";
 
     const handleClick = () => {
         setIsSelected(!isSelected);
@@ -80,7 +80,7 @@ const ConfirmBetButton = ({ onClick, selectedDirection, yesLabel = "YES", noLabe
 
     return (
         <button
-            className={`w-full px-4 py-2 text-white border rounded focus:outline-none ${getButtonStyle()}`}
+            className={`w-full px-4 py-2 text-fg border rounded focus:outline-none ${getButtonStyle()}`}
             onClick={onClick}
         >
             {buttonText()}

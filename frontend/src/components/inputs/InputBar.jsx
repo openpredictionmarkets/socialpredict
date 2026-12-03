@@ -12,7 +12,7 @@ const RegularInput = ({ value, onChange, placeholder, type = 'text', id, name, a
             autoComplete={autoComplete}
             required={required}
             aria-describedby={ariaDescribedBy}
-            className="w-full px-4 py-2 border-2 border-blue-500 rounded-md text-white bg-transparent focus:outline-none"
+            className="w-full px-4 py-2 border-2 border-blue-500 rounded-md text-fg bg-transparent focus:outline-none"
         />
     );
 };
@@ -26,7 +26,7 @@ const NumberInput = ({ value, onChange, max, disabled }) => {
             onChange={onChange}
             max={max}
             disabled={disabled}
-            className="w-full px-4 py-2 border-2 border-blue-500 rounded-md text-white bg-transparent focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full px-4 py-2 border-2 border-blue-500 rounded-md text-fg bg-transparent focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
         />
     );
 };
@@ -39,7 +39,7 @@ const SuccessInput = ({ value, onChange }) => {
         placeholder="Success"
         value={value}
         onChange={onChange}
-        className="flex-1 px-4 py-2 rounded-md text-white bg-transparent focus:outline-none"
+        className="flex-1 px-4 py-2 rounded-md text-fg bg-transparent focus:outline-none"
         />
         <span className="h-5 w-5 text-green-500 mr-2">✓</span>
     </div>
@@ -54,7 +54,7 @@ const ErrorInput = ({ value, onChange }) => {
         placeholder="Error Input"
         value={value}
         onChange={onChange}
-        className="flex-1 px-4 py-2 rounded-md text-white bg-transparent focus:outline-none"
+        className="flex-1 px-4 py-2 rounded-md text-fg bg-transparent focus:outline-none"
         />
         <span className="h-5 w-5 text-red-500 mr-2">✗</span>
     </div>
@@ -70,7 +70,7 @@ const PersonInput = ({ value, onChange }) => {
         placeholder="Username"
         value={value}
         onChange={onChange}
-        className="flex-1 px-4 py-2 rounded-md text-white bg-transparent focus:outline-none"
+        className="flex-1 px-4 py-2 rounded-md text-fg bg-transparent focus:outline-none"
         />
     </div>
     );
@@ -85,7 +85,7 @@ const LockInput = ({ value, onChange }) => {
         placeholder="Password"
         value={value}
         onChange={onChange}
-        className="flex-1 px-4 py-2 rounded-md text-white bg-transparent focus:outline-none"
+        className="flex-1 px-4 py-2 rounded-md text-fg bg-transparent focus:outline-none"
         />
     </div>
     );

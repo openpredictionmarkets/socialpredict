@@ -54,7 +54,7 @@ function AdminAddUser() {
     };
 
     return (
-        <div className="p-6 bg-primary-background shadow-md rounded-lg text-white">
+        <div className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
             <h1 className="text-2xl font-bold mb-4">Create User</h1>
                 <div className='Center-content-table'>
                     <form onSubmit={handleSubmit} className="space-y-8">

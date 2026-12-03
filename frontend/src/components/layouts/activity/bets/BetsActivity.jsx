@@ -12,7 +12,7 @@ const paginationButtonClass = [
     'py-1.5',
     'text-xs',
     'font-semibold',
-    'text-white',
+    'text-fg',
     'transition-colors',
     'duration-200',
     'hover:bg-neutral-btn-hover',
@@ -102,7 +102,7 @@ const BetsActivityLayout = ({ marketId, refreshTrigger }) => {
 
                     {/* Outcome */}
                     <div className="justify-self-start sm:justify-self-center">
-                        <span className={`px-2 py-1 rounded text-xs font-bold ${bet.outcome === 'YES' ? 'bg-green-600' : 'bg-red-600'} text-white`}>
+                        <span className={`px-2 py-1 rounded text-xs font-bold ${bet.outcome === 'YES' ? 'bg-green-600' : 'bg-red-600'} text-fg`}>
                             {bet.outcome}
                         </span>
                     </div>

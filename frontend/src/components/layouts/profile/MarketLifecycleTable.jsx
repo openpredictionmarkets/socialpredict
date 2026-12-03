@@ -194,7 +194,7 @@ const MarketLifecycleTable = ({ markets = [], emptyMessage, showCreator = false,
             return (
             <tr key={rowKey} className="align-top">
               <td className="px-4 py-4">
-                <div className="font-semibold text-white">{market.questionTitle}</div>
+                <div className="font-semibold text-fg">{market.questionTitle}</div>
                 <div className="mt-1 font-mono text-xs text-gray-400">
                   {market.isMarketGroup ? `Group ID: ${market.marketGroup?.id || market.id}` : `ID: ${market.id}`}
                 </div>
@@ -228,7 +228,7 @@ const MarketLifecycleTable = ({ markets = [], emptyMessage, showCreator = false,
                 <td className="px-4 py-4 font-mono text-gray-300">{market.stewardUsername || market.creatorUsername || 'n/a'}</td>
               )}
               <td className="px-4 py-4">
-                <span className="rounded-full bg-gray-700 px-3 py-1 font-mono text-xs text-white">
+                <span className="rounded-full bg-gray-700 px-3 py-1 font-mono text-xs text-fg">
                   {statusLabel(market)}
                 </span>
               </td>

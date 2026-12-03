@@ -29,7 +29,7 @@ const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = '
     };
 
     return (
-        <div className="p-4 bg-custom-gray-light text-white rounded-lg shadow-md max-w-md mx-auto my-4">
+        <div className="p-4 bg-custom-gray-light text-fg rounded-lg shadow-md max-w-md mx-auto my-4">
             <label htmlFor={id} className="block mb-2 font-bold">
                 {label}
             </label>

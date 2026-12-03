@@ -1,0 +1,108 @@
+/* Design tokens. RGB channels so Tailwind opacity modifiers work (bg-yes/10). See DESIGN.md §4. */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: 14 17 22;
+  --surface-1: 22 26 33;
+  --surface-2: 30 35 44;
+  --surface-3: 39 45 56;
+  --border-subtle: 42 48 59;
+  --border-strong: 115 125 144;
+
+  --fg: 233 237 242;
+  --fg-secondary: 185 192 204;
+  --fg-muted: 149 158 173;
+  --fg-disabled: 92 101 117;
+
+  --accent: 247 70 142;
+  --accent-hover: 255 105 164;
+  --accent-fg: 255 111 168;
+  --accent-subtle: 58 32 48;
+  --on-accent: 22 7 13;
+
+  --yes: 56 198 212;
+  --yes-hover: 93 211 222;
+  --yes-subtle: 22 48 58;
+  --on-yes: 11 20 23;
+
+  --no: 255 143 87;
+  --no-hover: 255 166 122;
+  --no-subtle: 58 42 34;
+  --on-no: 26 13 6;
+
+  --warning: 233 195 73;
+  --warning-subtle: 52 48 39;
+  --info: 134 178 255;
+  --info-subtle: 38 47 64;
+
+  /* Neutral ramp behind every gray-/slate-* utility. */
+  --n-50: 244 246 248;
+  --n-100: 233 237 242;
+  --n-200: 211 216 224;
+  --n-300: 185 192 204;
+  --n-400: 149 158 173;
+  --n-500: 115 125 144;
+  --n-600: 64 72 87;
+  --n-700: 42 48 59;
+  --n-800: 30 35 44;
+  --n-900: 22 26 33;
+  --n-950: 14 17 22;
+
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --scrim: 0 0 0 / 0.6;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: 244 246 248;
+  --surface-1: 255 255 255;
+  --surface-2: 236 239 243;
+  --surface-3: 226 230 236;
+  --border-subtle: 217 222 229;
+  --border-strong: 115 124 141;
+
+  --fg: 17 21 27;
+  --fg-secondary: 57 65 80;
+  --fg-muted: 86 96 112;
+  --fg-disabled: 154 162 175;
+
+  --accent: 194 24 91;
+  --accent-hover: 168 18 78;
+  --accent-fg: 176 20 79;
+  --accent-subtle: 251 231 239;
+  --on-accent: 255 255 255;
+
+  --yes: 0 107 121;
+  --yes-hover: 0 86 98;
+  --yes-subtle: 227 240 242;
+  --on-yes: 255 255 255;
+
+  --no: 166 63 10;
+  --no-hover: 140 52 8;
+  --no-subtle: 251 237 228;
+  --on-no: 255 255 255;
+
+  --warning: 128 83 0;
+  --warning-subtle: 242 238 230;
+  --info: 29 91 184;
+  --info-subtle: 232 239 248;
+
+  /* Inverted so legacy bg-gray-800 surfaces and text-gray-300 copy keep their roles. */
+  --n-50: 11 14 18;
+  --n-100: 17 21 27;
+  --n-200: 38 44 54;
+  --n-300: 57 65 80;
+  --n-400: 86 96 112;
+  --n-500: 115 124 141;
+  --n-600: 208 213 221;
+  --n-700: 217 222 229;
+  --n-800: 236 239 243;
+  --n-900: 255 255 255;
+  --n-950: 244 246 248;
+
+  --shadow-overlay: 0 12px 32px rgb(17 21 27 / 0.14), 0 1px 2px rgb(17 21 27 / 0.08);
+  --scrim: 17 21 27 / 0.4;
+}

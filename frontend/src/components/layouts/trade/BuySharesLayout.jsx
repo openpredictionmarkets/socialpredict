@@ -71,7 +71,7 @@ const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess }) => {
     };
 
     return (
-        <div className="p-6 bg-blue-900 rounded-lg text-white">
+        <div className="p-6 bg-blue-900 rounded-lg text-fg">
             <h2 className="text-xl mb-4">Purchase Shares</h2>
             <div className="flex justify-center space-x-4 mb-4">
                 <BetNoButton 

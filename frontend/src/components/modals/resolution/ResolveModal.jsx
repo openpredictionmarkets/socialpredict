@@ -40,7 +40,7 @@ const ResolveModalButton = ({ marketId, token, market, onResolved }) => {
             <ResolveButton onClick={toggleResolveModal} className="ml-6 w-10%" />
             {showResolveModal && (
                 <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center">
-                    <div className="resolve-modal relative bg-blue-900 p-6 rounded-lg text-white m-6 mx-auto" style={{ width: '350px' }}>
+                    <div className="resolve-modal relative bg-blue-900 p-6 rounded-lg text-fg m-6 mx-auto" style={{ width: '350px' }}>
                         <h2 className="text-xl mb-4">Resolve Market</h2>
 
                         <div className="flex justify-center space-x-4 mb-4">
@@ -58,7 +58,7 @@ const ResolveModalButton = ({ marketId, token, market, onResolved }) => {
                             <ConfirmResolveButton onClick={handleConfirm} selectedResolution={selectedResolution} yesLabel={yesLabel} noLabel={noLabel} />
                         </div>
 
-                        <button onClick={toggleResolveModal} className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-white">
+                        <button onClick={toggleResolveModal} className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-fg">
                             ✕
                         </button>
                     </div>

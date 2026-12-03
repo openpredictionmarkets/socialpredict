@@ -37,7 +37,7 @@ const User = () => {
   if (!userData) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-primary-background">
-        <div className="text-white text-lg">Loading user profile...</div>
+        <div className="text-fg text-lg">Loading user profile...</div>
       </div>
     );
   }
@@ -68,7 +68,7 @@ const User = () => {
         <div className="mb-6">
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-3xl font-bold text-white mb-2">
+              <h1 className="text-3xl font-bold text-fg mb-2">
                 {userData.personalEmoji} {userData.displayname}
               </h1>
               <div className="text-gray-400">

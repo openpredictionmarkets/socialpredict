@@ -92,7 +92,7 @@ const ToggleCard = ({ title, description, checked, onChange }) => (
       className="mt-1 h-4 w-4 accent-primary-pink"
     />
     <span>
-      <span className="block font-semibold text-white">{title}</span>
+      <span className="block font-semibold text-fg">{title}</span>
       <span className="mt-1 block text-sm text-gray-400">{description}</span>
     </span>
   </label>
@@ -111,7 +111,7 @@ const Field = ({ label, children, className = '' }) => (
   </label>
 );
 
-const textInputClass = 'w-full min-w-0 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40';
+const textInputClass = 'w-full min-w-0 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40';
 
 const tagOptionLabel = (tag) => `${tag.displayName || tag.slug} (${tag.slug})`;
 
@@ -268,13 +268,13 @@ const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }) => {
         <div className="font-mono text-xs uppercase tracking-[0.14em] text-gray-400">Selected Market</div>
         {Number(pin.marketId) > 0 ? (
           <>
-            <div className="mt-1 text-sm font-semibold text-white">
+            <div className="mt-1 text-sm font-semibold text-fg">
               {loadingSelectedTitle ? 'Loading selected market...' : selectedTitle || `Market #${pin.marketId}`}
             </div>
             <div className="mt-1 text-xs text-gray-400">{selectedDescriptor || `Market #${pin.marketId}`}</div>
           </>
         ) : (
-          <div className="mt-1 text-sm text-white">No market selected yet.</div>
+          <div className="mt-1 text-sm text-fg">No market selected yet.</div>
         )}
       </div>
       <Field label="Search Active Markets">
@@ -304,7 +304,7 @@ const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }) => {
                 }}
                 className={`rounded-lg border px-3 py-2 text-left text-sm transition ${
                   Number(pin.marketId) === Number(id)
-                    ? 'border-primary-pink bg-primary-pink/15 text-white'
+                    ? 'border-primary-pink bg-primary-pink/15 text-fg'
                     : 'border-gray-700 bg-gray-800 text-gray-200 hover:border-sky-400/60'
                 }`}
               >
@@ -330,7 +330,7 @@ const LayoutPreview = ({ mode, state }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-sky-300">Preview Contract</p>
-          <h3 className="mt-2 text-xl font-bold text-white">{state.title}</h3>
+          <h3 className="mt-2 text-xl font-bold text-fg">{state.title}</h3>
           {state.description && <p className="mt-1 text-sm text-gray-400">{state.description}</p>}
         </div>
         <Pill>{mode.route}</Pill>
@@ -338,26 +338,26 @@ const LayoutPreview = ({ mode, state }) => {
 
       <div className="mt-5 space-y-3">
         <div className="rounded-lg border border-gray-700 bg-gray-900 p-4">
-          <div className="text-sm font-semibold text-white">1. Search first</div>
+          <div className="text-sm font-semibold text-fg">1. Search first</div>
           <div className="mt-1 text-xs text-gray-400">
             {state.searchScope === 'tag' ? 'Search defaults to the page tag.' : 'Search defaults to all public markets.'}
           </div>
         </div>
         <div className="rounded-lg border border-gray-700 bg-gray-900 p-4">
-          <div className="text-sm font-semibold text-white">2. Recommendations</div>
+          <div className="text-sm font-semibold text-fg">2. Recommendations</div>
           <div className="mt-1 text-xs text-gray-400">
             Show {recommendationLimit} fallback markets when CMS content is {hasCuratedBlocks ? 'present' : 'empty'}.
           </div>
         </div>
         {state.featuredTopicsEnabled && (
           <div className="rounded-lg border border-gray-700 bg-gray-900 p-4">
-            <div className="text-sm font-semibold text-white">Topic Pins</div>
+            <div className="text-sm font-semibold text-fg">Topic Pins</div>
             <div className="mt-1 text-xs text-gray-400">{state.pins.filter((pin) => pin.pinType === 'discovery_page').length} page pins configured.</div>
           </div>
         )}
         {state.featuredMarketsEnabled && (
           <div className="rounded-lg border border-gray-700 bg-gray-900 p-4">
-            <div className="text-sm font-semibold text-white">Market Pins</div>
+            <div className="text-sm font-semibold text-fg">Market Pins</div>
             <div className="mt-1 text-xs text-gray-400">{state.pins.filter((pin) => pin.pinType === 'market').length} market pins configured.</div>
           </div>
         )}
@@ -644,7 +644,7 @@ function MarketDiscoveryLayoutEditor() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-primary-background p-8 text-white">
+      <div className="min-h-screen bg-primary-background p-8 text-fg">
         Loading market discovery layouts...
       </div>
     );
@@ -655,7 +655,7 @@ function MarketDiscoveryLayoutEditor() {
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-sky-300">CMS</p>
-          <h1 className="mt-2 text-3xl font-bold text-white">Market Discovery Layout</h1>
+          <h1 className="mt-2 text-3xl font-bold text-fg">Market Discovery Layout</h1>
         </div>
 
         {message && <div className="rounded-lg bg-emerald-700 p-4 text-sm text-white">{message}</div>}
@@ -664,7 +664,7 @@ function MarketDiscoveryLayoutEditor() {
         <div className="grid gap-6 lg:grid-cols-[320px,minmax(0,1fr)]">
           <div className="space-y-4">
             <div className="rounded-xl border border-gray-700 bg-gray-900/80 p-4">
-              <h2 className="font-semibold text-white">Layout Type</h2>
+              <h2 className="font-semibold text-fg">Layout Type</h2>
               <div className="mt-4 grid gap-3">
                 {Object.entries(layoutModes).map(([key, item]) => (
                   <button
@@ -673,7 +673,7 @@ function MarketDiscoveryLayoutEditor() {
                     onClick={() => setSelectedMode(key)}
                     className={`rounded-lg border p-4 text-left transition ${
                       selectedMode === key
-                        ? 'border-primary-pink bg-primary-pink/15 text-white'
+                        ? 'border-primary-pink bg-primary-pink/15 text-fg'
                         : 'border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500'
                     }`}
                   >
@@ -685,7 +685,7 @@ function MarketDiscoveryLayoutEditor() {
             </div>
 
             <div className="rounded-xl border border-gray-700 bg-gray-900/80 p-4">
-              <h2 className="font-semibold text-white">Persisted Backend Tables</h2>
+              <h2 className="font-semibold text-fg">Persisted Backend Tables</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {persistedTables.map((table) => (
                   <Pill key={table}>{table}</Pill>
@@ -704,7 +704,7 @@ function MarketDiscoveryLayoutEditor() {
                   className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
                     activeEditorTab === tab.key
                       ? 'bg-primary-pink text-white'
-                      : 'border border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500 hover:text-white'
+                      : 'border border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500 hover:text-fg'
                   }`}
                 >
                   {tab.label}
@@ -716,7 +716,7 @@ function MarketDiscoveryLayoutEditor() {
               <div className="rounded-xl border border-gray-700 bg-gray-900/80 p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-bold text-white">{selectedPageLabel}</h2>
+                  <h2 className="text-2xl font-bold text-fg">{selectedPageLabel}</h2>
                   <p className="mt-2 max-w-2xl text-sm text-gray-300">{mode.purpose}</p>
                   <p className="mt-1 text-xs font-semibold text-sky-200">{selectedRoute}</p>
                 </div>
@@ -809,7 +809,7 @@ function MarketDiscoveryLayoutEditor() {
               </div>
 
               <div className="mt-6 rounded-lg border border-gray-700 bg-gray-950 p-4">
-                <h3 className="font-semibold text-white">Selected Render Blocks</h3>
+                <h3 className="font-semibold text-fg">Selected Render Blocks</h3>
                 <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-300">
                   {selectedBlocks.map((block) => (
                     <li key={block}>{block}</li>
@@ -823,7 +823,7 @@ function MarketDiscoveryLayoutEditor() {
               <div className="rounded-xl border border-gray-700 bg-gray-900/80 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xl font-bold text-white">Topic Pins</h3>
+                  <h3 className="text-xl font-bold text-fg">Topic Pins</h3>
                   <p className="mt-1 text-sm text-gray-400">
                     Topic pins build the persistent market topic nav bar. Each entry points to an active tag and appears on /markets and every /markets/topic/:slug page.
                   </p>
@@ -887,7 +887,7 @@ function MarketDiscoveryLayoutEditor() {
             <div className="rounded-xl border border-gray-700 bg-gray-900/80 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xl font-bold text-white">Market Pins</h3>
+                  <h3 className="text-xl font-bold text-fg">Market Pins</h3>
                   <p className="mt-1 text-sm text-gray-400">
                     {selectedMode === 'secondary'
                       ? `Market pins render selected active ${selectedSecondarySlug || 'topic'} markets on this topic page only.`

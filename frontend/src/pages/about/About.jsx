@@ -2,7 +2,7 @@ import React from 'react';
 
 function About() {
   return (
-    <div className='flex flex-col h-full text-white p-4 md:p-6 lg:p-8'>
+    <div className='flex flex-col h-full text-fg p-4 md:p-6 lg:p-8'>
       <h1 className='text-2xl md:text-3xl font-bold mb-4'>
         About SocialPredict
       </h1>

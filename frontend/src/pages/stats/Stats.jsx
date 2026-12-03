@@ -18,7 +18,7 @@ const paginationButtonClass = [
   'py-1.5',
   'text-xs',
   'font-semibold',
-  'text-white',
+  'text-fg',
   'transition-colors',
   'duration-200',
   'hover:bg-neutral-btn-hover',
@@ -83,7 +83,7 @@ const MetricCard = ({
   explanation,
   onToggleFormula,
   showFormula,
-  colorClass = "text-white",
+  colorClass = "text-fg",
   isTotal = false,
   isStatus = false
 }) => {
@@ -278,7 +278,7 @@ const Stats = () => {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="text-white text-xl">Loading stats...</div>
+        <div className="text-fg text-xl">Loading stats...</div>
       </div>
     );
   }
@@ -294,7 +294,7 @@ const Stats = () => {
   // Setup Configuration Tab Content
   const setupConfigContent = (
     <div className="bg-gray-800 rounded-lg p-6">
-      <h2 className="text-2xl font-semibold text-white mb-6">Setup Configuration</h2>
+      <h2 className="text-2xl font-semibold text-fg mb-6">Setup Configuration</h2>
 
       {/* Mobile-responsive grid for setup configuration */}
       <div className="space-y-2">
@@ -314,7 +314,7 @@ const Stats = () => {
             </div>
 
             {/* Value */}
-            <div className="sp-cell-num text-xs sm:text-sm text-white font-semibold">
+            <div className="sp-cell-num text-xs sm:text-sm text-fg font-semibold">
               {typeof value === 'number' ? value.toLocaleString() : value.toString()}
             </div>
 
@@ -337,7 +337,7 @@ const Stats = () => {
   const systemMetricsContent = (
     <div className="bg-gray-800 rounded-lg p-6">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-semibold text-white">
+        <h2 className="text-2xl font-semibold text-fg">
           System Financial Metrics <span className="text-warning-orange text-lg">(Beta)</span>
         </h2>
         <SiteButton
@@ -397,7 +397,7 @@ const Stats = () => {
 
           {/* Money Created Section */}
           <div className="bg-gray-700 rounded-lg p-6">
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center">
+            <h3 className="text-xl font-semibold text-fg mb-4 flex items-center">
               💰 Money Created
               <span className="ml-2 text-sm text-gray-400">(Total System Capacity)</span>
             </h3>
@@ -415,14 +415,14 @@ const Stats = () => {
                 title="Number of Users"
                 value={systemMetrics.moneyCreated.numUsers.value}
                 explanation={systemMetrics.moneyCreated.numUsers.explanation}
-                colorClass="text-white"
+                colorClass="text-fg"
               />
             </div>
           </div>
 
           {/* Money Utilized Section */}
           <div className="bg-gray-700 rounded-lg p-6">
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center">
+            <h3 className="text-xl font-semibold text-fg mb-4 flex items-center">
               📊 Money Utilized
               <span className="ml-2 text-sm text-gray-400">(Where the money went)</span>
             </h3>
@@ -478,7 +478,7 @@ const Stats = () => {
                 explanation={systemMetrics.moneyUtilized.totalUtilized.explanation}
                 onToggleFormula={() => toggleFormula('totalUtilized')}
                 showFormula={showFormulas.totalUtilized}
-                colorClass="text-white"
+                colorClass="text-fg"
                 isTotal={true}
               />
             </div>
@@ -486,7 +486,7 @@ const Stats = () => {
 
           {/* Verification Section */}
           <div className="bg-gray-700 rounded-lg p-6">
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center">
+            <h3 className="text-xl font-semibold text-fg mb-4 flex items-center">
               ✅ Accounting Verification
               <span className="ml-2 text-sm text-gray-400">(Balance Check)</span>
             </h3>
@@ -519,7 +519,7 @@ const Stats = () => {
   const globalLeaderboardContent = (
     <div className="bg-gray-800 rounded-lg p-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
-        <h2 className="text-2xl font-semibold text-white">
+        <h2 className="text-2xl font-semibold text-fg">
           Global Leaderboard <span className="text-warning-orange text-lg">(Beta)</span>
         </h2>
         <SiteButton
@@ -629,7 +629,7 @@ const Stats = () => {
 
                   return (
                     <tr key={user.username} className="border-b border-gray-700 hover:bg-gray-700/50 transition-colors">
-                      <td className="py-3 px-4 text-white font-semibold">
+                      <td className="py-3 px-4 text-fg font-semibold">
                         {getRankDisplay(user.rank)}
                       </td>
                       <td className="py-3 px-4">
@@ -690,7 +690,7 @@ const Stats = () => {
   return (
     <div className="max-w-6xl mx-auto p-6">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-white mb-4">Platform Statistics</h1>
+        <h1 className="text-3xl font-bold text-fg mb-4">Platform Statistics</h1>
         <p className="text-gray-300 text-lg">
           System configuration and financial metrics for the SocialPredict platform.
         </p>

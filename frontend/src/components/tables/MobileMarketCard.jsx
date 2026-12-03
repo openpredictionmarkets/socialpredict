@@ -58,7 +58,7 @@ const MobileMarketCard = ({ marketData }) => {
             {isGroup ? 'View Group' : 'Bet'}
           </Link>
         ) : (
-          <span className='bg-gray-500 text-white px-3 py-1 rounded-full text-sm whitespace-nowrap'>
+          <span className='bg-gray-500 text-fg px-3 py-1 rounded-full text-sm whitespace-nowrap'>
             Closed
           </span>
         )}

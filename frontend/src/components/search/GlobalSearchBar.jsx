@@ -59,7 +59,7 @@ const GlobalSearchBar = ({ onSearchResults, currentStatus, isSearching, setIsSea
                 {query && (
                     <button
                         onClick={handleClear}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-fg"
                         title="Clear search"
                     >
                         ✕
@@ -76,7 +76,7 @@ const GlobalSearchBar = ({ onSearchResults, currentStatus, isSearching, setIsSea
                     Searching in <span className="text-primary-pink font-medium">{currentStatus}</span> markets{tagSlug ? (
                         <> tagged <span className="text-primary-pink font-medium">{tagSlug}</span></>
                     ) : null} for:
-                    <span className="text-white font-medium"> "{query}"</span>
+                    <span className="text-fg font-medium"> "{query}"</span>
                 </div>
             )}
         </div>

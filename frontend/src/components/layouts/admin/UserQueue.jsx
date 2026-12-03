@@ -11,7 +11,7 @@ import AdminAddUser from './AddUser';
 const USER_QUEUE_PAGE_SIZE = 20;
 
 const paginationButtonClass = [
-  'rounded-md border border-primary-pink px-3 py-2 text-xs font-semibold text-white transition',
+  'rounded-md border border-primary-pink px-3 py-2 text-xs font-semibold text-fg transition',
   'hover:bg-primary-pink/20 focus:outline-none focus:ring-2 focus:ring-primary-pink/50',
   'disabled:cursor-not-allowed disabled:border-gray-700 disabled:text-gray-500 disabled:hover:bg-transparent',
 ].join(' ');
@@ -166,7 +166,7 @@ const UserQueueTab = ({ config }) => {
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={config.searchPlaceholder}
-            className="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
           />
           {isLoading && (
             <div className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-b-2 border-primary-pink" />
@@ -248,7 +248,7 @@ const UserQueueTab = ({ config }) => {
               return (
                 <tr key={user.username}>
                   <td className="px-4 py-4 align-top">
-                    <div className="font-semibold text-white">{user.displayName || user.username}</div>
+                    <div className="font-semibold text-fg">{user.displayName || user.username}</div>
                     <div className="font-mono text-xs text-gray-400">{user.username}</div>
                   </td>
                   <td className="px-4 py-4 align-top">
@@ -275,7 +275,7 @@ const UserQueueTab = ({ config }) => {
                       value={reasonFor(user.username)}
                       onChange={(event) => setReasonFor(user.username, event.target.value)}
                       placeholder="Reason for audit log"
-                      className="w-56 rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+                      className="w-56 rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
                     />
                   </td>
                   <td className="px-4 py-4 align-top">
@@ -342,7 +342,7 @@ function UserQueue({ defaultTab = 'Non-Moderators' }) {
   ];
 
   return (
-    <section className="p-6 bg-primary-background shadow-md rounded-lg text-white">
+    <section className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.22em] text-primary-pink">

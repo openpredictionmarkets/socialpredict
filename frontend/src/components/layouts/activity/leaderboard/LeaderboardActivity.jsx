@@ -13,7 +13,7 @@ const paginationButtonClass = [
     'py-1.5',
     'text-xs',
     'font-semibold',
-    'text-white',
+    'text-fg',
     'transition-colors',
     'duration-200',
     'hover:bg-neutral-btn-hover',
@@ -94,7 +94,7 @@ const LeaderboardActivity = ({ marketId, market, refreshTrigger }) => {
             case 'NEUTRAL':
                 return `${baseClasses} bg-yellow-600 text-white`;
             default:
-                return `${baseClasses} bg-gray-600 text-white`;
+                return `${baseClasses} bg-gray-600 text-fg`;
         }
     };
 
@@ -182,7 +182,7 @@ const LeaderboardActivity = ({ marketId, market, refreshTrigger }) => {
                 <div key={entry.username} className="sp-grid-leaderboard-row mt-2">
                     {/* Rank + Username (xs) / Rank (sm+) */}
                     <div className="flex items-center justify-start">
-                        <div className="text-white font-bold text-lg mr-2">
+                        <div className="text-fg font-bold text-lg mr-2">
                             {getRankDisplay(entry.rank)}
                         </div>
                         <div className="sm:hidden sp-cell-username">

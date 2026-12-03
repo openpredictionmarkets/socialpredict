@@ -14,7 +14,7 @@ const RegularInputBox = ({
       value={value}
       onChange={onChange}
       placeholder={placeholder}
-      className={`w-full px-4 py-2 border-2 border-blue-500 rounded-md text-white bg-transparent focus:outline-none ${className}`}
+      className={`w-full px-4 py-2 border-2 border-blue-500 rounded-md text-fg bg-transparent focus:outline-none ${className}`}
       {...props}
     />
   );

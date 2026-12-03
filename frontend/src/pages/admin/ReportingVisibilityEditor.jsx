@@ -19,7 +19,7 @@ function ToggleCard({ title, description, checked, onChange }) {
     <label className="block rounded-xl border border-gray-700 bg-gray-800 p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <h2 className="text-lg font-semibold text-fg">{title}</h2>
           <p className="mt-2 text-sm leading-6 text-gray-300">{description}</p>
         </div>
         <input
@@ -95,7 +95,7 @@ function ReportingVisibilityEditor() {
     return (
       <div className="min-h-screen bg-primary-background p-8">
         <div className="mx-auto max-w-4xl">
-          <p className="text-white">Loading reporting visibility settings...</p>
+          <p className="text-fg">Loading reporting visibility settings...</p>
         </div>
       </div>
     );
@@ -106,7 +106,7 @@ function ReportingVisibilityEditor() {
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-sky-300">CMS</p>
-          <h1 className="mt-2 text-3xl font-bold text-white">Reporting Visibility</h1>
+          <h1 className="mt-2 text-3xl font-bold text-fg">Reporting Visibility</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-gray-300">
             Choose whether aggregate reporting pages are visible to logged-out visitors. User financial summaries remain login-only game transparency data.
           </p>

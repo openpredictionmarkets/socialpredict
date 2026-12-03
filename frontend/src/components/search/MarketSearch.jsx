@@ -71,7 +71,7 @@ const MarketSearch = () => {
                             value={searchQuery}
                             onChange={handleInputChange}
                             placeholder="Search markets by title..."
-                            className="w-full px-4 py-2 bg-custom-gray-light border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-pink focus:border-transparent"
+                            className="w-full px-4 py-2 bg-custom-gray-light border border-gray-600 rounded-lg text-fg placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-pink focus:border-transparent"
                             maxLength={100}
                         />
                     </div>
@@ -80,7 +80,7 @@ const MarketSearch = () => {
                         <select
                             value={selectedStatus}
                             onChange={handleStatusChange}
-                            className="px-3 py-2 bg-custom-gray-light border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-pink focus:border-transparent"
+                            className="px-3 py-2 bg-custom-gray-light border border-gray-600 rounded-lg text-fg focus:outline-none focus:ring-2 focus:ring-primary-pink focus:border-transparent"
                         >
                             <option value="all">All Status</option>
                             <option value="active">Active Only</option>

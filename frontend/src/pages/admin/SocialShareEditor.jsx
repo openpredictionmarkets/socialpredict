@@ -142,7 +142,7 @@ function SocialShareEditor() {
     return (
       <div className="min-h-screen bg-primary-background p-8">
         <div className="max-w-4xl mx-auto">
-          <p className="text-white">Loading social share settings...</p>
+          <p className="text-fg">Loading social share settings...</p>
         </div>
       </div>
     );
@@ -153,7 +153,7 @@ function SocialShareEditor() {
       <div className="max-w-5xl mx-auto space-y-6">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-blue-300">CMS</p>
-          <h1 className="text-3xl font-bold text-white mt-2">Social Share Settings</h1>
+          <h1 className="text-3xl font-bold text-fg mt-2">Social Share Settings</h1>
           <p className="text-gray-300 mt-2 max-w-3xl">
             Configure the default Open Graph image, fallback description, and site name used by public market share cards.
           </p>
@@ -174,20 +174,20 @@ function SocialShareEditor() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="bg-gray-800 rounded-lg p-6 space-y-6 border border-gray-700">
             <div>
-              <label className="block text-white font-semibold mb-2">Site Name</label>
+              <label className="block text-fg font-semibold mb-2">Site Name</label>
               <input
                 type="text"
                 maxLength={80}
                 value={settings.siteName}
                 onChange={(e) => handleInputChange('siteName', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
                 placeholder="SocialPredict"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between gap-4 mb-2">
-                <label className="block text-white font-semibold">Default Description</label>
+                <label className="block text-fg font-semibold">Default Description</label>
                 <span className={`text-sm ${descriptionTone}`}>{descriptionLength}/220</span>
               </div>
               <textarea
@@ -195,14 +195,14 @@ function SocialShareEditor() {
                 rows={4}
                 value={settings.defaultDescription}
                 onChange={(e) => handleInputChange('defaultDescription', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
                 placeholder="Prediction markets for the social web"
               />
               <p className="text-gray-400 text-sm mt-2">{descriptionGuidance}</p>
             </div>
 
             <div>
-              <label className="block text-white font-semibold mb-2">Default Open Graph Image</label>
+              <label className="block text-fg font-semibold mb-2">Default Open Graph Image</label>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -227,13 +227,13 @@ function SocialShareEditor() {
                   </span>
                 </span>
               </label>
-              <label className="block text-white font-semibold mt-4 mb-2">Current Image URL</label>
+              <label className="block text-fg font-semibold mt-4 mb-2">Current Image URL</label>
               <input
                 type="text"
                 maxLength={500}
                 value={settings.defaultImageUrl}
                 onChange={(e) => handleInputChange('defaultImageUrl', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
                 placeholder="/og/socialpredict-share.png"
               />
               <p className="text-amber-200 text-sm mt-2">
@@ -242,13 +242,13 @@ function SocialShareEditor() {
             </div>
 
             <div>
-              <label className="block text-white font-semibold mb-2">Image Alt Text</label>
+              <label className="block text-fg font-semibold mb-2">Image Alt Text</label>
               <input
                 type="text"
                 maxLength={160}
                 value={settings.imageAlt}
                 onChange={(e) => handleInputChange('imageAlt', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
                 placeholder="SocialPredict share card"
               />
             </div>
@@ -266,7 +266,7 @@ function SocialShareEditor() {
           </div>
 
           <aside className="bg-gray-900 border border-gray-700 rounded-lg p-5 h-fit">
-            <h2 className="text-white font-semibold text-lg mb-4">Share Preview</h2>
+            <h2 className="text-fg font-semibold text-lg mb-4">Share Preview</h2>
             <div className="rounded-lg overflow-hidden border border-gray-700 bg-gray-950">
               <div className="aspect-[1200/630] bg-gray-800 flex items-center justify-center text-gray-400 text-sm">
                 {settings.imageEnabled && previewImageUrl ? (
@@ -282,7 +282,7 @@ function SocialShareEditor() {
               </div>
               <div className="p-4">
                 <p className="text-xs uppercase tracking-wide text-gray-500">Public market card</p>
-                <h3 className="text-white font-semibold mt-1">Example Market | {settings.siteName || 'SocialPredict'}</h3>
+                <h3 className="text-fg font-semibold mt-1">Example Market | {settings.siteName || 'SocialPredict'}</h3>
                 <p className="text-gray-300 text-sm mt-2">
                   {settings.defaultDescription || 'Prediction markets for the social web'}
                 </p>

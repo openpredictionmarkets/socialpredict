@@ -28,7 +28,7 @@ const SearchResultsTable = ({ searchResults }) => {
             {searchResults.primaryCount > 0 && (
                 <div>
                     <div className="mb-3">
-                        <h3 className="text-lg font-medium text-white">
+                        <h3 className="text-lg font-medium text-fg">
                             {searchResults.primaryStatus === 'all' 
                                 ? `All Markets` 
                                 : `${searchResults.primaryStatus.charAt(0).toUpperCase() + searchResults.primaryStatus.slice(1)} Markets`

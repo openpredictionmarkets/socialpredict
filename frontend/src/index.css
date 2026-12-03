@@ -1,68 +1,299 @@
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-primary-background;
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+@layer base {
+  html {
+    background: rgb(var(--canvas));
+    color: rgb(var(--fg));
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 4.5rem;
+  }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  body {
+    @apply bg-canvas text-fg font-sans antialiased;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5;
+    font-feature-settings: 'kern';
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    @apply font-mono;
+    font-size: 0.875em;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent-fg));
+    outline-offset: 2px;
+  }
+
+  /* The trade area keeps accent out of its focus ring so it never reads as an outcome color. */
+  [data-trade-zone] :focus-visible {
+    outline-color: rgb(var(--fg));
+  }
+
+  input,
+  select,
+  textarea {
+    color: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--fg-muted));
+    opacity: 1;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+
+  /* iOS zooms into inputs smaller than 16px. */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: max(1rem, 1em);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
-  /* Shared cells */
-  .sp-cell-username { 
-    @apply min-w-0; 
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 h-10 text-body-sm font-semibold
+      transition-colors duration-fast ease-standard select-none whitespace-nowrap
+      disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .sp-cell-num { 
-    @apply text-right tabular-nums; 
+  .btn-sm {
+    @apply h-8 px-3 text-caption;
   }
-  .sp-chip { 
-    @apply px-2 py-0.5 rounded-full text-[10px] sm:text-xs bg-emerald-600/20; 
+  .btn-lg {
+    @apply h-12 px-5 text-body;
   }
-  .sp-subline { 
-    @apply text-[10px] sm:text-xs text-slate-400; 
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hover;
+  }
+  .btn-secondary {
+    @apply bg-surface-2 text-fg border border-border-subtle hover:bg-surface-3;
+  }
+  .btn-outline {
+    @apply border border-border-strong text-fg hover:bg-surface-2;
+  }
+  .btn-ghost {
+    @apply text-fg-secondary hover:bg-surface-2 hover:text-fg;
+  }
+  .btn-yes {
+    @apply bg-yes text-on-yes hover:bg-yes-hover;
+  }
+  .btn-no {
+    @apply bg-no text-on-no hover:bg-no-hover;
+  }
+  .btn-danger {
+    @apply border border-no/60 text-no hover:bg-no-subtle;
+  }
+
+  /* Surfaces */
+  .panel {
+    @apply rounded-md border border-border-subtle bg-surface-1;
+  }
+  .panel-pad {
+    @apply p-4 sm:p-5;
+  }
+
+  /* Form fields */
+  .field-label {
+    @apply mb-1.5 block text-body-sm font-medium text-fg;
+  }
+  .field-hint {
+    @apply mt-1.5 text-caption text-fg-muted;
+  }
+  .field-error {
+    @apply mt-1.5 text-caption font-medium text-no;
+  }
+  .input {
+    @apply block w-full h-11 rounded-sm border border-border-strong bg-surface-2 px-3 text-body-sm text-fg
+      transition-colors duration-fast placeholder:text-fg-muted
+      hover:border-fg-muted focus:border-accent-fg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0;
+  }
+  textarea.input {
+    @apply h-auto py-2.5 leading-relaxed;
+  }
+  select.input {
+    @apply pr-9 appearance-none bg-no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23959EAD' stroke-width='1.6'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+    background-size: 1.1rem;
+  }
+
+  /* Text roles */
+  .page-title {
+    @apply text-h1 font-bold text-fg;
+  }
+  .section-title {
+    @apply text-h2 font-semibold text-fg;
+  }
+  .eyebrow {
+    @apply text-caption font-medium text-fg-muted;
+  }
+  .link {
+    @apply text-accent-fg underline decoration-accent-fg/40 underline-offset-2 hover:decoration-accent-fg;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Status chips: always text + color, never color alone */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-micro font-semibold whitespace-nowrap;
+  }
+  .chip-neutral {
+    @apply bg-surface-3 text-fg-secondary;
+  }
+  .chip-yes {
+    @apply bg-yes-subtle text-yes;
+  }
+  .chip-no {
+    @apply bg-no-subtle text-no;
+  }
+  .chip-warning {
+    @apply bg-warning-subtle text-warning;
+  }
+  .chip-info {
+    @apply bg-info-subtle text-info;
+  }
+  .chip-accent {
+    @apply bg-accent-subtle text-accent-fg;
+  }
+
+  .skip-link {
+    @apply fixed left-3 top-3 z-toast -translate-y-24 rounded-md bg-accent px-4 py-2 text-body-sm font-semibold text-on-accent
+      focus:translate-y-0 transition-transform duration-fast;
+  }
+
+  /* Shared list grids (activity tabs, setup tables) */
+  .sp-cell-username {
+    @apply min-w-0;
+  }
+  .sp-cell-num {
+    @apply text-right tabular-nums;
+  }
+  .sp-chip {
+    @apply chip chip-yes;
+  }
+  .sp-subline {
+    @apply text-micro text-fg-muted;
   }
   .sp-ellipsis {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  /* Bets */
-  .sp-grid-bets-header { 
-    @apply hidden sm:grid grid-cols-5 gap-3 px-4 py-2 text-xs text-gray-400; 
+  .sp-grid-bets-header {
+    @apply hidden sm:grid grid-cols-5 gap-3 px-4 py-2 text-caption font-medium text-fg-muted;
   }
-  .sp-grid-bets-row { 
-    @apply grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 rounded-xl bg-slate-800 px-3 py-3; 
+  .sp-grid-bets-row {
+    @apply grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 items-center border-b border-border-subtle px-3 sm:px-4 py-3 text-body-sm last:border-b-0;
   }
-
-  /* Leaderboard */
-  .sp-grid-leaderboard-header { 
-    @apply hidden sm:grid grid-cols-7 gap-3 px-4 py-2 text-xs text-gray-400; 
+  .sp-grid-leaderboard-header {
+    @apply hidden sm:grid grid-cols-7 gap-3 px-4 py-2 text-caption font-medium text-fg-muted;
   }
-  .sp-grid-leaderboard-row { 
-    @apply grid grid-cols-2 sm:grid-cols-7 gap-2 sm:gap-3 rounded-xl bg-slate-800 px-3 py-3; 
+  .sp-grid-leaderboard-row {
+    @apply grid grid-cols-2 sm:grid-cols-7 gap-2 sm:gap-3 items-center border-b border-border-subtle px-3 sm:px-4 py-3 text-body-sm last:border-b-0;
   }
-
-  /* Setup Configuration */
-  .sp-grid-setup-header { 
-    @apply hidden sm:grid grid-cols-3 gap-3 px-4 py-2 text-xs text-gray-400; 
+  .sp-grid-setup-header {
+    @apply hidden sm:grid grid-cols-3 gap-3 px-4 py-2 text-caption font-medium text-fg-muted;
   }
-  .sp-grid-setup-row { 
-    @apply grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 rounded-xl bg-slate-800 px-3 py-3; 
+  .sp-grid-setup-row {
+    @apply grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 border-b border-border-subtle px-3 sm:px-4 py-3 text-body-sm last:border-b-0;
   }
 
-  /* Optional smallest device tweaks (<=390px) */
-  @media (max-width: 390px) {
-    .sp-tight { letter-spacing: 0; }
+  /* CMS-authored homepage HTML */
+  .homepage-content {
+    @apply text-fg-secondary;
   }
+  .homepage-content h1 {
+    @apply text-h1 font-bold text-fg mb-3;
+  }
+  .homepage-content h2 {
+    @apply text-h2 font-semibold text-fg mt-8 mb-3;
+  }
+  .homepage-content h3 {
+    @apply text-title-sm font-semibold text-fg mt-6 mb-2;
+  }
+  .homepage-content p {
+    @apply mb-4 max-w-prose;
+  }
+  .homepage-content a {
+    @apply link;
+  }
+  .homepage-content ul {
+    @apply mb-4 list-disc pl-5 space-y-1;
+  }
+  .homepage-content ol {
+    @apply mb-4 list-decimal pl-5 space-y-1;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Legacy `focus:outline-none` utilities must not remove the keyboard focus ring. */
+.focus\:outline-none:focus-visible,
+.outline-none:focus-visible {
+  outline: 2px solid rgb(var(--accent-fg));
+  outline-offset: 2px;
+}
+[data-trade-zone] .focus\:outline-none:focus-visible {
+  outline-color: rgb(var(--fg));
 }

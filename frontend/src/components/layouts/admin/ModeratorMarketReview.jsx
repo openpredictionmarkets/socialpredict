@@ -76,7 +76,7 @@ const maxMarketTagsPerMarket = 5;
 const reviewPageSize = 20;
 
 const reviewPaginationButtonClass = [
-  'rounded-md border border-primary-pink px-3 py-2 text-xs font-semibold text-white transition',
+  'rounded-md border border-primary-pink px-3 py-2 text-xs font-semibold text-fg transition',
   'hover:bg-primary-pink/20 focus:outline-none focus:ring-2 focus:ring-primary-pink/50',
   'disabled:cursor-not-allowed disabled:border-gray-700 disabled:text-gray-500 disabled:hover:bg-transparent',
 ].join(' ');
@@ -128,7 +128,7 @@ const ReviewSearchBox = ({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+        className="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
       />
       {loading && (
         <div className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-b-2 border-primary-pink" />
@@ -365,7 +365,7 @@ const GovernanceAutoApprovalSetting = ({
             className="mt-1 h-5 w-5 rounded border-gray-600 bg-gray-800 text-primary-pink focus:ring-primary-pink"
           />
           <span>
-            <span className="block font-semibold text-white">{title}</span>
+            <span className="block font-semibold text-fg">{title}</span>
             <span className="mt-1 block text-gray-400">{description}</span>
           </span>
         </label>
@@ -473,7 +473,7 @@ const AnswerAdditionApprovalPolicySetting = () => {
   return (
     <div className="grid gap-3 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
       <div>
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-white">Answer Option Approval Policy</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-fg">Answer Option Approval Policy</h3>
         <p className="mt-1 text-sm text-gray-400">
           Controls what happens when active moderators add answer options to grouped markets.
         </p>
@@ -484,7 +484,7 @@ const AnswerAdditionApprovalPolicySetting = () => {
             key={option.value}
             className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm transition ${
               draft === option.value
-                ? 'border-sky-500 bg-sky-950/50 text-white'
+                ? 'border-sky-500 bg-sky-950/50 text-fg'
                 : 'border-gray-700 bg-gray-950/50 text-gray-300 hover:border-gray-500'
             }`}
           >
@@ -743,7 +743,7 @@ const AdminMarketQueue = ({ status }) => {
                   onClick={() => toggleMarketTag(market, tag.slug)}
                   className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                     selected
-                      ? 'border-primary-pink bg-primary-pink/20 text-white'
+                      ? 'border-primary-pink bg-primary-pink/20 text-fg'
                       : 'border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400'
                   }`}
                   title={disabled ? `A market can have up to ${maxMarketTagsPerMarket} active tags.` : tag.description || tag.displayName}
@@ -797,7 +797,7 @@ const AdminMarketQueue = ({ status }) => {
               }))}
               rows={3}
               placeholder="Reason for rejection"
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
             />
             <button
               type="button"
@@ -1023,7 +1023,7 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
               </div>
               <a
                 href={`/markets/${primaryMarketID}`}
-                className="text-lg font-semibold text-white underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200"
+                className="text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200"
               >
                 {marketTitle}
               </a>
@@ -1082,7 +1082,7 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
                   onChange={(event) => setReason(key, event.target.value)}
                   rows={3}
                   placeholder="Decision reason required"
-                  className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+                  className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
                 />
                 <button
                   type="button"
@@ -1275,13 +1275,13 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
             <div className="grid gap-2">
               <a
                 href={marketHref}
-                className="text-lg font-semibold text-white underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200"
+                className="text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200"
               >
                 {group.questionTitle || addition.groupTitle || `Grouped market #${addition.groupId}`}
               </a>
               <div className="rounded-md border border-sky-900/70 bg-sky-950/20 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-200">Answer Option</p>
-                <p className="mt-1 text-xl font-semibold text-white">{addition.answerLabel}</p>
+                <p className="mt-1 text-xl font-semibold text-fg">{addition.answerLabel}</p>
                 <p className="mt-2 text-sm text-sky-100/80">Configured add-answer cost: {addition.additionCost} credits</p>
               </div>
             </div>
@@ -1302,7 +1302,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
                   onChange={(event) => updateReason(addition.id, event.target.value)}
                   rows={3}
                   placeholder="Decision reason required for rejection"
-                  className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+                  className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
                 />
                 <button
                   type="button"
@@ -1534,7 +1534,7 @@ const MarketStewardshipQueue = () => {
             value={form.stewardUsername}
             onChange={(event) => updateStewardForm(key, { stewardUsername: event.target.value })}
             placeholder="Search active moderators by username"
-            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
           />
           <datalist id={stewardListId}>
             {moderators.map((moderator) => (
@@ -1551,7 +1551,7 @@ const MarketStewardshipQueue = () => {
           onChange={(event) => updateStewardForm(key, { reason: event.target.value })}
           rows={3}
           placeholder="Reason for stewardship reassignment"
-          className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+          className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
         />
         <button
           type="button"
@@ -1670,7 +1670,7 @@ const ColorKeyPicker = ({ value, onChange }) => {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center justify-between gap-3 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-left text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+        className="flex w-full items-center justify-between gap-3 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-left text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
       >
         <MarketTagChips tags={[previewTag(selectedOption)]} />
         <span className="text-xs text-gray-400">▾</span>
@@ -1797,7 +1797,7 @@ const MarketTaxonomyAdmin = () => {
   return (
     <div className="grid gap-6">
       <div className="rounded-lg border border-gray-700 bg-gray-900/70 p-4">
-        <h2 className="text-lg font-semibold text-white">Market Tags</h2>
+        <h2 className="text-lg font-semibold text-fg">Market Tags</h2>
         <p className="mt-2 text-sm text-gray-300">
           Admins define the tag vocabulary. Moderators can attach active tags during market creation; admins can review those tags before publication.
         </p>
@@ -1826,7 +1826,7 @@ const MarketTaxonomyAdmin = () => {
               onChange={(event) => updateForm({ displayName: event.target.value })}
               required
               maxLength={120}
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
             />
           </label>
           <label className="grid gap-1 text-sm text-gray-300">
@@ -1836,7 +1836,7 @@ const MarketTaxonomyAdmin = () => {
               onChange={(event) => updateForm({ slug: event.target.value })}
               placeholder="auto-generated from display name"
               maxLength={64}
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
             />
           </label>
         </div>
@@ -1847,7 +1847,7 @@ const MarketTaxonomyAdmin = () => {
             onChange={(event) => updateForm({ description: event.target.value })}
             rows={3}
             maxLength={500}
-            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
           />
         </label>
         <div className="grid gap-4 md:grid-cols-2">
@@ -1864,7 +1864,7 @@ const MarketTaxonomyAdmin = () => {
               type="number"
               value={form.sortOrder}
               onChange={(event) => updateForm({ sortOrder: Number(event.target.value || 0) })}
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
             />
           </label>
         </div>
@@ -1928,7 +1928,7 @@ const ReviewShortcutCard = ({ eyebrow, title, description, count, active, onClic
         </span>
       ) : null}
     </div>
-    <div className="text-lg font-semibold text-white">{title}</div>
+    <div className="text-lg font-semibold text-fg">{title}</div>
     <p className="text-sm leading-5 text-gray-400">{description}</p>
   </button>
 );
@@ -2021,7 +2021,7 @@ function ModeratorMarketReview({ defaultTab = 'Pending Review' }) {
   ];
 
   return (
-    <section className="p-6 bg-primary-background shadow-md rounded-lg text-white">
+    <section className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
       <div className="mb-6">
         <p className="text-xs uppercase tracking-[0.22em] text-primary-pink">
           Moderator mode

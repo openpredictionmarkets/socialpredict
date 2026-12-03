@@ -153,13 +153,13 @@ export default function MarketGroupAnswerAdditionReviewQueue({
             <div className='grid gap-2'>
               <Link
                 to={marketHref}
-                className='text-lg font-semibold text-white underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200'
+                className='text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200'
               >
                 {group.questionTitle || addition.groupTitle || `Grouped market #${addition.groupId}`}
               </Link>
               <div className='rounded-md border border-sky-900/70 bg-sky-950/20 p-4'>
                 <p className='text-xs font-semibold uppercase tracking-[0.14em] text-sky-200'>Answer Option</p>
-                <p className='mt-1 text-xl font-semibold text-white'>{addition.answerLabel}</p>
+                <p className='mt-1 text-xl font-semibold text-fg'>{addition.answerLabel}</p>
                 <p className='mt-2 text-sm text-sky-100/80'>Add-answer cost: {addition.additionCost} credits</p>
               </div>
             </div>
@@ -180,7 +180,7 @@ export default function MarketGroupAnswerAdditionReviewQueue({
                   onChange={(event) => updateReason(addition.id, event.target.value)}
                   rows={3}
                   placeholder='Decision reason required for rejection'
-                  className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
+                  className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
                 />
                 <button
                   type='button'

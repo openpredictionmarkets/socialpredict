@@ -4,7 +4,6 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { AuthProvider } from './helpers/AuthContent';
 import Footer from './components/footer/Footer';
 import AppRoutes from './helpers/AppRoutes';
-import '../index.css';
 import Sidebar from './components/sidebar/Sidebar';
 
 function ErrorFallback({ error, resetErrorBoundary }) {
@@ -12,7 +11,7 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 
   return (
     <div
-      className='flex flex-col items-center justify-center min-h-screen bg-primary-background text-white p-6 text-center'
+      className='flex flex-col items-center justify-center min-h-screen bg-primary-background text-fg p-6 text-center'
       role='alert'
       aria-live='assertive'
     >
@@ -50,7 +49,7 @@ function App() {
     >
       <AuthProvider>
         <Router>
-          <div className='App bg-primary-background min-h-screen text-white flex flex-col md:flex-row'>
+          <div className='App bg-primary-background min-h-screen text-fg flex flex-col md:flex-row'>
             <Sidebar />
             <div className='flex flex-col flex-grow'>
               <main className='flex-grow p-4 sm:p-6 overflow-y-auto'>

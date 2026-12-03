@@ -85,7 +85,7 @@ const TopicNav = ({ topicPins = [] }) => {
             <div className="flex min-w-max items-center gap-2">
                 <Link
                     to="/markets"
-                    className="rounded-full border border-sky-500/50 bg-sky-950/40 px-4 py-2 text-sm font-semibold text-sky-100 transition hover:border-sky-300/70 hover:bg-sky-900/50 hover:text-white"
+                    className="rounded-full border border-sky-500/50 bg-sky-950/40 px-4 py-2 text-sm font-semibold text-sky-100 transition hover:border-sky-300/70 hover:bg-sky-900/50 hover:text-fg"
                 >
                     Markets
                 </Link>
@@ -445,7 +445,7 @@ const FeaturedMarketPins = ({ marketPins = [], discoverySlug = 'markets' }) => {
                         to={marketId ? `/markets/${marketId}` : '#'}
                         className="block w-full rounded-xl border border-gray-700 bg-gray-950/80 p-3 no-underline shadow-lg transition hover:border-sky-400/60 hover:bg-gray-900"
                     >
-                        <h3 className="mb-2 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-white">
+                        <h3 className="mb-2 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-fg">
                             {pinnedMarketTitle(details, pin, marketId)}
                         </h3>
                         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-gray-400">

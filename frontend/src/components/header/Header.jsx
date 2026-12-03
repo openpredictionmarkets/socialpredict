@@ -58,7 +58,7 @@ const Header = ({ isLoggedIn, onLogout }) => {
                 {/* ... Logo and branding */}
             </div>
             <div className="w-full block flex-grow lg:flex lg:items-center lg:w-auto">
-                <div className="space-y-2 lg:flex-grow text-white font-medium">
+                <div className="space-y-2 lg:flex-grow text-fg font-medium">
                     {/* Here we reuse the MenuItems function */}
                     <MenuItems isLoggedIn={isLoggedIn} onLogout={onLogout} />
                 </div>

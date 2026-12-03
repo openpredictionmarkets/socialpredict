@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 // Base styles for all tabs
 const tabBaseStyle = "px-4 py-2 text-sm font-medium text-center cursor-pointer";
 // Styles for the non-selected tabs
-const tabInactiveStyle = "text-white bg-custom-gray-light border-transparent";
+const tabInactiveStyle = "text-fg bg-custom-gray-light border-transparent";
 // Styles for the selected tab
 const tabActiveStyle = "text-white bg-primary-pink";
 
@@ -49,7 +49,7 @@ const SiteTabs = ({ tabs, onTabChange, defaultTab, activeTab }) => {
                         <span className="flex min-w-0 items-center justify-center gap-2 text-xs sm:text-sm">
                             <span className="truncate">{tab.label}</span>
                             {tab.badge ? (
-                                <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold leading-none text-white">
+                                <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold leading-none text-fg">
                                     {tab.badge}
                                 </span>
                             ) : null}

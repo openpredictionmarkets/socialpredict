@@ -136,7 +136,7 @@ function MarketDetailsTable({
 
       <div className='mb-4'>
         <h1
-          className='text-xl font-semibold text-white mb-2 break-words line-clamp-2'
+          className='text-xl font-semibold text-fg mb-2 break-words line-clamp-2'
           title={safeMarket.questionTitle}
         >
           {safeMarket.questionTitle}
@@ -237,7 +237,7 @@ function MarketDetailsTable({
             rows={5}
             maxLength={2000}
             placeholder="Append clarification using markdown-lite: bold, italic, inline code, links, lists, and blockquotes. Raw HTML is not allowed."
-            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
             required
           />
           {amendmentBody && (
@@ -252,7 +252,7 @@ function MarketDetailsTable({
             onChange={(event) => setAmendmentReason(event.target.value)}
             maxLength={500}
             placeholder="Optional submit reason for admin review"
-            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
           />
           <button
             type="submit"
@@ -352,14 +352,14 @@ function MarketDetailsTable({
       {/* Shared Trade Modal */}
       {showBetModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center z-50">
-          <div className="bet-modal relative bg-blue-900 p-6 rounded-lg text-white m-6 mx-auto" style={{ width: '350px' }}>
+          <div className="bet-modal relative bg-blue-900 p-6 rounded-lg text-fg m-6 mx-auto" style={{ width: '350px' }}>
             <TradeTabs
               marketId={resolvedMarketId}
               market={safeMarket}
               token={token}
               onTransactionSuccess={handleTransactionSuccess}
             />
-            <button onClick={toggleBetModal} className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-white">
+            <button onClick={toggleBetModal} className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-fg">
               ✕
             </button>
           </div>

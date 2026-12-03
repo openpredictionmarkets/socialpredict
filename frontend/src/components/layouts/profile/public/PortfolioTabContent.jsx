@@ -15,7 +15,7 @@ const paginationButtonClass = [
     'py-1.5',
     'text-xs',
     'font-semibold',
-    'text-white',
+    'text-fg',
     'transition-colors',
     'duration-200',
     'hover:bg-neutral-btn-hover',
@@ -120,7 +120,7 @@ const PortfolioTabContent = ({ username }) => {
         if (count === 0) return null;
 
         const bgColor = type === "YES" ? "bg-green-600" : "bg-red-600";
-        const textColor = "text-white";
+        const textColor = "text-fg";
         
         // Use custom label if market is provided, otherwise use internal type
         const displayLabel = market ? mapInternalToDisplay(type, market) : type;
@@ -144,7 +144,7 @@ const PortfolioTabContent = ({ username }) => {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
                         <div>
                             <div className="text-custom-gray-light font-medium mb-1">Total Markets</div>
-                            <div className="text-2xl font-bold text-white">{positions.length}</div>
+                            <div className="text-2xl font-bold text-fg">{positions.length}</div>
                         </div>
                         <div>
                             <div className="text-custom-gray-light font-medium mb-1">Total YES Shares</div>
@@ -237,7 +237,7 @@ const PortfolioTabContent = ({ username }) => {
                                         )}
                                     </td>
                                     <td className="px-6 py-4 text-center">
-                                        <span className="text-sm font-medium text-white">
+                                        <span className="text-sm font-medium text-fg">
                                             {position.yesSharesOwned + position.noSharesOwned}
                                         </span>
                                     </td>

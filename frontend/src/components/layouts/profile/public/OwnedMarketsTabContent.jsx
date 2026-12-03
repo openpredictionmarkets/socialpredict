@@ -14,7 +14,7 @@ const paginationButtonClass = [
     'py-1.5',
     'text-xs',
     'font-semibold',
-    'text-white',
+    'text-fg',
     'transition-colors',
     'duration-200',
     'hover:bg-neutral-btn-hover',

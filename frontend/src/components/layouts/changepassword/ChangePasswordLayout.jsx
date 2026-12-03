@@ -68,7 +68,7 @@ function ChangePasswordLayout() {
     };
 
     return (
-        <div className="p-6 bg-primary-background shadow-md rounded-lg text-white">
+        <div className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
             <h1 className="text-2xl font-bold mb-4">Change Password</h1>
             <p>Password change required. You will be automatically logged out after password has been changed.</p>
             <form onSubmit={handleSubmit} className="space-y-8">

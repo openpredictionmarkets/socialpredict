@@ -29,7 +29,7 @@ const MarketGroupAnswerCard = ({ answer }) => {
           <p className='text-xs uppercase tracking-[0.18em] text-primary-pink'>
             Answer Option
           </p>
-          <h2 className='mt-1 text-xl font-bold text-white'>
+          <h2 className='mt-1 text-xl font-bold text-fg'>
             {answer.answerLabel}
           </h2>
           <p className='mt-2 text-sm text-gray-400'>
@@ -44,15 +44,15 @@ const MarketGroupAnswerCard = ({ answer }) => {
       <div className='mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3'>
         <div className='rounded-lg bg-gray-800/80 p-3'>
           <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Probability</p>
-          <p className='mt-1 text-lg font-bold text-white'>{formatPercent(probability)}</p>
+          <p className='mt-1 text-lg font-bold text-fg'>{formatPercent(probability)}</p>
         </div>
         <div className='rounded-lg bg-gray-800/80 p-3'>
           <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Users</p>
-          <p className='mt-1 text-lg font-bold text-white'>{overview.numUsers ?? 0}</p>
+          <p className='mt-1 text-lg font-bold text-fg'>{overview.numUsers ?? 0}</p>
         </div>
         <div className='rounded-lg bg-gray-800/80 p-3'>
           <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Volume</p>
-          <p className='mt-1 text-lg font-bold text-white'>{overview.totalVolume ?? 0}</p>
+          <p className='mt-1 text-lg font-bold text-fg'>{overview.totalVolume ?? 0}</p>
         </div>
       </div>
 
@@ -137,7 +137,7 @@ function MarketGroupDetails() {
             <p className='text-xs uppercase tracking-[0.2em] text-primary-pink'>
               Multiple-Choice Binary Group
             </p>
-            <h1 className='mt-2 text-2xl font-bold text-white sm:text-3xl'>
+            <h1 className='mt-2 text-2xl font-bold text-fg sm:text-3xl'>
               {group.questionTitle}
             </h1>
             {group.description && (
@@ -158,15 +158,15 @@ function MarketGroupDetails() {
         <div className='mt-5 grid grid-cols-1 gap-3 text-sm text-gray-300 sm:grid-cols-3'>
           <div className='rounded-lg bg-gray-800/80 p-3'>
             <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Answers</p>
-            <p className='mt-1 font-bold text-white'>{group.answerCount || answers.length}</p>
+            <p className='mt-1 font-bold text-fg'>{group.answerCount || answers.length}</p>
           </div>
           <div className='rounded-lg bg-gray-800/80 p-3'>
             <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Proposal Cost</p>
-            <p className='mt-1 font-bold text-white'>{group.proposalCost ?? 0} credits</p>
+            <p className='mt-1 font-bold text-fg'>{group.proposalCost ?? 0} credits</p>
           </div>
           <div className='rounded-lg bg-gray-800/80 p-3'>
             <p className='text-xs uppercase tracking-[0.14em] text-gray-400'>Creator</p>
-            <p className='mt-1 font-bold text-white'>@{group.creatorUsername}</p>
+            <p className='mt-1 font-bold text-fg'>@{group.creatorUsername}</p>
           </div>
         </div>
       </section>

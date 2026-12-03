@@ -94,7 +94,7 @@ const paginationButtonClass = [
   'py-1.5',
   'text-xs',
   'font-semibold',
-  'text-white',
+  'text-fg',
   'transition-colors',
   'duration-200',
   'hover:bg-neutral-btn-hover',
@@ -346,7 +346,7 @@ const GroupedBetsActivity = ({ groupId, refreshTrigger }) => {
               <Link to={`/markets/${bet.answerMarketId}`} className='min-w-0 truncate text-gray-200 hover:text-primary-pink'>
                 {bet.answerLabel}
               </Link>
-              <span className={`justify-self-start rounded px-2 py-1 text-xs font-bold text-white ${bet.outcome === 'YES' ? 'bg-green-600' : 'bg-red-600'}`}>
+              <span className={`justify-self-start rounded px-2 py-1 text-xs font-bold text-fg ${bet.outcome === 'YES' ? 'bg-green-600' : 'bg-red-600'}`}>
                 {bet.outcome}
               </span>
               <div className='text-right tabular-nums text-gray-300'>{bet.amount}</div>
@@ -569,7 +569,7 @@ const GroupedLeaderboardActivity = ({ groupId, refreshTrigger }) => {
       case 'NEUTRAL':
         return `${baseClasses} bg-yellow-600 text-white`;
       default:
-        return `${baseClasses} bg-gray-600 text-white`;
+        return `${baseClasses} bg-gray-600 text-fg`;
     }
   };
   const getRankDisplay = (rank) => {
@@ -619,7 +619,7 @@ const GroupedLeaderboardActivity = ({ groupId, refreshTrigger }) => {
       {leaderboard.map((entry) => (
         <div key={entry.username} className='sp-grid-leaderboard-row mt-2'>
           <div className='flex items-center justify-start'>
-            <div className='mr-2 text-lg font-bold text-white'>
+            <div className='mr-2 text-lg font-bold text-fg'>
               {getRankDisplay(entry.rank)}
             </div>
             <div className='sp-cell-username sm:hidden'>
@@ -1082,7 +1082,7 @@ export default function GroupedMarketDetailsLayout({
       <GroupedResolutionAlert summary={groupedResolutionSummary} />
 
       <section className='mb-4'>
-        <h1 className='text-xl font-semibold text-white mb-2 break-words line-clamp-2'>
+        <h1 className='text-xl font-semibold text-fg mb-2 break-words line-clamp-2'>
           {group.questionTitle || marketGroup.questionTitle || fallbackMarket.questionTitle}
         </h1>
         <div className='flex flex-wrap items-center gap-2 text-sm text-gray-400'>
@@ -1188,7 +1188,7 @@ export default function GroupedMarketDetailsLayout({
             </button>
           </div>
           <div className='text-xs text-emerald-100/80'>
-            Auto-approval is <span className='font-semibold text-white'>{autoApproveAnswerAdditions ? 'on' : 'off'}</span>.
+            Auto-approval is <span className='font-semibold text-fg'>{autoApproveAnswerAdditions ? 'on' : 'off'}</span>.
           </div>
           {answerPolicyMessage && (
             <div className='rounded-md bg-emerald-700 p-3 text-sm text-white'>{answerPolicyMessage}</div>
@@ -1241,7 +1241,7 @@ export default function GroupedMarketDetailsLayout({
               onChange={(event) => setAnswerAdditionLabel(event.target.value)}
               maxLength={160}
               placeholder='New answer label'
-              className='min-w-0 flex-1 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
+              className='min-w-0 flex-1 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
               required
             />
             <button
@@ -1275,7 +1275,7 @@ export default function GroupedMarketDetailsLayout({
             rows={5}
             maxLength={2000}
             placeholder='Append clarification using markdown-lite. Raw HTML is not allowed.'
-            className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
+            className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
             required
           />
           {amendmentBody && (
@@ -1290,7 +1290,7 @@ export default function GroupedMarketDetailsLayout({
             onChange={(event) => setAmendmentReason(event.target.value)}
             maxLength={500}
             placeholder='Optional submit reason for admin review'
-            className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-white focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
+            className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
           />
           <button
             type='submit'
@@ -1337,7 +1337,7 @@ export default function GroupedMarketDetailsLayout({
             : 'border-rose-700/70 bg-rose-950/25 text-rose-100';
           return (
             <div key={answer.id || answer.marketId} className='rounded-lg bg-gray-800 p-3 text-center'>
-              <div className='truncate text-sm font-semibold text-white'>{answer.answerLabel}</div>
+              <div className='truncate text-sm font-semibold text-fg'>{answer.answerLabel}</div>
               <div className='mt-1 text-xs text-gray-400'>YES {probabilityDisplay(answer)}</div>
               {childResolved && (
                 <div className={`mt-2 rounded-full border px-2 py-1 text-xs font-semibold ${resolutionTone}`}>
@@ -1354,7 +1354,7 @@ export default function GroupedMarketDetailsLayout({
           <button
             type='button'
             onClick={() => setShowResolveModal(true)}
-            className='min-w-32 rounded border bg-custom-gray-light px-4 py-2 text-xs text-white transition hover:bg-neutral-btn sm:text-sm md:text-base'
+            className='min-w-32 rounded border bg-custom-gray-light px-4 py-2 text-xs text-fg transition hover:bg-neutral-btn sm:text-sm md:text-base'
           >
             RESOLVE
           </button>
@@ -1363,7 +1363,7 @@ export default function GroupedMarketDetailsLayout({
           type='button'
           disabled={!anyTradableAnswer}
           onClick={() => setShowTradeModal(true)}
-          className='min-w-32 rounded border bg-custom-gray-light px-4 py-2 text-xs text-white transition hover:bg-neutral-btn disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm md:text-base'
+          className='min-w-32 rounded border bg-custom-gray-light px-4 py-2 text-xs text-fg transition hover:bg-neutral-btn disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm md:text-base'
         >
           {tradeButtonLabel}
         </button>
@@ -1381,7 +1381,7 @@ export default function GroupedMarketDetailsLayout({
 
       {showTradeModal && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-gray-600 bg-opacity-50'>
-          <div className='bet-modal relative m-4 mx-auto max-h-[90vh] w-[min(94vw,780px)] overflow-y-auto rounded-lg bg-blue-900 p-6 text-white shadow-xl'>
+          <div className='bet-modal relative m-4 mx-auto max-h-[90vh] w-[min(94vw,780px)] overflow-y-auto rounded-lg bg-blue-900 p-6 text-fg shadow-xl'>
             <div className='mb-4 pr-8'>
               <h2 className='text-xl'>Trade</h2>
               <p className='mt-1 text-sm text-gray-300'>
@@ -1401,7 +1401,7 @@ export default function GroupedMarketDetailsLayout({
                         key={answer.marketId}
                         type='button'
                         onClick={() => setSelectedTradeMarketId(answer.marketId)}
-                        className={`w-full rounded border px-4 py-2 text-left text-white transition focus:outline-none ${
+                        className={`w-full rounded border px-4 py-2 text-left text-fg transition focus:outline-none ${
                           active
                             ? 'border-white/70 bg-neutral-btn'
                             : 'border-white/20 bg-custom-gray-light hover:bg-neutral-btn'
@@ -1420,7 +1420,7 @@ export default function GroupedMarketDetailsLayout({
               <div className='min-w-0'>
                 <div className='mb-3 border-b border-gray-200 pb-3'>
                   <p className='text-sm text-gray-300'>Selected Answer</p>
-                  <p className='mt-1 text-lg text-white'>
+                  <p className='mt-1 text-lg text-fg'>
                     {selectedTradeAnswer ? answerLabelFor(selectedTradeAnswer) : 'No answer selected'}
                   </p>
                 </div>
@@ -1432,7 +1432,7 @@ export default function GroupedMarketDetailsLayout({
                     onTransactionSuccess={handleTransactionSuccess}
                   />
                 ) : (
-                  <div className='rounded-lg bg-blue-900 p-6 text-sm text-white'>
+                  <div className='rounded-lg bg-blue-900 p-6 text-sm text-fg'>
                     This answer is not open for trading.
                   </div>
                 )}
@@ -1441,7 +1441,7 @@ export default function GroupedMarketDetailsLayout({
             <button
               type='button'
               onClick={() => setShowTradeModal(false)}
-              className='absolute right-0 top-0 mr-4 mt-4 text-gray-400 hover:text-white'
+              className='absolute right-0 top-0 mr-4 mt-4 text-gray-400 hover:text-fg'
             >
               x
             </button>
@@ -1451,7 +1451,7 @@ export default function GroupedMarketDetailsLayout({
 
       {showResolveModal && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-gray-600 bg-opacity-50'>
-          <div className='relative m-6 mx-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg bg-blue-950 p-6 text-white shadow-xl'>
+          <div className='relative m-6 mx-auto max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg bg-blue-950 p-6 text-fg shadow-xl'>
             <h2 className='mb-2 text-xl font-semibold'>Resolve Grouped Market</h2>
             <p className='mb-4 text-sm text-blue-100/80'>
               Resolution applies to every answer market in this group. Child markets use the normal binary payout path.
@@ -1466,7 +1466,7 @@ export default function GroupedMarketDetailsLayout({
                 onClick={() => setResolveMode('exclusive_yes')}
                 className={`rounded-md border px-3 py-2 text-left text-sm transition ${
                   resolveMode === 'exclusive_yes'
-                    ? 'border-sky-300 bg-sky-800 text-white'
+                    ? 'border-sky-300 bg-sky-800 text-fg'
                     : 'border-blue-800 bg-blue-900 text-blue-100 hover:bg-blue-800'
                 }`}
               >
@@ -1478,7 +1478,7 @@ export default function GroupedMarketDetailsLayout({
                 onClick={() => setResolveMode('manual')}
                 className={`rounded-md border px-3 py-2 text-left text-sm transition ${
                   resolveMode === 'manual'
-                    ? 'border-sky-300 bg-sky-800 text-white'
+                    ? 'border-sky-300 bg-sky-800 text-fg'
                     : 'border-blue-800 bg-blue-900 text-blue-100 hover:bg-blue-800'
                 }`}
               >
@@ -1490,7 +1490,7 @@ export default function GroupedMarketDetailsLayout({
                 onClick={() => setResolveMode('na')}
                 className={`rounded-md border px-3 py-2 text-left text-sm transition ${
                   resolveMode === 'na'
-                    ? 'border-sky-300 bg-sky-800 text-white'
+                    ? 'border-sky-300 bg-sky-800 text-fg'
                     : 'border-blue-800 bg-blue-900 text-blue-100 hover:bg-blue-800'
                 }`}
               >
@@ -1573,7 +1573,7 @@ export default function GroupedMarketDetailsLayout({
             <button
               type='button'
               onClick={() => setShowResolveModal(false)}
-              className='absolute right-0 top-0 mr-4 mt-4 text-gray-400 hover:text-white'
+              className='absolute right-0 top-0 mr-4 mt-4 text-gray-400 hover:text-fg'
             >
               x
             </button>

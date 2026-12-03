@@ -70,7 +70,7 @@ const ConfirmResolveButton = ({ onClick, selectedResolution, yesLabel = "YES", n
 
     return (
         <button
-            className={`w-full px-4 py-2 text-white border rounded focus:outline-none ${getButtonStyle()}`}
+            className={`w-full px-4 py-2 text-fg border rounded focus:outline-none ${getButtonStyle()}`}
             onClick={onClick}
         >
             {buttonText()}

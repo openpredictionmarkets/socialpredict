@@ -102,7 +102,7 @@ export default function GroupedMarketChart({ answers = [], title = 'Answer Proba
 
   return (
     <div className='rounded-lg bg-gray-950/40 p-4 shadow'>
-      <h3 className='mb-3 text-lg font-medium text-white'>{title}</h3>
+      <h3 className='mb-3 text-lg font-medium text-fg'>{title}</h3>
       <CanvasJSChart options={options} />
     </div>
   );

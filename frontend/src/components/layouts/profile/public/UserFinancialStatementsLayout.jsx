@@ -53,7 +53,7 @@ const UserFinancialStatementsLayout = ({ username }) => {
 
     const FinancialSection = ({ title, items, bgColor = 'bg-gray-800' }) => (
         <div className="mb-8">
-            <h4 className={`text-lg font-semibold text-white mb-4 p-3 ${bgColor} rounded-t-lg`}>
+            <h4 className={`text-lg font-semibold text-fg mb-4 p-3 ${bgColor} rounded-t-lg`}>
                 {title}
             </h4>
             <table className="w-full divide-y divide-gray-200 bg-primary-background rounded-b-lg overflow-hidden">
@@ -76,7 +76,7 @@ const UserFinancialStatementsLayout = ({ username }) => {
                 <tbody className="bg-primary-background divide-y divide-gray-200">
                     {items.map((item, index) => (
                         <tr key={index} className="hover:bg-gray-700">
-                            <td className="px-4 py-4 text-sm font-medium text-white">
+                            <td className="px-4 py-4 text-sm font-medium text-fg">
                                 {item.name}
                             </td>
                             <td className="px-4 py-4 text-sm font-mono">
@@ -267,7 +267,7 @@ const UserFinancialStatementsLayout = ({ username }) => {
     return (
         <div className="bg-primary-background shadow-md rounded-lg">
             <div className="p-6">
-                <h3 className="text-xl font-bold text-white mb-6">Financial Statements</h3>
+                <h3 className="text-xl font-bold text-fg mb-6">Financial Statements</h3>
 
                 <FinancialSection
                     title="Balance Sheet - Financial Position"

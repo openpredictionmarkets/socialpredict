@@ -24,7 +24,7 @@ const LoginModalButton = ({ iconOnly = false }) => {
         }`}
       >
         <LoginSVG
-          className={`w-5 h-5 text-gray-400 group-hover:text-white transition-colors duration-200 ${
+          className={`w-5 h-5 text-gray-400 group-hover:text-fg transition-colors duration-200 ${
             iconOnly ? '' : 'mr-3'
           }`}
         />

@@ -39,7 +39,7 @@ const SidebarLink = ({ to, icon: Icon, children, onClick, badge = 0 }) => (
       className='flex items-center p-2 text-gray-300 rounded-lg hover:bg-gray-700 group transition-colors duration-200'
       onClick={onClick}
     >
-      <Icon className='w-5 h-5 text-gray-400 group-hover:text-white transition-colors duration-200' />
+      <Icon className='w-5 h-5 text-gray-400 group-hover:text-fg transition-colors duration-200' />
       <span className='ml-3 text-sm'>{children}</span>
       <SidebarBadge value={badge} />
     </Link>
@@ -234,7 +234,7 @@ const Sidebar = () => {
     <>
       <aside
         id='sidebar'
-        className={`fixed top-0 left-0 z-30 w-48 h-screen bg-gray-800 text-white flex flex-col transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 left-0 z-30 w-48 h-screen bg-gray-800 text-fg flex flex-col transition-transform duration-300 ease-in-out ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         } md:relative md:translate-x-0`}
       >
@@ -271,28 +271,28 @@ const Sidebar = () => {
         </footer>
       </aside>
       {!isSidebarOpen && (
-        <div className='fixed bottom-0 left-0 right-0 z-50 bg-gray-800 text-white flex justify-around items-center p-2 md:hidden'>
-          <Link to='/' className='text-gray-300 hover:text-white' aria-label='Home'>
+        <div className='fixed bottom-0 left-0 right-0 z-50 bg-gray-800 text-fg flex justify-around items-center p-2 md:hidden'>
+          <Link to='/' className='text-gray-300 hover:text-fg' aria-label='Home'>
             <HomeSVG className='w-5 h-5' />
           </Link>
-          <Link to='/markets' className='text-gray-300 hover:text-white' aria-label='Markets'>
+          <Link to='/markets' className='text-gray-300 hover:text-fg' aria-label='Markets'>
             <MarketsSVG className='w-5 h-5' />
           </Link>
           {canCreateMarket ? (
-            <Link to='/create' className='text-gray-300 hover:text-white' aria-label='Create market'>
+            <Link to='/create' className='text-gray-300 hover:text-fg' aria-label='Create market'>
               <CreateSVG className='w-5 h-5' />
             </Link>
           ) : !isLoggedIn ? (
             <LoginModalButton iconOnly={true} />
           ) : null}
           {isLoggedIn && (
-            <Link to='/profile' className='text-gray-300 hover:text-white' aria-label='Profile'>
+            <Link to='/profile' className='text-gray-300 hover:text-fg' aria-label='Profile'>
               <ProfileSVG className='w-5 h-5' />
             </Link>
           )}
           <button
             onClick={toggleSidebar}
-            className='text-gray-300 hover:text-white'
+            className='text-gray-300 hover:text-fg'
             aria-label='Open navigation menu'
             aria-expanded={isSidebarOpen}
           >

@@ -77,7 +77,7 @@ function HomeEditor() {
     return (
       <div className="min-h-screen bg-primary-background p-8">
         <div className="max-w-4xl mx-auto">
-          <p className="text-white">Loading homepage content...</p>
+          <p className="text-fg">Loading homepage content...</p>
         </div>
       </div>
     );
@@ -86,7 +86,7 @@ function HomeEditor() {
   return (
     <div className="min-h-screen bg-primary-background p-8">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-white mb-8">Edit Homepage</h1>
+        <h1 className="text-3xl font-bold text-fg mb-8">Edit Homepage</h1>
 
         {message && (
           <div className="bg-green-600 text-white p-4 rounded mb-4">
@@ -103,28 +103,28 @@ function HomeEditor() {
         <div className="bg-gray-800 rounded-lg p-6 space-y-6">
           {/* Title Field */}
           <div>
-            <label className="block text-white font-semibold mb-2">
+            <label className="block text-fg font-semibold mb-2">
               Title
             </label>
             <input
               type="text"
               value={content.title}
               onChange={(e) => handleInputChange('title', e.target.value)}
-              className="w-full p-3 bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
+              className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
               placeholder="Homepage title"
             />
           </div>
 
           {/* Content Editor */}
           <div>
-            <label className="block text-white font-semibold mb-2">
+            <label className="block text-fg font-semibold mb-2">
               HTML Content
             </label>
             <textarea
               value={content.html}
               onChange={(e) => handleInputChange('html', e.target.value)}
               rows={20}
-              className="w-full p-3 bg-gray-700 text-white rounded border border-gray-600 focus:border-blue-500 focus:outline-none font-mono text-sm"
+              className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none font-mono text-sm"
               placeholder="Enter HTML content..."
             />
           </div>
@@ -146,7 +146,7 @@ function HomeEditor() {
           {/* Preview Section */}
           {content.html && (
             <div>
-              <h3 className="text-white font-semibold mb-2">Preview:</h3>
+              <h3 className="text-fg font-semibold mb-2">Preview:</h3>
               <div
                 className="bg-gray-900 p-4 rounded border prose prose-invert max-w-none"
                 dangerouslySetInnerHTML={{ __html: content.html }}

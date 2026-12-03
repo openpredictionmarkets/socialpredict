@@ -48,7 +48,7 @@ const Style = () => {
       
       {/* Responsive Grids (Spec) Section */}
       <div className='bg-primary-background p-6'>
-        <h2 className='text-2xl font-bold text-white mb-6'>Responsive Grids (Spec)</h2>
+        <h2 className='text-2xl font-bold text-fg mb-6'>Responsive Grids (Spec)</h2>
         <p className='text-gray-300 mb-4'>
           Mobile-responsive grid patterns used throughout SocialPredict. These components adapt from mobile-first 
           (iPhone 12 mini @ 375px) to desktop layouts using Tailwind's responsive utilities.
@@ -56,7 +56,7 @@ const Style = () => {
         
         {/* Import Documentation */}
         <div className='bg-gray-900 p-4 rounded-lg mb-8'>
-          <h3 className='text-lg font-semibold text-white mb-3'>Component Imports</h3>
+          <h3 className='text-lg font-semibold text-fg mb-3'>Component Imports</h3>
           <div className='space-y-3'>
             <div>
               <div className='text-emerald-400 text-sm font-medium mb-1'>Bets Grid Component</div>
@@ -77,7 +77,7 @@ const Style = () => {
         
         {/* Bets Grid Demo */}
         <div className='mb-8'>
-          <h3 className='text-xl font-semibold text-white mb-4'>Bets Grid</h3>
+          <h3 className='text-xl font-semibold text-fg mb-4'>Bets Grid</h3>
           <div className='bg-gray-900 p-4 rounded-lg'>
             <div className="sp-grid-bets-header">
               <div>Username</div>
@@ -127,7 +127,7 @@ const Style = () => {
 
         {/* Leaderboard Grid Demo */}
         <div className='mb-8'>
-          <h3 className='text-xl font-semibold text-white mb-4'>Leaderboard Grid</h3>
+          <h3 className='text-xl font-semibold text-fg mb-4'>Leaderboard Grid</h3>
           <div className='bg-gray-900 p-4 rounded-lg'>
             <div className="sp-grid-leaderboard-header">
               <div>Rank</div>
@@ -141,7 +141,7 @@ const Style = () => {
             
             <div className="sp-grid-leaderboard-row mt-2">
               <div className="flex items-center justify-start">
-                <div className="text-white font-bold text-lg mr-2">🥇</div>
+                <div className="text-fg font-bold text-lg mr-2">🥇</div>
                 <div className="sm:hidden sp-cell-username">
                   <div className="sp-ellipsis text-xs font-medium">
                     <span className="text-blue-500">alice_trader</span>
@@ -170,7 +170,7 @@ const Style = () => {
             
             <div className="sp-grid-leaderboard-row mt-2">
               <div className="flex items-center justify-start">
-                <div className="text-white font-bold text-lg mr-2">🥈</div>
+                <div className="text-fg font-bold text-lg mr-2">🥈</div>
                 <div className="sm:hidden sp-cell-username">
                   <div className="sp-ellipsis text-xs font-medium">
                     <span className="text-blue-500">bob_predictor</span>
@@ -205,7 +205,7 @@ const Style = () => {
 
         {/* CSS Classes Reference */}
         <div className='mb-8'>
-          <h3 className='text-xl font-semibold text-white mb-4'>CSS Classes</h3>
+          <h3 className='text-xl font-semibold text-fg mb-4'>CSS Classes</h3>
           <div className='bg-gray-900 p-4 rounded-lg font-mono text-xs text-gray-300'>
             <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
               <div>
@@ -231,134 +231,134 @@ const Style = () => {
       
       {/* Color Palette Section */}
       <div className='bg-primary-background p-6'>
-        <h2 className='text-2xl font-bold text-white mb-6'>SocialPredict Color Palette</h2>
+        <h2 className='text-2xl font-bold text-fg mb-6'>SocialPredict Color Palette</h2>
         <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-8'>
           {/* Primary Colors */}
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-primary-background rounded mb-2 border border-gray-500'></div>
-            <div className='text-white text-sm font-medium'>primary-background</div>
+            <div className='text-fg text-sm font-medium'>primary-background</div>
             <div className='text-gray-400 text-xs'>#0e121d</div>
           </div>
           
           {/* Gray Colors */}
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-custom-gray-verylight rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>custom-gray-verylight</div>
+            <div className='text-fg text-sm font-medium'>custom-gray-verylight</div>
             <div className='text-gray-400 text-xs'>#DBD4D3</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-custom-gray-light rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>custom-gray-light</div>
+            <div className='text-fg text-sm font-medium'>custom-gray-light</div>
             <div className='text-gray-400 text-xs'>#67697C</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-custom-gray-dark rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>custom-gray-dark</div>
+            <div className='text-fg text-sm font-medium'>custom-gray-dark</div>
             <div className='text-gray-400 text-xs'>#303030</div>
           </div>
           
           {/* Button Colors */}
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-green-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>green-btn</div>
+            <div className='text-fg text-sm font-medium'>green-btn</div>
             <div className='text-gray-400 text-xs'>#054A29</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-red-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>red-btn</div>
+            <div className='text-fg text-sm font-medium'>red-btn</div>
             <div className='text-gray-400 text-xs'>#D00000</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-gold-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>gold-btn</div>
+            <div className='text-fg text-sm font-medium'>gold-btn</div>
             <div className='text-gray-400 text-xs'>#FFC107</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-neutral-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>neutral-btn</div>
+            <div className='text-fg text-sm font-medium'>neutral-btn</div>
             <div className='text-gray-400 text-xs'>#8A1C7C</div>
           </div>
           
           {/* Special Colors */}
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-beige rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>beige</div>
+            <div className='text-fg text-sm font-medium'>beige</div>
             <div className='text-gray-400 text-xs'>#F9D3A5</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-primary-pink rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>primary-pink</div>
+            <div className='text-fg text-sm font-medium'>primary-pink</div>
             <div className='text-gray-400 text-xs'>#F72585</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-info-blue rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>info-blue</div>
+            <div className='text-fg text-sm font-medium'>info-blue</div>
             <div className='text-gray-400 text-xs'>#17a2b8</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-warning-orange rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>warning-orange</div>
+            <div className='text-fg text-sm font-medium'>warning-orange</div>
             <div className='text-gray-400 text-xs'>#ffc107</div>
           </div>
           
           {/* Outcome Badge Colors */}
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-green-600 rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>green-600 (YES)</div>
+            <div className='text-fg text-sm font-medium'>green-600 (YES)</div>
             <div className='text-gray-400 text-xs'>#059669</div>
             <div className='text-gray-500 text-xs mt-1'>Used for YES outcome badges</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-red-600 rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>red-600 (NO)</div>
+            <div className='text-fg text-sm font-medium'>red-600 (NO)</div>
             <div className='text-gray-400 text-xs'>#dc2626</div>
             <div className='text-gray-500 text-xs mt-1'>Used for NO outcome badges</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-red-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>red-btn (Button)</div>
+            <div className='text-fg text-sm font-medium'>red-btn (Button)</div>
             <div className='text-gray-400 text-xs'>#D00000</div>
             <div className='text-gray-500 text-xs mt-1'>Used for buttons & charts</div>
           </div>
         </div>
         
         {/* Chart Colors Section */}
-        <h3 className='text-xl font-bold text-white mb-4 mt-8'>Chart Colors</h3>
+        <h3 className='text-xl font-bold text-fg mb-4 mt-8'>Chart Colors</h3>
         <div className='grid grid-cols-1 md:grid-cols-3 gap-4 mb-8'>
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-info-blue rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>Default Probability</div>
+            <div className='text-fg text-sm font-medium'>Default Probability</div>
             <div className='text-gray-400 text-xs'>info-blue: #17a2b8</div>
             <div className='text-gray-500 text-xs mt-1'>Used for single probability line</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-green-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>YES Probability</div>
+            <div className='text-fg text-sm font-medium'>YES Probability</div>
             <div className='text-gray-400 text-xs'>green-btn: #054A29</div>
             <div className='text-gray-500 text-xs mt-1'>Used when showing dual probabilities</div>
           </div>
           
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='w-full h-16 bg-red-btn rounded mb-2'></div>
-            <div className='text-white text-sm font-medium'>NO Probability</div>
+            <div className='text-fg text-sm font-medium'>NO Probability</div>
             <div className='text-gray-400 text-xs'>red-btn: #D00000</div>
             <div className='text-gray-500 text-xs mt-1'>Used when showing dual probabilities</div>
           </div>
         </div>
 
         {/* Market Tag Colors Section */}
-        <h3 className='text-xl font-bold text-white mb-4 mt-8'>Market Tag Colors</h3>
+        <h3 className='text-xl font-bold text-fg mb-4 mt-8'>Market Tag Colors</h3>
         <div className='bg-gray-900 p-4 rounded-lg border border-gray-700 mb-8'>
           <p className='text-gray-300 text-sm mb-4'>
             Tag chips use color as a secondary cue. Keep the palette intentionally limited:
@@ -406,7 +406,7 @@ const Style = () => {
         </thead>
         <tbody className='bg-primary-background divide-y divide-gray-200'>
           <tr>
-            <td className='px-6 py-4 text-white'>
+            <td className='px-6 py-4 text-fg'>
               <div className='flex items-center'>
                 <Header />
               </div>
@@ -737,13 +737,13 @@ const Style = () => {
       
       {/* Shares Badge Section */}
       <div className='bg-primary-background p-6'>
-        <h3 className='text-xl font-bold text-white mb-4 mt-8'>Portfolio Shares Styling</h3>
+        <h3 className='text-xl font-bold text-fg mb-4 mt-8'>Portfolio Shares Styling</h3>
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-8'>
           <div className='bg-primary-background p-4 rounded-lg border border-gray-600'>
             <div className='flex justify-center mb-4'>
               <SharesBadge type="YES" count={8} />
             </div>
-            <div className='text-white text-sm font-medium'>YES Shares Badge</div>
+            <div className='text-fg text-sm font-medium'>YES Shares Badge</div>
             <div className='text-gray-400 text-xs'>Green (#054A29) to Beige (#F9D3A5) gradient</div>
             <div className='text-gray-400 text-xs'>Gold border (#FFC107) with coin emoji 🪙</div>
           </div>
@@ -752,7 +752,7 @@ const Style = () => {
             <div className='flex justify-center mb-4'>
               <SharesBadge type="NO" count={12} />
             </div>
-            <div className='text-white text-sm font-medium'>NO Shares Badge</div>
+            <div className='text-fg text-sm font-medium'>NO Shares Badge</div>
             <div className='text-gray-400 text-xs'>Red (#D00000) to Beige (#F9D3A5) gradient</div>
             <div className='text-gray-400 text-xs'>Gold border (#FFC107) with coin emoji 🪙</div>
           </div>
@@ -761,10 +761,10 @@ const Style = () => {
       
       {/* Expandable Text Section */}
       <div className='bg-primary-background p-6'>
-        <h3 className='text-xl font-bold text-white mb-4 mt-8'>Expandable Text Component</h3>
+        <h3 className='text-xl font-bold text-fg mb-4 mt-8'>Expandable Text Component</h3>
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8'>
           <div className='bg-gray-800 p-4 rounded-lg border border-gray-600'>
-            <div className='text-white text-sm font-medium mb-2'>Short Text (No expansion needed)</div>
+            <div className='text-fg text-sm font-medium mb-2'>Short Text (No expansion needed)</div>
             <div className='text-gray-400 text-xs mb-3'>Text shorter than maxLength displays normally</div>
             <ExpandableText
               text="Will AI replace human prediction markets?"
@@ -774,7 +774,7 @@ const Style = () => {
           </div>
           
           <div className='bg-gray-800 p-4 rounded-lg border border-gray-600'>
-            <div className='text-white text-sm font-medium mb-2'>Long Text (Expandable)</div>
+            <div className='text-fg text-sm font-medium mb-2'>Long Text (Expandable)</div>
             <div className='text-gray-400 text-xs mb-3'>Text longer than maxLength gets truncated with expand button</div>
             <ExpandableText
               text="Will artificial intelligence completely replace human-operated prediction markets and forecasting platforms by the end of 2025, considering current technological advances?"
@@ -788,7 +788,7 @@ const Style = () => {
         </div>
         
         <div className='bg-gray-900 p-4 rounded-lg'>
-          <h4 className='text-lg font-semibold text-white mb-3'>Usage Examples</h4>
+          <h4 className='text-lg font-semibold text-fg mb-3'>Usage Examples</h4>
           <div className='space-y-4 text-sm'>
             <div>
               <div className='text-emerald-400 mb-1'>Basic Usage:</div>
@@ -819,7 +819,7 @@ const Style = () => {
         </div>
         
         <div className='bg-gray-900 p-4 rounded-lg mt-4'>
-          <h4 className='text-lg font-semibold text-white mb-3'>Props</h4>
+          <h4 className='text-lg font-semibold text-fg mb-3'>Props</h4>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-sm'>
             <div>
               <div className='text-blue-400 font-mono'>text</div>
