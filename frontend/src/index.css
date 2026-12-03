@@ -224,9 +224,6 @@
   .sp-cell-num {
     @apply text-right tabular-nums;
   }
-  .sp-chip {
-    @apply chip chip-yes;
-  }
   .sp-subline {
     @apply text-micro text-fg-muted;
   }
@@ -234,18 +231,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .sp-grid-bets-header {
-    @apply hidden sm:grid grid-cols-5 gap-3 px-4 py-2 text-caption font-medium text-fg-muted;
-  }
-  .sp-grid-bets-row {
-    @apply grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 items-center border-b border-border-subtle px-3 sm:px-4 py-3 text-body-sm last:border-b-0;
-  }
-  .sp-grid-leaderboard-header {
-    @apply hidden sm:grid grid-cols-7 gap-3 px-4 py-2 text-caption font-medium text-fg-muted;
-  }
-  .sp-grid-leaderboard-row {
-    @apply grid grid-cols-2 sm:grid-cols-7 gap-2 sm:gap-3 items-center border-b border-border-subtle px-3 sm:px-4 py-3 text-body-sm last:border-b-0;
   }
   .sp-grid-setup-header {
     @apply hidden sm:grid grid-cols-3 gap-3 px-4 py-2 text-caption font-medium text-fg-muted;

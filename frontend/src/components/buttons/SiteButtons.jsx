@@ -1,45 +1,16 @@
-import React, { useState } from 'react';
-import { buttonBaseStyle } from './BaseButton';
+import React from 'react';
 
-const SiteButton = ({ onClick, children }) => {
-    const [isSelected, setIsSelected] = useState(false);
-    const initialButtonStyle = "bg-custom-gray-light border-transparent";
-    const selectedButtonStyle = "bg-primary-pink border-transparent";
+// Legacy names kept for existing callers; both render the design-system primary button.
+const SiteButton = ({ onClick, children, type, disabled = false, className = '' }) => (
+  <button type={type} onClick={onClick} disabled={disabled} className={`btn btn-primary ${className}`}>
+    {children || 'Select'}
+  </button>
+);
 
-    const handleClick = () => {
-        setIsSelected(!isSelected);
-        if (onClick) { // Only call onClick if it is provided
-            onClick();
-        }
-    };
-
-    return (
-        <button
-            className={`${buttonBaseStyle} ${isSelected ? selectedButtonStyle : initialButtonStyle}`}
-            onClick={handleClick}
-        >
-            {children || 'SELECT'}
-        </button>
-    );
-};
-
-export const SiteButtonSmall = ({
-    onClick,
-    children = 'Action',
-    type = 'button',
-    disabled = false,
-    className = '',
-}) => {
-    return (
-        <button
-            type={type}
-            onClick={onClick}
-            disabled={disabled}
-            className={`${buttonBaseStyle} px-4 py-2 text-sm bg-primary-pink border-transparent disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
-        >
-            {children}
-        </button>
-    );
-};
+export const SiteButtonSmall = ({ onClick, children = 'Action', type = 'button', disabled = false, className = '' }) => (
+  <button type={type} onClick={onClick} disabled={disabled} className={`btn btn-sm btn-primary ${className}`}>
+    {children}
+  </button>
+);
 
 export default SiteButton;

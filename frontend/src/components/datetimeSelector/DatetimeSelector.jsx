@@ -10,7 +10,7 @@ const formatNow = () => {
     return `${year}-${formattedMonth}-${formattedDay}T23:59`;
 };
 
-const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = 'Select Date and Time:' }) => {
+const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = 'Date and time' }) => {
     const [internalValue, setInternalValue] = useState(() => value ?? formatNow());
 
     useEffect(() => {
@@ -29,17 +29,11 @@ const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = '
     };
 
     return (
-        <div className="p-4 bg-custom-gray-light text-fg rounded-lg shadow-md max-w-md mx-auto my-4">
-            <label htmlFor={id} className="block mb-2 font-bold">
+        <div>
+            <label htmlFor={id} className='field-label'>
                 {label}
             </label>
-            <input
-                id={id}
-                type="datetime-local"
-                className="w-full p-2 rounded border-gray-300 shadow-sm bg-white text-black"
-                value={internalValue}
-                onChange={handleChange}
-            />
+            <input id={id} type='datetime-local' className='input tabular' value={internalValue} onChange={handleChange} />
         </div>
     );
 };
