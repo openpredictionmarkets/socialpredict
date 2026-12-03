@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { authenticatedApiRequest } from '../../api/httpClient';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
 import { getMarketDetails, searchMarkets } from '../../api/marketsApi';
 import { listAdminMarketTags } from '../../api/marketTagsApi';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
@@ -369,123 +372,75 @@ const LayoutPreview = ({ mode, state }) => {
   );
 };
 
+const NO_TAGS = [];
+
+const editorPageQuery = (slug) => ({
+  queryKey: queryKeys.admin('editor', 'market-discovery', slug),
+  queryFn: ({ signal }) => getJson(`/v0/content/market-discovery/${slug}`, { signal, fallbackMessage: 'Failed to load market discovery layout.' }),
+  staleTime: 0,
+  gcTime: 0,
+});
+
+const secondaryState = (page, slug) => ({
+  ...normalizePage(page, 'secondary'),
+  slug,
+  primaryTagSlug: slug,
+  searchScope: 'tag',
+  featuredTopicsEnabled: false,
+  featuredMarketsEnabled: true,
+});
+
 function MarketDiscoveryLayoutEditor() {
   const [selectedMode, setSelectedMode] = useState('top');
-  const [selectedSecondarySlug, setSelectedSecondarySlug] = useState('');
+  const [pickedSecondarySlug, setSelectedSecondarySlug] = useState('');
   const [activeEditorTab, setActiveEditorTab] = useState('layout');
   const [layoutState, setLayoutState] = useState({
     top: normalizePage({}, 'top'),
     secondary: normalizePage({}, 'secondary'),
   });
-  const [loading, setLoading] = useState(true);
-  const [loadingSecondary, setLoadingSecondary] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingPins, setSavingPins] = useState(false);
-  const [activeTags, setActiveTags] = useState([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    let ignore = false;
+  const tagsQuery = useQuery({
+    queryKey: queryKeys.admin('market-tags', 'active'),
+    queryFn: () => listAdminMarketTags({ includeInactive: false }),
+    staleTime: 0,
+  });
+  const activeTags = tagsQuery.data?.tags ?? NO_TAGS;
+  const selectedSecondarySlug = pickedSecondarySlug || activeTags[0]?.slug || '';
 
-    const loadPages = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const topPage = await apiRequest('/v0/content/market-discovery/markets', { fallbackMessage: 'Failed to load TOP layout.' });
-        if (!ignore) {
-          setLayoutState({
-            top: normalizePage(topPage, 'top'),
-            secondary: normalizePage({}, 'secondary'),
-          });
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError(err.message || 'Unable to load market discovery layouts.');
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadPages();
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const loadActiveTags = async () => {
-      try {
-        const result = await listAdminMarketTags({ includeInactive: false });
-        if (!ignore) {
-          const tags = result.tags || [];
-          setActiveTags(tags);
-          setSelectedSecondarySlug((current) => current || tags[0]?.slug || '');
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError(err.message || 'Unable to load active market tags.');
-        }
-      }
-    };
-
-    loadActiveTags();
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!selectedSecondarySlug) {
-      return undefined;
+  // Each saved layout is loaded fresh and copied into the editable state once per page, so refetches never overwrite edits.
+  const topQuery = useQuery(editorPageQuery('markets'));
+  const secondaryQuery = useQuery({ ...editorPageQuery(selectedSecondarySlug), enabled: Boolean(selectedSecondarySlug) });
+  const loading = topQuery.isPending;
+  const loadingSecondary = secondaryQuery.isLoading;
+  const [seeded, setSeeded] = useState({ top: false, secondary: '', tagsError: false });
+  if (!seeded.top && (topQuery.data || topQuery.isError)) {
+    setSeeded((current) => ({ ...current, top: true }));
+    if (topQuery.data) setLayoutState((current) => ({ ...current, top: normalizePage(topQuery.data, 'top') }));
+    else setError(topQuery.error.message || 'Unable to load market discovery layouts.');
+  }
+  if (selectedSecondarySlug && seeded.secondary !== selectedSecondarySlug && (secondaryQuery.data || secondaryQuery.isError)) {
+    setSeeded((current) => ({ ...current, secondary: selectedSecondarySlug }));
+    if (secondaryQuery.data) {
+      setLayoutState((current) => ({ ...current, secondary: secondaryState(secondaryQuery.data, selectedSecondarySlug) }));
+    } else {
+      setError(secondaryQuery.error.message || 'Unable to load topic page layout.');
     }
+  }
+  if (!seeded.tagsError && tagsQuery.isError) {
+    setSeeded((current) => ({ ...current, tagsError: true }));
+    setError(tagsQuery.error.message || 'Unable to load active market tags.');
+  }
 
-    let ignore = false;
-
-    const loadSecondaryPage = async () => {
-      setLoadingSecondary(true);
-      setError('');
-      try {
-        const page = await apiRequest(`/v0/content/market-discovery/${selectedSecondarySlug}`, {
-          fallbackMessage: 'Failed to load topic page layout.',
-        });
-        if (!ignore) {
-          setLayoutState((current) => ({
-            ...current,
-            secondary: {
-              ...normalizePage(page, 'secondary'),
-              slug: selectedSecondarySlug,
-              primaryTagSlug: selectedSecondarySlug,
-              searchScope: 'tag',
-              featuredTopicsEnabled: false,
-              featuredMarketsEnabled: true,
-            },
-          }));
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError(err.message || 'Unable to load topic page layout.');
-        }
-      } finally {
-        if (!ignore) {
-          setLoadingSecondary(false);
-        }
-      }
-    };
-
-    loadSecondaryPage();
-
-    return () => {
-      ignore = true;
-    };
-  }, [selectedSecondarySlug]);
+  // The public pages cache layouts and the pinned markets that ride on feed pages.
+  const afterSave = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.discoveryLayout(selectedPageSlug) });
+    queryClient.invalidateQueries({ queryKey: queryKeys.feeds() });
+  };
 
   const mode = layoutModes[selectedMode];
   const state = layoutState[selectedMode];
@@ -539,16 +494,7 @@ function MarketDiscoveryLayoutEditor() {
   const replaceSelectedState = (saved) => {
     setLayoutState((current) => ({
       ...current,
-      [selectedMode]: selectedMode === 'secondary'
-        ? {
-          ...normalizePage(saved, selectedMode),
-          slug: selectedSecondarySlug,
-          primaryTagSlug: selectedSecondarySlug,
-          searchScope: 'tag',
-          featuredTopicsEnabled: false,
-          featuredMarketsEnabled: true,
-        }
-        : normalizePage(saved, selectedMode),
+      [selectedMode]: selectedMode === 'secondary' ? secondaryState(saved, selectedSecondarySlug) : normalizePage(saved, selectedMode),
     }));
   };
 
@@ -595,6 +541,7 @@ function MarketDiscoveryLayoutEditor() {
         fallbackMessage: 'Failed to save market discovery layout.',
       });
       replaceSelectedState(saved);
+      afterSave();
       setMessage(`${selectedPageLabel} saved.`);
     } catch (err) {
       setError(err.message || 'Unable to save market discovery layout.');
@@ -618,6 +565,7 @@ function MarketDiscoveryLayoutEditor() {
         fallbackMessage: 'Failed to save discovery pins.',
       });
       replaceSelectedState(saved);
+      afterSave();
       setMessage(`${selectedPageLabel} pins saved.`);
     } catch (err) {
       setError(err.message || 'Unable to save discovery pins.');

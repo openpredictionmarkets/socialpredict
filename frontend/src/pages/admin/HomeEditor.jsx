@@ -1,39 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
+import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { authenticatedApiRequest } from '../../api/httpClient';
+import { queryKeys } from '../../api/queryKeys';
+import { useEditorDraft } from './useEditorDraft';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
 
 function HomeEditor() {
-  const [content, setContent] = useState({
-    title: '',
-    html: '',
-    version: 0
-  });
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    fetchContent();
-  }, []);
-
-  const fetchContent = async () => {
-    try {
-      const homeContent = await apiRequest('/v0/content/home', {
-        fallbackMessage: 'Failed to load content',
-      });
-      setContent({
-        title: homeContent.title || '',
-        html: homeContent.html || '',
-        version: homeContent.version || 0
-      });
-    } catch (err) {
-      setError(err.message || 'Error loading content');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [content, setContent, loading] = useEditorDraft({
+    path: '/v0/content/home',
+    fallbackMessage: 'Failed to load content',
+    toDraft: (homeContent) => ({ title: homeContent.title || '', html: homeContent.html || '', version: homeContent.version || 0 }),
+    initial: { title: '', html: '', version: 0 },
+    setError,
+  });
 
   const handleSave = async () => {
     setSaving(true);
@@ -61,6 +45,7 @@ function HomeEditor() {
         html: homeContent.html
       }));
       setMessage('Content saved successfully!');
+      queryClient.invalidateQueries({ queryKey: queryKeys.homeContent() });
     } catch (err) {
       setError(err.message || 'Error saving content');
     } finally {

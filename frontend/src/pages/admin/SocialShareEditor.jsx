@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
+import React, { useMemo, useState } from 'react';
+import { authenticatedApiRequest } from '../../api/httpClient';
+import { useEditorDraft } from './useEditorDraft';
 import { API_URL } from '../../config';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
@@ -43,16 +44,17 @@ const normalizeSettings = (data = {}) => ({
 });
 
 function SocialShareEditor() {
-  const [settings, setSettings] = useState(normalizeSettings());
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    fetchSettings();
-  }, []);
+  const [settings, setSettings, loading] = useEditorDraft({
+    path: '/v0/content/social-share',
+    fallbackMessage: 'Error loading social share settings',
+    toDraft: normalizeSettings,
+    initial: normalizeSettings(),
+    setError,
+  });
 
   const descriptionLength = settings.defaultDescription.length;
   const descriptionTone = useMemo(() => {
@@ -65,19 +67,6 @@ function SocialShareEditor() {
     const resolvedUrl = resolvePreviewImageUrl(settings.defaultImageUrl);
     return appendPreviewCacheBust(resolvedUrl, previewCacheKey);
   }, [settings.defaultImageUrl, previewCacheKey]);
-
-  const fetchSettings = async () => {
-    try {
-      const data = await apiRequest('/v0/content/social-share', {
-        fallbackMessage: 'Failed to load social share settings',
-      });
-      setSettings(normalizeSettings(data));
-    } catch (err) {
-      setError(err.message || 'Error loading social share settings');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleInputChange = (field, value) => {
     setSettings(prev => ({

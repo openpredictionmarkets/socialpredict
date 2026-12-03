@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../api/queryKeys';
 import { useAuth } from '../../../helpers/AuthContent';
 import SiteTabs from '../../tabs/SiteTabs';
 import Icon from '../../ui/Icon';
@@ -1705,6 +1707,12 @@ const ColorKeyPicker = ({ value, onChange }) => {
 
 const MarketTaxonomyAdmin = () => {
   const { token } = useAuth();
+  const queryClient = useQueryClient();
+  // Public pages cache the tag list; editors list active tags.
+  const afterTagChange = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.marketTags() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin('market-tags') });
+  };
   const [tags, setTags] = useState([]);
   const [form, setForm] = useState(emptyTagForm);
   const [loading, setLoading] = useState(true);
@@ -1747,6 +1755,7 @@ const MarketTaxonomyAdmin = () => {
         (left.sortOrder - right.sortOrder) || String(left.displayName).localeCompare(String(right.displayName))
       )));
       setForm(emptyTagForm);
+      afterTagChange();
       setSuccessMessage(`Created tag ${created.displayName}.`);
     } catch (err) {
       setError(err.message || 'Unable to create market tag.');
@@ -1780,6 +1789,7 @@ const MarketTaxonomyAdmin = () => {
         },
       });
       setTags((current) => current.map((item) => (item.slug === updated.slug ? updated : item)));
+      afterTagChange();
       setSuccessMessage(`${updated.displayName} is now ${updated.isActive ? 'active' : 'inactive'}.`);
     } catch (err) {
       setError(err.message || 'Unable to update market tag.');

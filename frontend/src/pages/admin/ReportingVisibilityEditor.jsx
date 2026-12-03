@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
+import React, { useState } from 'react';
+import { authenticatedApiRequest } from '../../api/httpClient';
+import { useEditorDraft } from './useEditorDraft';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
 import { CHIP_CLASS } from '../../components/ui/Market';
@@ -31,28 +32,16 @@ function ToggleCard({ id, title, description, checked, onChange }) {
 }
 
 function ReportingVisibilityEditor() {
-  const [settings, setSettings] = useState(normalizeSettings());
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
-  const fetchSettings = async () => {
-    try {
-      const data = await apiRequest('/v0/content/reporting-visibility', {
-        fallbackMessage: 'Failed to load reporting visibility settings',
-      });
-      setSettings(normalizeSettings(data));
-    } catch (err) {
-      setError(err.message || 'Error loading reporting visibility settings');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [settings, setSettings, loading] = useEditorDraft({
+    path: '/v0/content/reporting-visibility',
+    fallbackMessage: 'Error loading reporting visibility settings',
+    toDraft: normalizeSettings,
+    initial: normalizeSettings(),
+    setError,
+  });
 
   const handleToggle = (field, value) => {
     setSettings(prev => ({
