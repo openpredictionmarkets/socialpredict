@@ -130,6 +130,12 @@
   .btn-no {
     @apply bg-no text-on-no hover:bg-no-hover;
   }
+  .btn-yes-soft {
+    @apply bg-yes-subtle text-yes hover:bg-yes hover:text-on-yes;
+  }
+  .btn-no-soft {
+    @apply bg-no-subtle text-no hover:bg-no hover:text-on-no;
+  }
   .btn-danger {
     @apply border border-no/60 text-no hover:bg-no-subtle;
   }
@@ -295,6 +301,9 @@
 }
 [data-trade-zone] .focus\:outline-none:focus-visible {
   outline-color: rgb(var(--fg));
+}
+[data-trade-zone] .input:focus {
+  border-color: rgb(var(--fg));
 }
 
 @keyframes sp-fade {

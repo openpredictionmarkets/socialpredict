@@ -4,8 +4,8 @@ import Segmented from '../ui/Segmented';
 import { tokenColor, useTheme } from '../ui/ThemeProvider';
 import { formatDateTime, formatProbability } from '../../utils/format';
 
-const DAY = 24 * 60 * 60 * 1000;
-const RANGES = [
+export const DAY = 24 * 60 * 60 * 1000;
+export const RANGES = [
   { value: '1d', label: '1D', ms: DAY },
   { value: '1w', label: '1W', ms: 7 * DAY },
   { value: '1m', label: '1M', ms: 30 * DAY },
@@ -42,7 +42,7 @@ export const generateDataPoints = (data, currentProbability, closeDateTime, isIn
 };
 
 // Clips points to a trailing window, carrying the last earlier value to the window start so the step line is continuous.
-const clipToRange = (points, ms) => {
+export const clipToRange = (points, ms) => {
   if (!ms || points.length === 0) return points;
   const end = points[points.length - 1].t;
   const start = end - ms;
@@ -52,7 +52,7 @@ const clipToRange = (points, ms) => {
   return [{ t: start, p: before[before.length - 1].p }, ...inside];
 };
 
-const tickFormatter = (span) => {
+export const tickFormatter = (span) => {
   const opts = span <= 2 * DAY ? { hour: '2-digit', minute: '2-digit' } : span <= 300 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' };
   const fmt = new Intl.DateTimeFormat('en-GB', opts);
   return (t) => fmt.format(new Date(t));

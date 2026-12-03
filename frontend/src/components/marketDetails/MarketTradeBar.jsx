@@ -6,13 +6,25 @@ import { formatProbability } from '../../utils/format';
 
 // Below xl the trade panel lives in a sheet opened from this bar. On phones it sits above the bottom nav;
 // on tablets it spans the content area beside the rail or sidebar.
-export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onPick }) => (
+export const TradeBarShell = ({ children }) => (
   <div
     data-trade-zone
     className='fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-sticky border-t border-border-subtle bg-surface-1 px-4 py-2.5 md:bottom-0 md:left-rail md:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:left-sidebar xl:hidden'
   >
+    <div className='mx-auto max-w-content'>{children}</div>
+  </div>
+);
+
+export const LoginToTrade = () => (
+  <button type='button' className='btn btn-primary w-full' onClick={() => openLogin()}>
+    Log in to trade
+  </button>
+);
+
+export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onPick }) => (
+  <TradeBarShell>
     {isLoggedIn ? (
-      <div className='mx-auto grid max-w-content grid-cols-2 gap-2'>
+      <div className='grid grid-cols-2 gap-2'>
         <button type='button' className='btn btn-yes min-w-0' onClick={() => onPick('YES')}>
           <span className='truncate'>{yesLabel}</span>
           <span className='tabular opacity-80'>{formatProbability(probability)}</span>
@@ -23,13 +35,9 @@ export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onP
         </button>
       </div>
     ) : (
-      <div className='mx-auto max-w-content'>
-        <button type='button' className='btn btn-primary w-full' onClick={() => openLogin()}>
-          Log in to trade
-        </button>
-      </div>
+      <LoginToTrade />
     )}
-  </div>
+  </TradeBarShell>
 );
 
 export const TradeSheet = ({ open, outcome, onClose, title, ...tradeProps }) => (

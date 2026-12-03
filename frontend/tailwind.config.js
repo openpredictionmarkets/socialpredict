@@ -24,6 +24,7 @@ const semantic = {
   'on-no': token('on-no'),
   warning: { DEFAULT: token('warning'), subtle: token('warning-subtle') },
   info: { DEFAULT: token('info'), subtle: token('info-subtle') },
+  series: { 1: token('series-1'), 2: token('series-2'), 3: token('series-3'), 4: token('series-4') },
 };
 
 // Legacy names still referenced across the app, pointed at the new tokens.
