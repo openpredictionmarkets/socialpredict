@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from '../../ui/Icon';
-import { Avatar } from '../../ui/Market';
+import { Avatar, CHIP_CLASS, CoinAmount } from '../../ui/Market';
+import { useAuth } from '../../../helpers/AuthContent';
+import { API_URL } from '../../../config';
+import { formatNumber } from '../../../utils/format';
 import LoadingSpinner from '../../loaders/LoadingSpinner';
 import LoginModalButton from '../../modals/login/LoginModalClick';
 
@@ -33,19 +36,77 @@ export const PersonalLinks = ({ links = [], className = '' }) => {
   );
 };
 
-export const ProfileHeader = ({ userData, eyebrow, actions }) => (
-  <header className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
-    <div className='flex min-w-0 items-center gap-4'>
-      <Avatar emoji={userData?.personalEmoji} name={userData?.username} size={64} />
-      <div className='min-w-0'>
-        {eyebrow && <p className='eyebrow mb-1'>{eyebrow}</p>}
-        <h1 className='page-title wrap-anywhere'>{userData?.displayname || userData?.username}</h1>
-        <p className='text-body-sm text-fg-muted'>@{userData?.username}</p>
-      </div>
-    </div>
-    {actions && <div className='flex shrink-0 gap-2'>{actions}</div>}
-  </header>
+const useProfileStats = (username, token) => {
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    if (!username || !token) {
+      setStats(null);
+      return undefined;
+    }
+    let live = true;
+    const headers = { Authorization: `Bearer ${token}` };
+    Promise.all([
+      fetch(`${API_URL}/v0/users/${username}/financial`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`${API_URL}/v0/portfolio/${username}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`${API_URL}/v0/usercredit/${username}`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([fin, portfolio, credit]) => {
+      if (!live) return;
+      const f = (fin?.result ?? fin)?.financial;
+      const items = (portfolio?.result ?? portfolio)?.portfolioItems;
+      const spendable = (credit?.result ?? credit)?.credit;
+      setStats({ financial: f || null, positions: Array.isArray(items) ? items.length : null, spendable: spendable ?? null });
+    });
+    return () => {
+      live = false;
+    };
+  }, [username, token]);
+  return stats;
+};
+
+const StatTile = ({ label, children, hint, tone = 'text-fg' }) => (
+  <div className='min-w-0 rounded-2xl bg-surface-2 px-4 py-3'>
+    <dt className='text-caption text-fg-muted'>{label}</dt>
+    <dd className={`mt-0.5 truncate text-[1.25rem] font-bold tabular-nums ${tone}`}>{children}</dd>
+    {hint && <dd className='truncate text-caption text-fg-muted'>{hint}</dd>}
+  </div>
 );
+
+// Banner for the private profile and public user pages. Figures need a signed-in viewer.
+export const ProfileHeader = ({ userData, eyebrow, actions }) => {
+  const { token } = useAuth();
+  const stats = useProfileStats(userData?.username, token);
+  const f = stats?.financial;
+  const profit = Number(f?.totalProfits);
+  return (
+    <header className='rounded-3xl border border-border-subtle bg-surface-1 p-5 sm:p-7'>
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between'>
+        <div className='flex min-w-0 items-center gap-4'>
+          <Avatar emoji={userData?.personalEmoji} name={userData?.username} size={72} />
+          <div className='min-w-0'>
+            {eyebrow && <p className='eyebrow mb-1'>{eyebrow}</p>}
+            <h1 className='page-title wrap-anywhere'>{userData?.displayname || userData?.username}</h1>
+            <p className='mt-0.5 flex flex-wrap items-center gap-x-2 text-body-sm text-fg-muted'>
+              <span>@{userData?.username}</span>
+              {String(userData?.usertype || '').toUpperCase() === 'MODERATOR' && <span className={CHIP_CLASS.info}>Moderator</span>}
+              {String(userData?.usertype || '').toUpperCase() === 'ADMIN' && <span className={CHIP_CLASS.accent || CHIP_CLASS.info}>Admin</span>}
+            </p>
+          </div>
+        </div>
+        {actions && <div className='flex shrink-0 gap-2'>{actions}</div>}
+      </div>
+      {token && <dl className='mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4'>
+        <StatTile label='Balance' hint={stats?.spendable != null ? `${formatNumber(stats.spendable)} spendable` : null}>
+          <CoinAmount value={Number(userData?.accountBalance ?? f?.accountBalance ?? 0)} />
+        </StatTile>
+        <StatTile label='In play'>{f ? <CoinAmount value={Number(f.amountInPlay) || 0} /> : '—'}</StatTile>
+        <StatTile label='Total profit' tone={!f || !profit ? 'text-fg' : profit > 0 ? 'text-yes' : 'text-no'}>
+          {f ? `${profit > 0 ? '+' : ''}${formatNumber(profit || 0)}` : '—'}
+        </StatTile>
+        <StatTile label='Open positions'>{stats?.positions ?? '—'}</StatTile>
+      </dl>}
+    </header>
+  );
+};
 
 // Shown in place of data that only logged-in players may see.
 export const LoginGate = ({ what }) => (
@@ -94,7 +155,7 @@ export const RangePager = ({ label, start, count, total, hasPrevious, hasNext, o
 };
 
 export const StatGrid = ({ items }) => (
-  <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border-subtle bg-border-subtle sm:grid-cols-4'>
+  <dl className='grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border-subtle bg-border-subtle sm:grid-cols-4'>
     {items.map(({ label, value, hint }) => (
       <div key={label} className='bg-surface-1 px-4 py-3'>
         <dt className='text-caption text-fg-muted'>{label}</dt>
