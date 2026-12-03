@@ -34,21 +34,23 @@ const ProbabilityChart = ({ series = [], height = 320, accent = 'rgb(var(--yes))
     const cutoff = Date.now() - RANGES.find((r) => r.id === range).ms;
     const times = [...new Set(series.flatMap((s) => s.history.map((h) => h.t)))].sort((a, b) => a - b);
     const inRange = times.filter((t) => t >= cutoff);
-    const rows = (inRange.length ? inRange : times.slice(-1)).map((t) => {
+    // Each series at time t holds its last value at or before t, so the line starts at the price in effect at the cutoff.
+    const at = (t) => {
       const row = { t };
       series.forEach((s, i) => {
         const last = [...s.history].reverse().find((h) => h.t <= t);
         row[`s${i}`] = last ? last.p : s.history[0]?.p;
       });
       return row;
-    });
+    };
+    const rows = (inRange.length ? inRange : times.slice(-1)).map(at);
     if (rows.length) rows.push({ ...rows[rows.length - 1], t: Date.now() });
-    if (rows.length && Number.isFinite(cutoff) && rows[0].t > cutoff) rows.unshift({ ...rows[0], t: cutoff });
+    if (rows.length && Number.isFinite(cutoff) && rows[0].t > cutoff) rows.unshift(at(cutoff));
     return rows;
   }, [series, range]);
   const single = series.length === 1;
   const axisTick = { fill: 'rgb(var(--fg-muted))', fontSize: 12 };
-  const fmtX = (t) => new Date(t).toLocaleDateString('en', range === '1D' ? { hour: 'numeric' } : { month: 'short', day: 'numeric' });
+  const fmtX = (t) => (range === '1D' ? new Date(t).toLocaleTimeString('en', { hour: 'numeric' }) : new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric' }));
   return (
     <div>
       <div style={{ height }} role='img' aria-label={`${label}: ${series.map((s) => `${s.label} ${Math.round((s.history[s.history.length - 1]?.p ?? 0) * 100)}%`).join(', ')}`}>
