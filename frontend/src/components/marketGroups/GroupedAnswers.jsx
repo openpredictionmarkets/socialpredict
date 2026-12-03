@@ -34,7 +34,7 @@ const GroupedAnswers = ({ answers, labelFor, probabilityFor, seriesIndexFor, isT
         const selected = Number(selectedId) === Number(answer.marketId);
         const volume = Number(answer?.summary?.totalVolume ?? answer?.market?.totalVolume) || 0;
         return (
-          <li key={answer.marketId} className={`${ROW} py-4 ${selected && tradable ? 'bg-surface-2' : ''}`}>
+          <li key={answer.marketId} className={`${ROW} py-4 ${selected && tradable ? 'shadow-[inset_3px_0_0_rgb(var(--fg))]' : ''}`}>
             <div className='flex min-w-0 items-center gap-3'>
               <span className='h-2.5 w-2.5 shrink-0 rounded-full' style={{ background: series >= 0 ? SERIES[series] : 'rgb(var(--border-strong))' }} aria-hidden='true' />
               <span className='min-w-0'>
@@ -51,11 +51,11 @@ const GroupedAnswers = ({ answers, labelFor, probabilityFor, seriesIndexFor, isT
               ) : tradable ? (
                 <div className='grid w-full grid-cols-2 gap-2'>
                   <button type='button' className={`${BUY} bg-yes/15 text-yes hover:bg-yes hover:text-on-yes`} onClick={() => onPick(answer.marketId, 'YES')}>
-                    Yes <span className='tabular-nums opacity-80'>{formatProbability(p)}</span>
+                    Yes <span className='tabular-nums'>{formatProbability(p)}</span>
                     <span className='sr-only'> on {label}</span>
                   </button>
                   <button type='button' className={`${BUY} bg-no/15 text-no hover:bg-no hover:text-on-no`} onClick={() => onPick(answer.marketId, 'NO')}>
-                    No <span className='tabular-nums opacity-80'>{formatProbability(1 - p)}</span>
+                    No <span className='tabular-nums'>{formatProbability(1 - p)}</span>
                     <span className='sr-only'> on {label}</span>
                   </button>
                 </div>

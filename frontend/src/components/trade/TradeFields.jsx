@@ -29,8 +29,8 @@ export const OutcomePicker = ({ legend = 'Outcome', hideLegend = false, value, o
             >
               <input type='radio' name={name} value={o.value} checked={checked} disabled={disabled} onChange={() => onChange(o.value)} className='sr-only' />
               <span className='max-w-full truncate text-[0.9375rem] font-semibold'>{o.label}</span>
-              {o.p != null && <span className='text-caption font-medium tabular-nums opacity-80'>{formatProbability(o.p)}</span>}
-              {extra[o.value] && <span className='text-caption opacity-80'>{extra[o.value]}</span>}
+              {o.p != null && <span className='text-caption font-semibold tabular-nums'>{formatProbability(o.p)}</span>}
+              {extra[o.value] && <span className='text-caption'>{extra[o.value]}</span>}
             </label>
           );
         })}

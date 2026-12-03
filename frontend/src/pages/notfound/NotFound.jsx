@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const NotFound = () => (
   <div className='mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center sm:py-24'>
-    <p className='text-[4.5rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-fg-muted/40 sm:text-[6rem]' aria-hidden='true'>404</p>
+    <p className='text-[4.5rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-fg-muted sm:text-[6rem]' aria-hidden='true'>404</p>
     <h1 className='page-title'>Page not found</h1>
     <p className='text-body text-fg-secondary'>The page you’re looking for doesn’t exist or has moved.</p>
     <div className='mt-2 flex flex-wrap justify-center gap-2'>

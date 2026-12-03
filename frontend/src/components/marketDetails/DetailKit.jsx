@@ -83,7 +83,7 @@ export const DetailHeader = ({ topic, title, status, tags = [], volume, traders,
           )}
         </p>
         <div className='mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm text-fg-muted'>
-          <Link to={`/user/${creator}`} className='inline-flex items-center gap-2 rounded-sm hover:text-fg'>
+          <Link to={`/user/${creator}`} className='inline-flex min-h-6 items-center gap-2 rounded-sm hover:text-fg'>
             <Avatar emoji={creatorEmoji} name={creator} size={22} />
             <span>@{creator}</span>
           </Link>
