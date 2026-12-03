@@ -272,7 +272,7 @@ function SocialShareEditor() {
 
         <aside className='panel panel-pad h-fit min-w-0 space-y-3'>
           <h4 className='text-body font-semibold text-fg'>Share preview</h4>
-          <div className='overflow-hidden rounded-md border border-border-subtle bg-canvas'>
+          <div className='overflow-hidden rounded-xl border border-border-subtle bg-canvas'>
             <div className='flex aspect-[1200/630] items-center justify-center bg-surface-2 text-body-sm text-fg-muted'>
               {settings.imageEnabled && previewImageUrl ? (
                 <img key={previewImageUrl} src={previewImageUrl} alt={settings.imageAlt || 'Social share preview'} className='h-full w-full object-cover' />

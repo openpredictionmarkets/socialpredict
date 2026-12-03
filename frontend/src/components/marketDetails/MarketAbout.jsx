@@ -32,7 +32,7 @@ const AmendmentForm = ({ token, marketId }) => {
   };
 
   return (
-    <details className='group rounded-md border border-border-subtle'>
+    <details className='group rounded-2xl border border-border-subtle'>
       <summary className='flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-body-sm font-semibold text-fg [&::-webkit-details-marker]:hidden'>
         Propose a description amendment
         <Icon name='chevron' size={18} className='shrink-0 text-fg-muted transition-transform duration-fast group-open:rotate-180' />

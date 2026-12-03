@@ -68,7 +68,7 @@ const PrivateUserInfoLayout = ({ userData }) => {
     return (
         <section aria-labelledby='profile-details-title' className='space-y-3'>
             <h2 id='profile-details-title' className='sr-only'>Profile details</h2>
-            <dl className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+            <dl className='divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface-1'>
                 {rows.map((item) => (
                     <div key={item.label} className='grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)_auto]'>
                         <dt className='text-body-sm text-fg-muted'>{item.label}</dt>

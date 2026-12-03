@@ -1051,7 +1051,7 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
               {previousAmendments.length > 0 && (
                 <div className="grid grid-cols-1 gap-2">
                   {previousAmendments.map((previous) => (
-                    <article key={previous.id || previous.version} className="rounded-md border border-border-subtle bg-surface-1 p-3">
+                    <article key={previous.id || previous.version} className="rounded-2xl border border-border-subtle bg-surface-1 p-3">
                       <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-caption text-fg-muted">
                         <span>Amendment {previous.version}</span>
                         <span>Approved by @{previous.approvedBy || 'admin'}</span>

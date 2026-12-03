@@ -340,26 +340,26 @@ const LayoutPreview = ({ mode, state }) => {
       </div>
 
       <div className="mt-5 space-y-3">
-        <div className="rounded-md border border-border-subtle bg-surface-2 p-4">
+        <div className="rounded-xl border border-border-subtle bg-surface-2 p-4">
           <div className="text-body-sm font-semibold text-fg">1. Search first</div>
           <div className="mt-1 text-caption text-fg-muted">
             {state.searchScope === 'tag' ? 'Search defaults to the page tag.' : 'Search defaults to all public markets.'}
           </div>
         </div>
-        <div className="rounded-md border border-border-subtle bg-surface-2 p-4">
+        <div className="rounded-xl border border-border-subtle bg-surface-2 p-4">
           <div className="text-body-sm font-semibold text-fg">2. Recommendations</div>
           <div className="mt-1 text-caption text-fg-muted">
             Show {recommendationLimit} fallback markets when CMS content is {hasCuratedBlocks ? 'present' : 'empty'}.
           </div>
         </div>
         {state.featuredTopicsEnabled && (
-          <div className="rounded-md border border-border-subtle bg-surface-2 p-4">
+          <div className="rounded-xl border border-border-subtle bg-surface-2 p-4">
             <div className="text-body-sm font-semibold text-fg">Topic pins</div>
             <div className="mt-1 text-caption text-fg-muted">{state.pins.filter((pin) => pin.pinType === 'discovery_page').length} page pins configured.</div>
           </div>
         )}
         {state.featuredMarketsEnabled && (
-          <div className="rounded-md border border-border-subtle bg-surface-2 p-4">
+          <div className="rounded-xl border border-border-subtle bg-surface-2 p-4">
             <div className="text-body-sm font-semibold text-fg">Market pins</div>
             <div className="mt-1 text-caption text-fg-muted">{state.pins.filter((pin) => pin.pinType === 'market').length} market pins configured.</div>
           </div>
@@ -730,7 +730,7 @@ function MarketDiscoveryLayoutEditor() {
               </div>
 
               {selectedMode === 'secondary' && (
-                <div className="mt-5 rounded-md border border-border-subtle bg-surface-2 p-4">
+                <div className="mt-5 rounded-xl border border-border-subtle bg-surface-2 p-4">
                   <Field label="Secondary topic page">
                     <select
                       value={selectedSecondarySlug}
@@ -807,7 +807,7 @@ function MarketDiscoveryLayoutEditor() {
                 />
               </div>
 
-              <div className="mt-6 rounded-md border border-border-subtle bg-surface-2 p-4">
+              <div className="mt-6 rounded-xl border border-border-subtle bg-surface-2 p-4">
                 <h5 className="text-body-sm font-semibold text-fg">Selected render blocks</h5>
                 <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-body-sm text-fg-secondary">
                   {selectedBlocks.map((block) => (
@@ -848,7 +848,7 @@ function MarketDiscoveryLayoutEditor() {
               <div className="mt-4 space-y-3">
                 {topicPins.length === 0 && <p className="rounded-md border border-dashed border-border-strong p-4 text-body-sm text-fg-muted">No topic pins yet.</p>}
                 {topicPins.map(({ pin, index }) => (
-                  <div key={`topic-${pin.id || pin.targetPageSlug || index}`} className="grid gap-3 rounded-md border border-border-subtle bg-surface-2 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,90px)]">
+                  <div key={`topic-${pin.id || pin.targetPageSlug || index}`} className="grid gap-3 rounded-xl border border-border-subtle bg-surface-2 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,90px)]">
                     <Field label="Nav label">
                       <input value={pin.label || ''} onChange={(event) => updatePin(index, { label: event.target.value })} className={textInputClass} />
                     </Field>
@@ -906,7 +906,7 @@ function MarketDiscoveryLayoutEditor() {
               <div className="mt-4 space-y-3">
                 {marketPins.length === 0 && <p className="rounded-md border border-dashed border-border-strong p-4 text-body-sm text-fg-muted">No market pins yet.</p>}
                 {marketPins.map(({ pin, index }) => (
-                  <div key={`market-${pin.id || pin.marketId || index}`} className="grid gap-3 rounded-md border border-border-subtle bg-surface-2 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,90px)]">
+                  <div key={`market-${pin.id || pin.marketId || index}`} className="grid gap-3 rounded-xl border border-border-subtle bg-surface-2 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,90px)]">
                     <MarketPinSearch pin={pin} tagSlug={selectedMode === 'secondary' ? selectedSecondarySlug : ''} onSelect={(marketId) => updatePin(index, { marketId: Number(marketId), label: '' })} />
                     <Field label="Order">
                       <input type="number" value={pin.sortOrder || index + 1} onChange={(event) => updatePin(index, { sortOrder: Number(event.target.value || 0) })} className={textInputClass} />

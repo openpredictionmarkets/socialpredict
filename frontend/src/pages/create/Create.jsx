@@ -421,7 +421,7 @@ function Create() {
               <Icon name='plus' size={16} />
               Add answer
             </button>
-            <div className='flex items-start justify-between gap-4 rounded-md border border-border-subtle px-4 py-3'>
+            <div className='flex items-start justify-between gap-4 rounded-2xl border border-border-subtle px-4 py-3'>
               <div>
                 <p id='auto-approve-label' className='text-body-sm font-medium text-fg'>Auto-approve later answers</p>
                 <p className='text-caption text-fg-muted'>

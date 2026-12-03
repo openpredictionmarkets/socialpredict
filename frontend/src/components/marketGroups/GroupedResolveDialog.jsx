@@ -86,7 +86,7 @@ const GroupedResolveDialog = ({
           />
         )}
         {mode === 'manual' && (
-          <ul className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+          <ul className='divide-y divide-border-subtle rounded-2xl border border-border-subtle'>
             {answers.map((a) => (
               <li key={a.marketId} className='flex items-center justify-between gap-3 px-3 py-2'>
                 <span className='min-w-0 truncate text-body-sm font-medium text-fg'>{labelFor(a)}</span>

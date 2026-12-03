@@ -160,7 +160,7 @@ const MarketLifecycleTable = ({ markets = [], emptyMessage, showCreator = false,
   }
 
   return (
-    <ul className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+    <ul className='divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface-1'>
       {displayMarkets.map((market) => {
         const rowKey = market.rowKey || market.id;
         const firstChildId = market.childMarkets?.[0]?.id;

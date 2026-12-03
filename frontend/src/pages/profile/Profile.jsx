@@ -519,7 +519,7 @@ const ProfileMarketChangeCard = ({
               const reason = reasonById[addition.id] || '';
               const reasonId = `answer-reason-${addition.id}`;
               return (
-                <article key={addition.id} className='space-y-3 rounded-md border border-border-subtle p-4'>
+                <article key={addition.id} className='space-y-3 rounded-2xl border border-border-subtle p-4'>
                   <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted'>
                     <span className={REVIEW_CHIP[addition.status] || CHIP_CLASS.neutral}>{sentence(addition.status)}</span>
                     <span>
@@ -579,7 +579,7 @@ const ProfileDescriptionAmendmentCard = ({ amendment, status }) => {
   const childAmendments = Array.isArray(amendment.childAmendments) ? amendment.childAmendments : [amendment];
 
   return (
-    <article className='space-y-3 rounded-md border border-border-subtle p-4'>
+    <article className='space-y-3 rounded-2xl border border-border-subtle p-4'>
       <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted'>
         <span className={CHIP_CLASS.neutral}>Amendment {amendmentNumber(amendment.version)}</span>
         <span>Submitted by @{amendment.createdBy}</span>

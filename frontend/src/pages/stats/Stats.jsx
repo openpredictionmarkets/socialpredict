@@ -84,7 +84,7 @@ const MetricGroup = ({ title, subtitle, children }) => (
       <h3 className='section-title'>{title}</h3>
       {subtitle && <p className='text-caption text-fg-muted'>{subtitle}</p>}
     </div>
-    <div className='grid gap-px overflow-hidden rounded-md border border-border-subtle bg-border-subtle sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
+    <div className='grid gap-px overflow-hidden rounded-2xl border border-border-subtle bg-border-subtle sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
   </section>
 );
 
@@ -262,7 +262,7 @@ const Stats = () => {
   const setupConfigContent = (
     <div className='space-y-4'>
       <SectionHeader title='Setup configuration'>Platform rules every market and account starts from.</SectionHeader>
-      <dl className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+      <dl className='divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface-1'>
         {statsData?.setupConfiguration &&
           Object.entries(statsData.setupConfiguration).map(([key, value]) => (
             <div key={key} className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 py-3'>

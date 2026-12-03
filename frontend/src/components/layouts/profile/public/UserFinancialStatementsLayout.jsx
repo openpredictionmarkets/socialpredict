@@ -20,7 +20,7 @@ const FinancialSection = ({ title, summary, items, showFormulas }) => (
             <h3 className='section-title'>{title}</h3>
             <p className='text-caption text-fg-muted'>{summary}</p>
         </div>
-        <ul className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+        <ul className='divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface-1'>
             {items.map((item) => (
                 <li key={item.name} className='grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-4 py-3'>
                     <div className='min-w-0'>

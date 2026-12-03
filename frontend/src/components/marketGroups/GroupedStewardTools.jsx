@@ -7,7 +7,7 @@ import { proposeMarketGroupAnswerAddition, updateMarketGroupAnswerAdditionSettin
 import { proposeMarketDescriptionAmendment } from '../../api/marketDescriptionAmendmentsApi';
 
 export const ToolSection = ({ title, children, defaultOpen = false }) => (
-  <details className='group rounded-md border border-border-subtle' open={defaultOpen}>
+  <details className='group rounded-2xl border border-border-subtle' open={defaultOpen}>
     <summary className='flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-body-sm font-semibold text-fg [&::-webkit-details-marker]:hidden'>
       {title}
       <Icon name='chevron' size={18} className='shrink-0 text-fg-muted transition-transform duration-fast group-open:rotate-180' />

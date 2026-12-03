@@ -54,7 +54,7 @@ function About() {
       </Section>
 
       <Section title='Get involved'>
-        <ul className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+        <ul className='divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface-1'>
           {LINKS.map((link) => (
             <li key={link.href}>
               <a href={link.href} target='_blank' rel='noopener noreferrer' className='group flex items-center gap-4 px-4 py-3 hover:bg-surface-2'>
