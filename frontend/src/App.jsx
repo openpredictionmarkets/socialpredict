@@ -1,6 +1,8 @@
 import React from 'react';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { ErrorBoundary } from 'react-error-boundary';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './api/queryClient';
 import { AuthProvider } from './helpers/AuthContent';
 import AppRoutes from './helpers/AppRoutes';
 import TopNav, { BottomTabs } from './components/shell/TopNav';
@@ -53,11 +55,13 @@ function App() {
   return (
     <ErrorBoundary FallbackComponent={ErrorFallback}>
       <ThemeProvider>
-        <AuthProvider>
-          <Router>
-            <Shell />
-          </Router>
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <Router>
+              <Shell />
+            </Router>
+          </AuthProvider>
+        </QueryClientProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );

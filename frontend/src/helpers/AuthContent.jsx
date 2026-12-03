@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { apiRequest } from '../api/httpClient';
 import { authStorage } from '../api/authStorage';
+import { useQueryClient } from '@tanstack/react-query';
 
 const decodeJwtPayload = (token) => {
     if (!token) return null;
@@ -53,6 +54,7 @@ const useAuth = () => useContext(
 
 const AuthProvider = ({ children }) => {
     const [authState, setAuthState] = useState(getStoredAuthState);
+    const queryClient = useQueryClient();
 
     const loginReasonMessages = {
         AUTHORIZATION_DENIED: 'Invalid username or password.',
@@ -148,6 +150,8 @@ const AuthProvider = ({ children }) => {
 
     const logout = () => {
         authStorage.clear();
+        // Cached balances, positions and profiles belong to the user who just left.
+        queryClient.clear();
         setAuthState({
             isLoggedIn: false,
             token: null,

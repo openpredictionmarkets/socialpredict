@@ -64,6 +64,7 @@ export const apiRequest = async (
     if (!response.ok) {
       const error = new Error(getApiErrorMessage(response, data, fallbackMessage, reasonMessages));
       error.status = response.status;
+      error.retryAfter = Number(response.headers.get('Retry-After')) || 0;
       error.reason = data?.reason || '';
       error.details = data?.details || null;
       error.payload = data;
