@@ -795,6 +795,7 @@ const AdminMarketQueue = ({ status }) => {
               }))}
               rows={3}
               placeholder="Reason for rejection"
+              aria-label={`Reason for rejecting ${market.questionTitle || 'this market'}`}
               className="input"
             />
             <button
@@ -803,7 +804,7 @@ const AdminMarketQueue = ({ status }) => {
               onClick={() => rejectMarket(market)}
               className="btn btn-danger"
             >
-              {market.isMarketGroup ? 'Reject Group and Refund' : 'Reject and Refund'}
+              {market.isMarketGroup ? 'Reject group and refund' : 'Reject and refund'}
             </button>
           </>
         )}
