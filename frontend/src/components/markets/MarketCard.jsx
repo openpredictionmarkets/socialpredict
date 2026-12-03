@@ -29,7 +29,7 @@ const Foot = ({ card, extra }) => (
 const Title = ({ card }) => (
   <Link to={card.href} className='flex min-w-0 flex-1 items-start gap-3 rounded-sm after:absolute after:inset-0 after:rounded-2xl'>
     <TopicTile topic={card.topic} size={40} />
-    <h3 className='line-clamp-2 text-[0.9375rem] font-semibold leading-[1.35] text-fg group-hover/card:underline group-hover/card:decoration-border-strong group-hover/card:underline-offset-2'>
+    <h3 className='line-clamp-2 text-[0.9375rem] font-semibold leading-[1.35] text-fg wrap-anywhere group-hover/card:underline group-hover/card:decoration-border-strong group-hover/card:underline-offset-2'>
       {card.title}
     </h3>
   </Link>
@@ -133,7 +133,7 @@ const MarketCard = ({ card }) => {
   const [ref, visible] = useInView();
   const histories = useHistories(card.kind === 'binary' && !card.market.isResolved ? [card.marketId] : [], visible);
   return (
-    <div ref={ref} className='flex [&>article]:flex-1'>
+    <div ref={ref} className='flex min-w-0 [&>article]:flex-1'>
       {card.kind === 'group' ? <GroupCard card={card} visible={visible} /> : <BinaryCard card={card} history={histories[card.marketId]} />}
     </div>
   );
