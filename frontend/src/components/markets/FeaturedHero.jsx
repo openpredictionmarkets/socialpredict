@@ -29,6 +29,8 @@ const Slide = ({ card }) => {
     : history ? [{ label: yesText(card.market), history }] : [];
   const open = isOpen(card.market);
   const delta = changeOver(history);
+  // Pinned details carry no current price, so prefer the last point of the fetched history.
+  const p = history?.length ? history[history.length - 1].p : card.p;
 
   return (
     <div className='grid flex-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
@@ -52,7 +54,7 @@ const Slide = ({ card }) => {
         ) : (
           <div>
             <p className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-              <span className='text-[3.5rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-fg'>{pct(card.p)}</span>
+              <span className='text-[3.5rem] font-bold leading-none tracking-[-0.03em] tabular-nums text-fg'>{pct(p)}</span>
               <span className='text-body font-medium text-fg-secondary'>chance</span>
               {delta !== null && <PointChange value={delta} suffix={Math.abs(delta) === 1 ? ' pt this week' : ' pts this week'} className='text-body-sm' />}
             </p>
@@ -60,11 +62,13 @@ const Slide = ({ card }) => {
               <div className='mt-6 grid grid-cols-2 gap-3'>
                 <Link to={`${card.href}?side=yes`} className='inline-flex h-12 min-w-0 items-center justify-center gap-1 rounded-lg bg-yes px-3 text-[0.9375rem] font-semibold text-on-yes transition-colors hover:bg-yes-hover'>
                   <span className='truncate'>Buy {yesText(card.market)}</span>
-                  <span className='shrink-0'>· {pct(card.p)}</span>
+                  <span className='shrink-0'>· {pct(p)}</span>
+                  <span className='sr-only'> on {card.title}</span>
                 </Link>
                 <Link to={`${card.href}?side=no`} className='inline-flex h-12 min-w-0 items-center justify-center gap-1 rounded-lg bg-no px-3 text-[0.9375rem] font-semibold text-on-no transition-colors hover:bg-no-hover'>
                   <span className='truncate'>Buy {noText(card.market)}</span>
-                  <span className='shrink-0'>· {pct(1 - card.p)}</span>
+                  <span className='shrink-0'>· {pct(1 - p)}</span>
+                  <span className='sr-only'> on {card.title}</span>
                 </Link>
               </div>
             )}

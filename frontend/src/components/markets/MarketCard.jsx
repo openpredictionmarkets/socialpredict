@@ -69,8 +69,8 @@ const BinaryCard = ({ card, history }) => {
           <div className='mt-2 h-10'>{history && <Sparkline history={history} height={40} color={card.p >= 0.5 ? 'rgb(var(--yes))' : 'rgb(var(--no))'} />}</div>
           {open ? (
             <div className='mt-2 grid grid-cols-2 gap-2'>
-              <TradeButton to={`${card.href}?side=yes`} tone='yes'>Buy {yes}</TradeButton>
-              <TradeButton to={`${card.href}?side=no`} tone='no'>Buy {no}</TradeButton>
+              <TradeButton to={`${card.href}?side=yes`} tone='yes'>Buy {yes}<span className='sr-only'> on {card.title}</span></TradeButton>
+              <TradeButton to={`${card.href}?side=no`} tone='no'>Buy {no}<span className='sr-only'> on {card.title}</span></TradeButton>
             </div>
           ) : (
             <p className='mt-2 rounded-md bg-surface-2 px-3 py-2.5 text-center text-caption font-medium text-fg-secondary'>Trading closed · awaiting resolution</p>
