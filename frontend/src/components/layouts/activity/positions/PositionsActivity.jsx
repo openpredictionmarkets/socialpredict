@@ -1,177 +1,116 @@
+import React, { useEffect, useState } from 'react';
 import { API_URL } from '../../../../config';
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { getMarketLabels } from '../../../../utils/labelMapping';
+import { unwrapApiResponse } from '../../../../utils/apiResponse';
 import { useAuth } from '../../../../helpers/AuthContent';
+import { formatNumber } from '../../../../utils/format';
+import { CoinAmount } from '../../../ui/Market';
+import { ActivityState, FreshnessNote, Pager, UserLink } from '../../../activity/ActivityKit';
+import LoginModalButton from '../../../modals/login/LoginModalClick';
 
-const unwrapApiResponse = (payload) => {
-  if (payload && typeof payload === 'object' && 'ok' in payload) {
-    if (payload.ok === false) {
-      throw new Error(payload.reason || 'Request failed');
-    }
+const PAGE_SIZE = 20;
 
-    if (payload.ok === true && 'result' in payload) {
-      return payload.result;
-    }
-  }
-
-  return payload;
-};
-
-const paginationButtonClass = [
-  'rounded',
-  'border',
-  'border-transparent',
-  'bg-neutral-btn',
-  'px-3',
-  'py-1.5',
-  'text-xs',
-  'font-semibold',
-  'text-fg',
-  'transition-colors',
-  'duration-200',
-  'hover:bg-neutral-btn-hover',
-  'disabled:cursor-not-allowed',
-  'disabled:bg-custom-gray-light',
-  'disabled:text-gray-400',
-  'disabled:opacity-60',
-].join(' ');
+const SideList = ({ title, tone, rows, sharesKey }) => (
+  <section aria-label={`Holders of ${title}`} className='min-w-0'>
+    <h3 className='mb-1 flex items-center gap-2 border-b border-border-subtle pb-2 text-body-sm font-semibold text-fg'>
+      <span aria-hidden='true' className={`h-2 w-2 shrink-0 rounded-full ${tone === 'yes' ? 'bg-yes' : 'bg-no'}`} />
+      <span className='truncate'>{title}</span>
+      <span className='ml-auto text-caption font-normal text-fg-muted tabular'>{rows.length}</span>
+    </h3>
+    {rows.length === 0 ? (
+      <p className='py-4 text-body-sm text-fg-muted'>No holders.</p>
+    ) : (
+      <ul className='divide-y divide-border-subtle'>
+        {rows.map((pos) => (
+          <li key={pos.username} className='flex items-center gap-3 py-2.5 text-body-sm'>
+            <div className='min-w-0 flex-1'>
+              <UserLink username={pos.username} />
+            </div>
+            <span className='shrink-0 text-fg-secondary tabular'>
+              {formatNumber(pos[sharesKey])} <span className='text-fg-muted'>sh</span>
+            </span>
+            <CoinAmount value={pos.value} className='w-16 shrink-0 justify-end text-fg' />
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+);
 
 const PositionsActivityLayout = ({ marketId, market, refreshTrigger }) => {
-  const pageSize = 20;
   const [positions, setPositions] = useState([]);
   const [freshness, setFreshness] = useState(null);
   const [page, setPage] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const { token } = useAuth();
+  const labels = market ? getMarketLabels(market) : { yes: 'YES', no: 'NO' };
 
   useEffect(() => {
     setPage(0);
   }, [marketId, refreshTrigger, token]);
 
   useEffect(() => {
+    let ignore = false;
     const fetchPositions = async () => {
       if (!token) {
         setPositions([]);
-        setFreshness(null);
-        setHasNextPage(false);
+        setLoading(false);
         return;
       }
-
-      const offset = page * pageSize;
-      const response = await fetch(`${API_URL}/v0/markets/positions/${marketId}?limit=${pageSize + 1}&offset=${offset}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
+      setLoading(true);
+      try {
+        const response = await fetch(`${API_URL}/v0/markets/positions/${marketId}?limit=${PAGE_SIZE + 1}&offset=${page * PAGE_SIZE}`, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
+        if (!response.ok) throw new Error(response.statusText);
+        const raw = unwrapApiResponse(await response.json());
+        const rows = Array.isArray(raw?.positions) ? raw.positions : Array.isArray(raw) ? raw : [];
+        if (ignore) return;
+        setPositions(
+          rows
+            .slice(0, PAGE_SIZE)
+            .filter((p) => p.noSharesOwned > 0 || p.yesSharesOwned > 0)
+            .sort((a, b) => b.noSharesOwned + b.yesSharesOwned - (a.noSharesOwned + a.yesSharesOwned))
+        );
+        setFreshness(raw?.freshness || null);
+        setHasNextPage(rows.length > PAGE_SIZE);
+        setError('');
+      } catch {
+        if (ignore) return;
         setPositions([]);
         setFreshness(null);
         setHasNextPage(false);
-        return;
+        setError('Positions could not be loaded.');
+      } finally {
+        if (!ignore) setLoading(false);
       }
-
-      const rawData = unwrapApiResponse(await response.json());
-      const positionRows = Array.isArray(rawData?.positions)
-        ? rawData.positions
-        : Array.isArray(rawData)
-          ? rawData
-          : [];
-      const filteredSorted = positionRows
-        .slice(0, pageSize)
-        .filter(user => user.noSharesOwned > 0 || user.yesSharesOwned > 0)
-        .sort((a, b) => (b.noSharesOwned + b.yesSharesOwned) - (a.noSharesOwned + a.yesSharesOwned));
-
-      setPositions(filteredSorted);
-      setFreshness(rawData?.freshness || null);
-      setHasNextPage(positionRows.length > pageSize);
     };
-
     fetchPositions();
+    return () => {
+      ignore = true;
+    };
   }, [marketId, refreshTrigger, token, page]);
 
-  const freshnessLabel = freshness?.generatedAt
-    ? new Date(freshness.generatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
-    : null;
-  const labels = market ? getMarketLabels(market) : { yes: "YES", no: "NO" };
-  const pageStart = page * pageSize;
-  const canPageBack = page > 0;
-  const canPageForward = hasNextPage;
+  if (!token) {
+    return (
+      <div className='space-y-3 py-8 text-center'>
+        <p className='text-body-sm text-fg-secondary'>Log in to see who holds which side.</p>
+        <LoginModalButton className='btn btn-secondary'>Log in</LoginModalButton>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-4">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-[0.16em] text-gray-400">
-            Showing positions page {page + 1}{positions.length ? ` (${pageStart + 1}-${pageStart + positions.length})` : ''}
-          </div>
-          {freshnessLabel && (
-            <div className="mt-1 text-xs text-gray-500">
-              Positions generated at {freshnessLabel}. Trade confirmations remain authoritative.
-            </div>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setPage(current => Math.max(0, current - 1))}
-            disabled={!canPageBack}
-            className={paginationButtonClass}
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            onClick={() => setPage(current => current + 1)}
-            disabled={!canPageForward}
-            className={paginationButtonClass}
-          >
-            Next
-          </button>
-        </div>
+    <ActivityState loading={loading && positions.length === 0} error={error} empty={positions.length === 0} emptyText='Nobody holds shares yet.'>
+      <div className='grid gap-6 sm:grid-cols-2'>
+        <SideList title={labels.yes} tone='yes' sharesKey='yesSharesOwned' rows={positions.filter((p) => p.yesSharesOwned > 0)} />
+        <SideList title={labels.no} tone='no' sharesKey='noSharesOwned' rows={positions.filter((p) => p.noSharesOwned > 0)} />
       </div>
-      <div className="flex flex-row gap-4">
-        {/* NO Shares */}
-        <div className="flex-1">
-          <h2 className="text-center font-bold mb-2">Shares for: <span className="text-red-500">{labels.no}</span></h2>
-          <div className="flex flex-col gap-2">
-            {positions.filter(pos => pos.noSharesOwned > 0).map((pos, index) => (
-              <div key={index} className="bg-gray-800 p-3 rounded-lg shadow flex flex-col">
-                <Link
-                  to={`/user/${pos.username}`}
-                  className="text-blue-400 font-bold underline hover:text-blue-600"
-                >
-                  {pos.username}
-                </Link>
-                <div className="text-sm text-gray-300">Shares: {pos.noSharesOwned}</div>
-                <div className="text-sm text-green-400">Value: {pos.value}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* YES Shares */}
-        <div className="flex-1">
-          <h2 className="text-center font-bold mb-2">Shares for: <span className="text-green-500">{labels.yes}</span></h2>
-          <div className="flex flex-col gap-2">
-            {positions.filter(pos => pos.yesSharesOwned > 0).map((pos, index) => (
-              <div key={index} className="bg-gray-800 p-3 rounded-lg shadow flex flex-col">
-                <Link
-                  to={`/user/${pos.username}`}
-                  className="text-blue-400 font-bold underline hover:text-blue-600"
-                >
-                  {pos.username}
-                </Link>
-                <div className="text-sm text-gray-300">Shares: {pos.yesSharesOwned}</div>
-                <div className="text-sm text-green-400">Value: {pos.value}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+      <FreshnessNote freshness={freshness} what='Positions' />
+      <Pager page={page} hasNext={hasNextPage} onPage={setPage} label='Positions' />
+    </ActivityState>
   );
 };
 
