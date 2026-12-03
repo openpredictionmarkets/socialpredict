@@ -1,8 +1,8 @@
 # SocialPredict Frontend Design Brief
 
-Status: spec for the frontend redesign. Stack: React 18, Tailwind 3.4, Vite.
+Status: implemented on the `redesign` branch. Where this brief and the code disagree, `src/styles/tokens.css` and the `/style` page win. Stack: React 18, Tailwind 3.4, Vite.
 Scope: every page (markets index, market detail and trading, create, profile, stats and leaderboards, polls, admin).
-Fixed constraints: **dark theme is the default**, light theme is a full peer, and the existing logos stay (the "SP" header mark and the BrierFox fox). Assumption: the BrierFox fox is the brand mark the accent derives from (`src/assets/logo/socialpredictlogo.*`, a navy/teal chart badge, is not rendered anywhere in the app today).
+Fixed constraints: **dark theme is the default**, light theme is a full peer, and the existing brand stays: the "SP" mark and its **pink**. An earlier draft derived an orange accent from the BrierFox fox; that was dropped in favour of keeping the pink, which pushed NO from rose to orange so the two never compete (see §4.2).
 
 ## 0. Design stance (read this first)
 
@@ -12,7 +12,7 @@ The look comes from four deliberate choices. Everything else stays quiet.
 
 1. **Market questions read like headlines.** They are set in a newsroom grotesk (Schibsted Grotesk), not a generic UI sans.
 2. **Big tabular probability numerals** are the hero of every market surface.
-3. **Fox orange accent**, taken from the BrierFox logo and used sparingly: brand, primary non-trade actions, focus ring, active navigation. It never appears inside the trade panel.
+3. **Brand pink accent**, kept from the existing SocialPredict mark and used sparingly: brand, primary non-trade actions, focus ring, active navigation. It never appears inside the trade panel.
 4. **Dense, divided lists** instead of card grids. Cards are reserved for things you act on independently.
 
 ## 1. Avoiding the "AI-generated" look
@@ -52,8 +52,8 @@ The look comes from four deliberate choices. Everything else stays quiet.
 | Page-load stagger animations, decorative blobs, sparkles | None. Motion only gives feedback (§7). |
 
 **Defending against the "near-black + one bright accent" cliché.**
-- The canvas is a blue-slate taken from the fox logo's greys (`#0E1116`), not pure black.
-- The accent is a muted fox orange, not acid green or vermilion, and it covers no more than about 5% of any screen.
+- The canvas is a blue-slate (`#0E1116`), not pure black.
+- The accent is the existing brand pink, and it covers no more than about 5% of any screen. NO is orange rather than red or rose so it never reads as the brand colour.
 - Most of the color on screen is the semantic YES/NO pair, which carries meaning.
 - Dense lists keep 6px radii and real hierarchy, so they do not drift into a zero-radius "broadsheet" style.
 
@@ -202,11 +202,11 @@ Rejected:
 - `tailwind.config.js` maps semantic names: `colors: { canvas: 'rgb(var(--canvas) / <alpha-value>)', ... }` and sets `darkMode: ['selector', '[data-theme="dark"]']` for rare overrides (supported from 3.4.1).
 - Components use **semantic utilities only** (`bg-surface-1 text-fg border-border-subtle`). Raw palette classes such as `bg-gray-800` and `text-slate-400` are linted out.
 - **Theme resolution order.**
-  1. The stored user choice in `localStorage.theme` (`dark` | `light` | `system`).
+  1. The stored user choice in `localStorage['sp-theme']` (`dark` | `light` | `system`).
   2. If none is stored, default to **`dark`**.
   3. `system` follows `prefers-color-scheme` live, through `matchMedia(...).addEventListener('change')`.
 - To avoid a flash, an inline script in `index.html` `<head>` sets `data-theme` and `style="color-scheme: dark|light"` before React mounts.
-- The toggle lives in the account menu and in the mobile "More" drawer, as a 3-option radio group: Dark / Light / Match system.
+- The toggle lives at the bottom of the sidebar and in the mobile "More" drawer, as a 3-option radio group: Dark / Light / Auto.
 - Charts read token values with `getComputedStyle` and re-render on theme change.
 
 ```css
@@ -224,29 +224,35 @@ Contrast ratios below were computed with the WCAG 2.x relative-luminance formula
 | `surface-1` | `#161A21` | `#FFFFFF` | Panels, list containers, trade panel | n/a |
 | `surface-2` | `#1E232C` | `#ECEFF3` | Inputs, row hover, segmented-control track | n/a |
 | `surface-3` | `#272D38` | `#E2E6EC` | Pressed/selected rows, tooltips | n/a |
-| `border-subtle` | `#2A303B` | `#D9DEE5` | Dividers (decorative only, not a boundary) | 1.3 / 1.4 (exempt) |
+| `border-subtle` | `#2A303B` | `#D9DEE5` | Dividers (decorative only, not a boundary) | 1.04 / 1.08 (exempt) |
 | `border-strong` | `#737D90` | `#737C8D` | Input and checkbox outlines, outlined buttons | 3.34 / 3.35 ✓ |
-| `fg` (text-primary) | `#E9EDF2` | `#11151B` | Body and headings | 11.76 / 14.62 ✓ |
+| `fg` | `#E9EDF2` | `#11151B` | Body and headings | 11.76 / 14.62 ✓ |
 | `fg-secondary` | `#B9C0CC` | `#394150` | Secondary text | 7.56 / 8.19 ✓ |
 | `fg-muted` | `#959EAD` | `#566070` | Meta, captions, placeholders | 5.12 / 5.08 ✓ |
-| `fg-disabled` | `#5C6575` | `#9AA2AF` | Disabled only (exempt, always paired with `aria-disabled`) | n/a |
-| `accent` (fill) | `#F08A5D` | `#B0481A` | Primary non-trade buttons, active nav bar | 5.60 / 4.43 (≥3 ✓) |
-| `accent-hover` | `#F49D76` | `#953B12` | Hover/pressed accent fill | n/a |
-| `on-accent` | `#14100E` | `#FFFFFF` | Text on accent fill | 7.65 / 5.54 ✓ |
-| `accent-fg` | `#F59B73` | `#A6420F` | Links, accent text, **focus ring** | 6.47 / 4.92 ✓ |
+| `fg-disabled` | `#5C6575` | `#9AA2AF` | Disabled only (exempt) | n/a |
+| `accent` | `#F7468E` | `#C2185B` | Brand pink: primary non-trade buttons, active nav bar | 4.10 / 4.69 ✓ (≥3) |
+| `accent-hover` | `#FF69A4` | `#A8124E` | Hover/pressed accent fill | n/a |
+| `on-accent` | `#16070D` | `#FFFFFF` | Text on accent fill | 5.81 / 5.87 ✓ |
+| `accent-fg` | `#FF6FA8` | `#B0144F` | Links, accent text, focus ring | 5.33 / 5.48 ✓ |
 | `yes` | `#38C6D4` | `#006B79` | YES text, fills, chart line | 6.71 / 4.96 ✓ |
 | `yes-hover` | `#5DD3DE` | `#005662` | YES fill hover | n/a |
 | `on-yes` | `#0B1417` | `#FFFFFF` | Text on YES fill | 9.05 / 6.21 ✓ |
-| `no` | `#F6667F` | `#BA2347` | NO text, fills | 4.69 / 4.90 ✓ |
-| `no-hover` | `#F88497` | `#A31C3E` | NO fill hover | n/a |
-| `on-no` | `#1A0B0F` | `#FFFFFF` | Text on NO fill | 6.49 / 6.14 ✓ |
-| `warning` | `#E9B949` | `#805300` | Closing soon, low balance | 7.57 / 5.31 ✓ |
+| `no` | `#FF8F57` | `#A63F0A` | NO text, fills (orange) | 6.14 / 5.02 ✓ |
+| `no-hover` | `#FFA67A` | `#8C3408` | NO fill hover | n/a |
+| `on-no` | `#1A0D06` | `#FFFFFF` | Text on NO fill | 8.44 / 6.29 ✓ |
+| `warning` | `#E9C349` | `#805300` | Closing soon, low balance | 8.14 / 5.31 ✓ |
 | `info` | `#86B2FF` | `#1D5BB8` | Notices, neutral highlights | 6.47 / 5.17 ✓ |
-| `yes-subtle` | `#1B323A` | `#E6F0F2` | Selected-YES tint, positive delta chip | `yes` on it 6.52 / 5.36 ✓ |
-| `no-subtle` | `#35252E` | `#F8E9ED` | Selected-NO tint, negative delta chip | `no` on it 4.90 / 5.23 ✓ |
-| `accent-subtle` | `#352A29` | `#F7EDE8` | Active nav row background | `accent-fg` on it 6.48 / 5.35 ✓ |
-| `warning-subtle` | `#343027` | `#F2EEE6` | Warning banners | 7.20 / 5.75 ✓ |
-| `info-subtle` | `#262F40` | `#E8EFF8` | Info banners | 6.29 / 5.60 ✓ |
+| `yes-subtle` | `#16303A` | `#E3F0F2` | Selected-YES tint, positive delta chip | `yes` on it 6.72 / 5.33 ✓ |
+| `no-subtle` | `#3A2A22` | `#FBEDE4` | Selected-NO tint, negative delta chip | `no` on it 6.07 / 5.50 ✓ |
+| `accent-subtle` | `#3A2030` | `#FBE7EF` | Active nav row background | `accent-fg` on it 5.66 / 5.81 ✓ |
+| `warning-subtle` | `#343027` | `#F2EEE6` | Warning banners | `warning` on it 7.74 / 5.75 ✓ |
+| `info-subtle` | `#262F40` | `#E8EFF8` | Info banners | `info` on it 6.29 / 5.60 ✓ |
+| `series-1` | `#38C6D4` | `#006B79` | Chart series 1 (= yes) | 6.71 / 4.96 ✓ (≥3) |
+| `series-2` | `#86B2FF` | `#1D5BB8` | Chart series 2 | 6.47 / 5.17 ✓ (≥3) |
+| `series-3` | `#E9C349` | `#805300` | Chart series 3 | 8.14 / 5.31 ✓ (≥3) |
+| `series-4` | `#B9C0CC` | `#566070` | Chart series 4 | 7.56 / 5.08 ✓ (≥3) |
+
+Chart series use these four tokens in order; never more than four lines in one chart.
 
 The subtle tints are **solid hex values**, not alpha overlays, so their contrast is fixed whatever the parent surface.
 
@@ -254,7 +260,7 @@ The subtle tints are **solid hex values**, not alpha overlays, so their contrast
 
 ### 4.3 YES/NO and colorblind safety
 
-- Hues were chosen to separate under color-vision deficiency. Cyan-teal YES against rose NO gives ΔE76 = 96 normal vision, 27 protan, 42 deutan and 115 tritan in dark (light: 87 / 19 / 43 / 104), using Machado et al. 2009 simulation. Pure green/red would collapse under deutan.
+- Hues were chosen to separate under color-vision deficiency. Cyan-teal YES against orange NO gives ΔE76 = 96 normal vision, 56 protan, 72 deutan and 99 tritan in dark (light: 88 / 55 / 68 / 92), using Machado et al. 2009 simulation at full severity. That is clearly better than the rose NO of the first draft (27 protan, 42 deutan). Pure green/red would collapse under deutan.
 - Color is **never the only cue** (WCAG 1.4.1, https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html):
   - every YES/NO control and badge carries the word "Yes" or "No";
   - deltas carry ▲ or ▼ plus a sign;
