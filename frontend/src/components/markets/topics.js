@@ -44,5 +44,5 @@ export const TOPIC_TILE_CLASS = {
   lime: 'bg-lime-400/20 text-lime-700 dark:text-lime-300',
   orange: 'bg-orange-400/15 text-orange-700 dark:text-orange-300',
   violet: 'bg-violet-400/15 text-violet-700 dark:text-violet-300',
-  slate: 'bg-slate-400/15 text-slate-600 dark:text-slate-300',
+  slate: 'bg-surface-3 text-fg-secondary',
 };

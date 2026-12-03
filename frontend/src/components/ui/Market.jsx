@@ -23,7 +23,7 @@ export const Delta = ({ points, className = '' }) => {
   const up = points > 0;
   return (
     <span className={`inline-flex items-center gap-0.5 text-caption font-semibold tabular ${up ? 'text-yes' : 'text-no'} ${className}`}>
-      <span aria-hidden='true'>{up ? '▲' : '▼'}</span>
+      <Icon name={up ? 'arrowUp' : 'arrowDown'} size={13} strokeWidth={2.5} aria-hidden='true' />
       <span className='sr-only'>{up ? 'up' : 'down'}</span>
       {Math.abs(points)} pts
     </span>
