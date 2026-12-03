@@ -161,7 +161,7 @@
   .input {
     @apply block w-full h-11 rounded-md border border-border-subtle bg-surface-2 px-3.5 text-body-sm text-fg
       transition-colors duration-fast placeholder:text-fg-muted
-      hover:border-border-strong focus:border-accent-fg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0;
+      hover:border-border-strong focus:border-accent-fg focus:shadow-[0_0_0_1px_rgb(var(--accent-fg))] focus:outline-none;
   }
   textarea.input {
     @apply h-auto py-2.5 leading-relaxed;
@@ -263,6 +263,11 @@
   outline: 2px solid rgb(var(--accent-fg));
   outline-offset: 2px;
 }
+/* Date inputs hand focus to parts inside their shadow root (e.g. the picker button), where the host matches only :focus-within. */
+.input:focus-within {
+  border-color: rgb(var(--accent-fg));
+  box-shadow: 0 0 0 1px rgb(var(--accent-fg));
+}
 /* For an input whose wrapper draws the focus ring instead. */
 .input-bare:focus-visible {
   outline: none;
@@ -270,8 +275,10 @@
 [data-trade-zone] .focus\:outline-none:focus-visible {
   outline-color: rgb(var(--fg));
 }
-[data-trade-zone] .input:focus {
+[data-trade-zone] .input:focus,
+[data-trade-zone] .input:focus-within {
   border-color: rgb(var(--fg));
+  box-shadow: 0 0 0 1px rgb(var(--fg));
 }
 
 @keyframes sp-fade {
