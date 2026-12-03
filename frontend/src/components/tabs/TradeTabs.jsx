@@ -1,31 +1,44 @@
-import React from 'react';
-import SiteTabs from './SiteTabs';
-import BuySharesLayout from '../layouts/trade/BuySharesLayout'
-import SellSharesLayout from '../layouts/trade/SellSharesLayout'
+import React, { useState } from 'react';
+import Tabs from '../ui/Tabs';
+import BuySharesLayout from '../layouts/trade/BuySharesLayout';
+import SellSharesLayout from '../layouts/trade/SellSharesLayout';
 
-const TradeTabs = ({ marketId, market, token, onTransactionSuccess }) => {
-    const tabsData = [
-        {
-            label: 'Purchase Shares',
-            content: <BuySharesLayout
-                        marketId={marketId}
-                        market={market}
-                        token={token}
-                        onTransactionSuccess={onTransactionSuccess}
-                    />
-        },
-        {
-            label: 'Sell Shares',
-            content: <SellSharesLayout
-                        marketId={marketId}
-                        market={market}
-                        token={token}
-                        onTransactionSuccess={onTransactionSuccess}
-                    />
-        },
-    ];
-
-    return <SiteTabs tabs={tabsData} />;
+// Buy/Sell panel shared by the desktop trade aside, the mobile trade sheet and grouped markets.
+const TradeTabs = ({ marketId, market, token, onTransactionSuccess, initialOutcome = null, currentProbability, initialTab = 'buy' }) => {
+  const [tab, setTab] = useState(initialTab);
+  return (
+    <div data-trade-zone>
+      <Tabs
+        label='Trade'
+        fill
+        size='sm'
+        value={tab}
+        onChange={setTab}
+        panelClassName='pt-5'
+        tabs={[
+          {
+            id: 'buy',
+            label: 'Buy',
+            content: (
+              <BuySharesLayout
+                marketId={marketId}
+                market={market}
+                token={token}
+                onTransactionSuccess={onTransactionSuccess}
+                initialOutcome={initialOutcome}
+                currentProbability={currentProbability}
+              />
+            ),
+          },
+          {
+            id: 'sell',
+            label: 'Sell',
+            content: <SellSharesLayout marketId={marketId} market={market} token={token} onTransactionSuccess={onTransactionSuccess} />,
+          },
+        ]}
+      />
+    </div>
+  );
 };
 
 export default TradeTabs;

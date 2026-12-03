@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { SharesBadge, SaleInputAmount, ConfirmSaleButton } from '../../buttons/trade/SellButtons';
+import LoadingSpinner from '../../loaders/LoadingSpinner';
+import { AmountField, InlineAlert, OutcomePicker, SummaryRow } from '../../trade/TradeFields';
+import { CoinAmount } from '../../ui/Market';
+import { toast } from '../../ui/Toast';
+import { formatNumber } from '../../../utils/format';
 import {
     fetchSaleQuote,
     fetchUserShares,
@@ -22,6 +26,7 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
     const [quoteError, setQuoteError] = useState(null);
     const [sharesNotice, setSharesNotice] = useState('');
     const [isQuoteLoading, setIsQuoteLoading] = useState(false);
+    const [actionError, setActionError] = useState('');
     
     // Get custom labels for this market
     const { yesLabel, noLabel } = useMarketLabels(market);
@@ -99,13 +104,14 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
         }
         setSaleQuote(null);
         setQuoteError(null);
+        setActionError('');
         setSellAmount(selectedSellableValue > 0 ? Math.min(newAmount, selectedSellableValue) : newAmount);
     };
 
     const requestSaleQuote = (outcomeOverride, amountOverride = sellAmount) => {
         const outcomeToUse = outcomeOverride || selectedOutcome;
         if (!outcomeToUse) {
-            alert('Please select which shares you would like to sell.');
+            setActionError('Choose which shares to sell.');
             return Promise.resolve(null);
         }
 
@@ -137,7 +143,7 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
     const handleSaleSubmission = (outcomeOverride) => {
         const outcomeToUse = outcomeOverride || selectedOutcome;
         if (!outcomeToUse) {
-            alert('Please select which shares you would like to sell.');
+            setActionError('Choose which shares to sell.');
             return;
         }
 
@@ -148,11 +154,12 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
         };
 
         setIsSubmitting(true);
+        setActionError('');
         fetchSaleQuote(saleData, token)
             .then((quote) => {
                 setSaleQuote(quote);
                 if (!quote.allowed) {
-                    alert(quote.message || 'Sale preview is not allowed. Try a different Sale Order amount.');
+                    setActionError(quote.message || 'This sale is not allowed. Try a different amount.');
                     setIsSubmitting(false);
                     return;
                 }
@@ -161,7 +168,7 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
                     saleData,
                     token,
                     (data) => {
-                        alert(buildSaleSuccessMessage(data));
+                        toast(buildSaleSuccessMessage(data));
                         setSelectedOutcome(null);
                         setSellAmount(1);
                         setIsSubmitting(false);
@@ -169,14 +176,12 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
                         onTransactionSuccess();
                     },
                     (error) => {
-                        alert(error.message);
                         setQuoteError(error);
                         setIsSubmitting(false);
                     }
                 );
             })
             .catch((error) => {
-                alert(error.message);
                 setQuoteError(error);
                 setIsSubmitting(false);
             });
@@ -185,51 +190,78 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
     const isActionDisabled = sharesLoading || isSubmitting || isQuoteLoading;
     const hasOwnedShares = shares.noSharesOwned > 0 || shares.yesSharesOwned > 0;
     const sellUnavailableNotice = sharesNotice;
+    const sellableOutcomes = ['YES', 'NO'].filter((o) => (o === 'YES' ? shares.yesSharesOwned : shares.noSharesOwned) > 0 && outcomeIsSellable(o));
+    const activeOutcome = selectedOutcome || (sellableOutcomes.length === 1 ? sellableOutcomes[0] : null);
+    const activeLabel = activeOutcome === 'NO' ? noLabel : yesLabel;
+
+    if (!token) {
+        return <p className="text-center text-body-sm text-fg-secondary">Log in to see and sell your shares.</p>;
+    }
+
+    if (sharesLoading) {
+        return <LoadingSpinner label="Loading your shares" />;
+    }
+
+    if (!hasOwnedShares) {
+        return (
+            <div className="py-6 text-center">
+                <p className="text-body-sm font-semibold text-fg">No shares to sell</p>
+                <p className="mt-1 text-body-sm text-fg-muted">{sellUnavailableNotice && sellUnavailableNotice !== NO_SELLABLE_SHARES_MESSAGE ? sellUnavailableNotice : 'Shares you buy in this market appear here.'}</p>
+            </div>
+        );
+    }
 
     return (
-        <div className="p-6 bg-blue-900 rounded-lg text-fg">
-            <h2 className="text-xl mb-4">Shares Owned</h2>
-            {!hasOwnedShares ? (
-                <div className="text-center">
-                    <p>{sellUnavailableNotice || 'No Shares Owned In This Market'}</p>
-                </div>
-            ) : (
+        <form
+            className="space-y-5"
+            noValidate
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (activeOutcome) {
+                    setSelectedOutcome(activeOutcome);
+                    handleSaleSubmission(activeOutcome);
+                } else {
+                    setActionError('Choose which shares to sell.');
+                }
+            }}
+        >
+            <dl className="space-y-1.5 text-body-sm">
+                {shares.yesSharesOwned > 0 && <SummaryRow label={`${yesLabel} shares`}>{formatNumber(shares.yesSharesOwned)}</SummaryRow>}
+                {shares.noSharesOwned > 0 && <SummaryRow label={`${noLabel} shares`}>{formatNumber(shares.noSharesOwned)}</SummaryRow>}
+                <SummaryRow label="Position value"><CoinAmount value={positionValue} /></SummaryRow>
+                {(shares.noSellableValue > 0 || shares.yesSellableValue > 0) && (
+                    <SummaryRow label="Sellable now" strong>
+                        <CoinAmount value={selectedSellableValue || Math.max(shares.noSellableValue, shares.yesSellableValue)} />
+                    </SummaryRow>
+                )}
+            </dl>
+            {sellUnavailableNotice && <InlineAlert tone="warning">{sellUnavailableNotice}</InlineAlert>}
+            {sellableOutcomes.length > 0 && (
                 <>
-                    <div className="flex justify-center space-x-4 mb-4">
-                        {shares.noSharesOwned > 0 &&
-                            <SharesBadge type="NO" count={shares.noSharesOwned} label={noLabel} />}
-                        {shares.yesSharesOwned > 0 &&
-                            <SharesBadge type="YES" count={shares.yesSharesOwned} label={yesLabel} />}
-                    </div>
-                    {(shares.noSharesOwned > 0 || shares.yesSharesOwned > 0) && (
-                        <div className="text-center text-lg mt-2">
-                            <span className="font-bold">Position Value: </span>
-                            <span className="text-green-300">{positionValue}</span>
-                        </div>
-                    )}
-                    {(shares.noSellableValue > 0 || shares.yesSellableValue > 0) && (
-                        <div className="text-center text-lg mt-2">
-                            <span className="font-bold">Sellable Value: </span>
-                            <span className="text-green-300">{selectedSellableValue || Math.max(shares.noSellableValue, shares.yesSellableValue)}</span>
-                        </div>
-                    )}
-                    {sellUnavailableNotice && (
-                        <div className="mt-3 rounded-lg border border-amber-300/70 bg-amber-950/40 p-3 text-sm leading-relaxed text-amber-50">
-                            {sellUnavailableNotice}
-                        </div>
-                    )}
-                    <div className="border-t border-gray-200 my-2"></div>
-                    <div className="flex items-center space-x-4 mb-4">
-                        <div>
-                            <h2 className="text-xl">Sale Order</h2>
-                        </div>
-                        <SaleInputAmount
-                            value={sellAmount}
-                            onChange={handleSellAmountChange}
-                            max={selectedSellableValue || 1}
-                            disabled={isActionDisabled}
+                    {sellableOutcomes.length > 1 && (
+                        <OutcomePicker
+                            legend="Sell"
+                            value={selectedOutcome}
+                            onChange={(o) => {
+                                setSelectedOutcome(o);
+                                setSaleQuote(null);
+                                setQuoteError(null);
+                                setActionError('');
+                            }}
+                            yesLabel={yesLabel}
+                            noLabel={noLabel}
+                            extra={{ YES: `${formatNumber(shares.yesSharesOwned)} shares`, NO: `${formatNumber(shares.noSharesOwned)} shares` }}
                         />
-                    </div>
+                    )}
+                    <AmountField
+                        label="Sale amount"
+                        value={sellAmount}
+                        onChange={handleSellAmountChange}
+                        max={selectedSellableValue || undefined}
+                        disabled={isActionDisabled}
+                        quickAdds={[]}
+                        hint={selectedSellableValue > 0 ? `Up to ${formatNumber(selectedSellableValue)} credits can be sold now.` : undefined}
+                    />
                     <SaleQuotePanel
                         quote={saleQuote}
                         quoteError={quoteError}
@@ -240,47 +272,33 @@ const SellSharesLayout = ({ marketId, market, token, onTransactionSuccess }) => 
                             requestSaleQuote(selectedOutcome, amount);
                         }}
                     />
-                    <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-                        {shares.noSharesOwned > 0 && outcomeIsSellable('NO') &&
-                            <SaleActionGroup
-                                outcome="NO"
-                                disabled={isActionDisabled}
-                                isQuoteLoading={isQuoteLoading && selectedOutcome === 'NO'}
-                                onTerms={() => requestSaleQuote('NO')}
-                                onSubmit={() => {
-                                    setSelectedOutcome('NO');
-                                    handleSaleSubmission('NO');
-                                }}
-                            />}
-                        {shares.yesSharesOwned > 0 && outcomeIsSellable('YES') &&
-                            <SaleActionGroup
-                                outcome="YES"
-                                disabled={isActionDisabled}
-                                isQuoteLoading={isQuoteLoading && selectedOutcome === 'YES'}
-                                onTerms={() => requestSaleQuote('YES')}
-                                onSubmit={() => {
-                                    setSelectedOutcome('YES');
-                                    handleSaleSubmission('YES');
-                                }}
-                            />}
+                    {showFeeSection && (
+                        <dl className="text-body-sm">
+                            <SummaryRow label="Trading fee"><CoinAmount value={feeData.sellSharesFee} /></SummaryRow>
+                        </dl>
+                    )}
+                    {actionError && <InlineAlert>{actionError}</InlineAlert>}
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+                        <button
+                            type="button"
+                            className="btn btn-lg btn-secondary"
+                            disabled={isActionDisabled || !activeOutcome}
+                            onClick={() => requestSaleQuote(activeOutcome)}
+                        >
+                            {isQuoteLoading ? 'Previewing…' : 'Preview'}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={isActionDisabled || !activeOutcome}
+                            className={`btn btn-lg ${activeOutcome === 'NO' ? 'btn-no' : activeOutcome === 'YES' ? 'btn-yes' : 'btn-secondary'}`}
+                        >
+                            <span className="truncate">{isSubmitting ? 'Selling…' : activeOutcome ? `Sell ${activeLabel}` : 'Choose shares'}</span>
+                        </button>
                     </div>
                 </>
             )}
-
-            {showFeeSection && (
-                <>
-                <div className="border-t border-gray-200 my-2"></div>
-                <div className="mb-4">
-                    <p className="text-sm text-gray-300">
-                        Trading Fee (Selling Share): {feeData.sellSharesFee}
-                    </p>
-                </div>
-                </>
-            )}
-        </div>
+        </form>
     );
-
-
 };
 
 const normalizeShares = (data) => {
@@ -322,11 +340,7 @@ export const SaleQuotePanel = ({ quote, quoteError, isLoading, selectedOutcome, 
     }
 
     if (isLoading) {
-        return (
-            <div className="mb-4 rounded-lg border border-blue-700 bg-blue-950/40 p-3 text-sm text-blue-100">
-                Calculating sale preview...
-            </div>
-        );
+        return <p className="text-body-sm text-fg-muted" role="status">Calculating sale preview…</p>;
     }
 
     if (quoteError) {
@@ -334,7 +348,8 @@ export const SaleQuotePanel = ({ quote, quoteError, isLoading, selectedOutcome, 
         const details = typeof quoteError === 'object' ? quoteError.details : null;
         return (
             <div
-                className="mb-4 rounded-lg border border-red-400 bg-red-950/40 p-3 text-sm text-red-100"
+                role="alert"
+                className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg"
                 data-testid="sale-quote-error"
             >
                 <p>{message}</p>
@@ -348,68 +363,38 @@ export const SaleQuotePanel = ({ quote, quoteError, isLoading, selectedOutcome, 
     }
 
     const coverageLabel = Math.round((Number(quote.dustCapCoverage) || 0) * 100);
-    const panelTone = quote.allowed
-        ? 'border-emerald-400/50 bg-emerald-950/30 text-emerald-50'
-        : 'border-amber-300/70 bg-amber-950/40 text-amber-50';
 
     return (
-        <div className={`mb-4 rounded-lg border p-3 text-sm ${panelTone}`}>
+        <section aria-label="Sale preview" className={`rounded-md border px-3 py-3 text-body-sm ${quote.allowed ? 'border-border-subtle bg-surface-2' : 'border-warning/40 bg-warning-subtle'}`}>
             <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold">Sale Preview</h3>
-                <span className="rounded-full bg-white/10 px-2 py-1 text-xs">
-                    {quote.allowed ? 'Allowed' : 'Adjust amount'}
-                </span>
+                <h3 className="font-semibold text-fg">Sale preview</h3>
+                <span className={quote.allowed ? 'chip chip-yes' : 'chip chip-warning'}>{quote.allowed ? 'Allowed' : 'Adjust amount'}</span>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <dl className="space-y-1.5">
                 <QuoteMetric label="Sale order" value={quote.requestedCredits} />
-                <QuoteMetric label="Credits received" value={quote.netProceeds ?? quote.saleValue} />
+                <QuoteMetric label="Credits received" value={quote.netProceeds ?? quote.saleValue} strong />
                 <QuoteMetric label="Shares sold" value={quote.sharesSold} />
                 <QuoteMetric label="Dust fee" value={`${quote.dust} / ${quote.maxDust}`} />
                 <QuoteMetric label="Value per share" value={quote.valuePerShare} />
                 <QuoteMetric label="Dust coverage" value={`${coverageLabel}%`} />
-            </div>
-            <p className="mt-3 text-xs leading-relaxed">{quote.message}</p>
-            <p className="mt-2 text-xs leading-relaxed opacity-80">
-                Informational only. Dust fee amounts not guaranteed if trade volume is currently high.
+            </dl>
+            {quote.message && <p className="mt-3 text-caption text-fg-secondary">{quote.message}</p>}
+            <p className="mt-1 text-caption text-fg-muted">
+                For information only. Dust fees can change when trading volume is high.
             </p>
             {!quote.allowed && quote.suggestedAmounts?.length > 0 && (
                 <div className="mt-3">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide">Try a valid amount</p>
+                    <p className="mb-2 text-caption font-semibold text-fg-secondary">Try a valid amount</p>
                     <div className="flex flex-wrap gap-2">
                         {quote.suggestedAmounts.map((amount) => (
-                            <button
-                                type="button"
-                                key={amount}
-                                onClick={() => onSelectAmount(amount)}
-                                className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold hover:bg-white/25"
-                            >
+                            <button type="button" key={amount} onClick={() => onSelectAmount(amount)} className="btn btn-sm btn-secondary tabular">
                                 {amount}
                             </button>
                         ))}
                     </div>
                 </div>
             )}
-        </div>
-    );
-};
-
-const SaleActionGroup = ({ outcome, disabled, isQuoteLoading, onTerms, onSubmit }) => {
-    return (
-        <div className="flex w-full flex-col gap-2 rounded-lg border border-white/10 bg-white/5 p-2">
-            <ConfirmSaleButton
-                onClick={onSubmit}
-                selectedDirection={outcome}
-                disabled={disabled || isQuoteLoading}
-            />
-            <button
-                type="button"
-                onClick={onTerms}
-                disabled={disabled || isQuoteLoading}
-                className={`w-full rounded border border-blue-200/60 px-4 py-2 text-sm font-semibold text-blue-50 hover:bg-white/10 ${disabled || isQuoteLoading ? 'cursor-not-allowed opacity-50' : ''}`}
-            >
-                {isQuoteLoading ? 'Loading Terms' : 'Terms'}
-            </button>
-        </div>
+        </section>
     );
 };
 
@@ -431,11 +416,11 @@ export const ProjectionErrorDetails = ({ details }) => {
     return (
         <div className="mt-3 space-y-2" data-testid="projection-error-details">
             {details.hint && (
-                <details className="rounded-md bg-white/10 px-3 py-2">
-                    <summary className="cursor-pointer text-sm font-semibold text-red-50">
+                <details className="rounded-sm bg-surface-1/60 px-3 py-2">
+                    <summary className="cursor-pointer text-body-sm font-semibold text-fg">
                         More info
                     </summary>
-                    <p className="mt-2 text-xs leading-relaxed text-red-50/90">{details.hint}</p>
+                    <p className="mt-2 text-caption text-fg-secondary">{details.hint}</p>
                 </details>
             )}
             <dl className="space-y-2">
@@ -443,12 +428,12 @@ export const ProjectionErrorDetails = ({ details }) => {
                     <div
                         key={label}
                         data-testid={`projection-error-detail-${label.toLowerCase().replace(/\s+/g, '-')}`}
-                        className="flex items-start justify-between gap-3 rounded-md bg-white/10 px-3 py-2"
+                        className="flex items-start justify-between gap-3 rounded-sm bg-surface-1/60 px-3 py-2"
                     >
-                        <dt className="min-w-0 break-words text-[0.7rem] uppercase leading-snug opacity-75">
+                        <dt className="min-w-0 break-words text-caption text-fg-secondary">
                             {label}
                         </dt>
-                        <dd className="shrink-0 text-right font-semibold">{value}</dd>
+                        <dd className="shrink-0 text-right font-semibold tabular">{value}</dd>
                     </div>
                 ))}
             </dl>
@@ -456,10 +441,10 @@ export const ProjectionErrorDetails = ({ details }) => {
     );
 };
 
-const QuoteMetric = ({ label, value }) => (
-    <div className="rounded-md bg-white/10 px-3 py-2">
-        <p className="text-[0.7rem] uppercase tracking-wide opacity-75">{label}</p>
-        <p className="font-semibold">{value}</p>
+const QuoteMetric = ({ label, value, strong = false }) => (
+    <div className="flex items-baseline justify-between gap-3">
+        <dt className="text-fg-muted">{label}</dt>
+        <dd className={`tabular ${strong ? 'font-semibold text-fg' : 'text-fg-secondary'}`}>{value}</dd>
     </div>
 );
 
