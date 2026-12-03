@@ -85,6 +85,7 @@ const PortfolioTabContent = ({ username }) => {
                                     <span className='flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center'>
                                         {position.yesSharesOwned > 0 && <span className='rounded-md bg-yes/15 px-2 py-1 text-caption font-semibold tabular text-yes'>Yes · {formatNumber(position.yesSharesOwned)}</span>}
                                         {position.noSharesOwned > 0 && <span className='rounded-md bg-no/15 px-2 py-1 text-caption font-semibold tabular text-no'>No · {formatNumber(position.noSharesOwned)}</span>}
+                                        {!(position.yesSharesOwned > 0) && !(position.noSharesOwned > 0) && <span className='text-caption text-fg-muted'>—</span>}
                                     </span>
                                     <span className='sr-only'>shares</span>
                                 </Link>

@@ -54,7 +54,7 @@ const useProfileStats = (username, token) => {
       const f = (fin?.result ?? fin)?.financial;
       const items = (portfolio?.result ?? portfolio)?.portfolioItems;
       const spendable = (credit?.result ?? credit)?.credit;
-      setStats({ financial: f || null, positions: Array.isArray(items) ? items.length : null, spendable: spendable ?? null });
+      setStats({ financial: f || null, positions: Array.isArray(items) ? items.filter((it) => (Number(it.yesSharesOwned) || 0) + (Number(it.noSharesOwned) || 0) > 0).length : null, spendable: spendable ?? null });
     });
     return () => {
       live = false;
@@ -102,7 +102,7 @@ export const ProfileHeader = ({ userData, eyebrow, actions }) => {
         <StatTile label='Total profit' tone={!f || !profit ? 'text-fg' : profit > 0 ? 'text-yes' : 'text-no'}>
           {f ? `${profit > 0 ? '+' : ''}${formatNumber(profit || 0)}` : '—'}
         </StatTile>
-        <StatTile label='Open positions'>{stats?.positions ?? '—'}</StatTile>
+        <StatTile label='Positions'>{stats?.positions ?? '—'}</StatTile>
       </dl>}
     </header>
   );
