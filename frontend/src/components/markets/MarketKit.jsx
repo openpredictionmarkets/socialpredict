@@ -1,18 +1,16 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { getMarketLabels } from '../../utils/labelMapping';
 import Icon from '../ui/Icon';
 import { API_URL } from '../../config';
+import { backgroundJson } from '../../api/backgroundFetch';
 import { normalizeProbabilityChanges } from '../../pages/markets/discovery';
 import { TOPIC_TILE_CLASS } from './topics';
 
 export const pct = (p) => `${Math.round((Number(p) || 0) * 100)}%`;
 
 // User-entered outcome labels sometimes carry pictographs ("BULL 🚀"); buttons show the words only.
-export const outcomeText = (raw, fallback) => {
-  const clean = String(raw || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
-  return clean && clean.toUpperCase() !== fallback.toUpperCase() ? clean : fallback;
-};
-export const yesText = (market) => outcomeText(market?.yesLabel, 'Yes');
-export const noText = (market) => outcomeText(market?.noLabel, 'No');
+export const yesText = (market) => getMarketLabels(market).yes;
+export const noText = (market) => getMarketLabels(market).no;
 
 export const TopicTile = ({ topic, size = 40, className = '' }) => (
   <span
@@ -99,8 +97,7 @@ export const fetchHistory = (marketId) => {
   if (!historyCache.has(marketId)) {
     historyCache.set(
       marketId,
-      fetch(`${API_URL}/v0/markets/${marketId}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('history'))))
+      backgroundJson(`${API_URL}/v0/markets/${marketId}`)
         .then((body) => historyFromDetails(body?.result ?? body))
         .catch(() => {
           historyCache.delete(marketId);

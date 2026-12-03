@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_URL } from '../../config';
+import { backgroundJson } from '../../api/backgroundFetch';
 import { searchMarkets } from '../../api/marketsApi';
 import { groupMarketRows } from '../../helpers/marketGroups';
 import { topicForMarket } from './topics';
@@ -151,8 +152,7 @@ export const fetchGroup = (groupId) => {
   if (!groupCache.has(groupId)) {
     groupCache.set(
       groupId,
-      fetch(`${API_URL}/v0/market-groups/${groupId}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('group'))))
+      backgroundJson(`${API_URL}/v0/market-groups/${groupId}`)
         .then((body) => {
           const data = unwrap(body);
           const answers = (data.answers || []).map((a) => {

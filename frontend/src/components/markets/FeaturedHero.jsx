@@ -19,7 +19,7 @@ export const cardFromPin = ({ details }) => {
 };
 
 const Slide = ({ card }) => {
-  const wide = useMediaQuery('(min-width: 1024px)');
+  const wide = useMediaQuery('(min-width: 1280px)');
   const group = useGroup(card.kind === 'group' ? card.groupId : null, card.kind === 'group');
   const histories = useHistories(card.kind === 'binary' ? [card.marketId] : []);
   const history = card.kind === 'binary' ? histories[card.marketId] : null;
@@ -31,7 +31,7 @@ const Slide = ({ card }) => {
   const delta = changeOver(history);
 
   return (
-    <div className='grid flex-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
+    <div className='grid flex-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
       <div className='flex flex-col'>
         {card.kind === 'group' ? (
           <ul className='divide-y divide-border-subtle'>
@@ -75,9 +75,9 @@ const Slide = ({ card }) => {
       </div>
       <div className='min-w-0'>
         {series.length > 0 ? (
-          <ProbabilityChart series={series} height={wide ? 300 : 180} rangeClass='justify-end' />
+          <ProbabilityChart series={series} height={wide ? 300 : 200} rangeClass='justify-end' />
         ) : (
-          <div className='animate-pulse rounded-md bg-surface-2' style={{ height: wide ? 300 : 180 }} aria-hidden='true' />
+          <div className='animate-pulse rounded-md bg-surface-2' style={{ height: wide ? 300 : 200 }} aria-hidden='true' />
         )}
       </div>
     </div>
@@ -163,7 +163,7 @@ export const RailList = ({ title, icon, rows, empty }) => (
 // Movers need each market's history; only the most-traded open binaries are checked.
 export const useMovers = (cards, limit = 4) => {
   const candidates = useMemo(
-    () => cards.filter((c) => c.kind === 'binary' && isOpen(c.market)).sort((a, b) => b.volume - a.volume).slice(0, 16),
+    () => cards.filter((c) => c.kind === 'binary' && isOpen(c.market)).sort((a, b) => b.volume - a.volume).slice(0, 8),
     [cards],
   );
   const histories = useHistories(candidates.map((c) => c.marketId));
