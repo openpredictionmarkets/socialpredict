@@ -39,23 +39,30 @@ const layoutQuery = (slug, enabled = true) => ({
   enabled,
 });
 
+const NO_TOPICS = [];
+
 // Until the CMS copy arrives (or if it fails) the page uses the topic's fallback, never the previous topic's copy.
+// The topic tabs come from the top-level layout, so they stay put while a topic's own layout loads.
 const useDiscoveryLayout = (topicSlug, tagsBySlug) => {
   const page = useQuery(layoutQuery(topicSlug || 'markets'));
   const top = useQuery(layoutQuery('markets', Boolean(topicSlug)));
-  const settled = !page.isPending && (!topicSlug || !top.isPending);
-  return useMemo(() => {
+  const nav = topicSlug ? top : page;
+  const topics = useMemo(() => {
+    if (nav.isPending) return NO_TOPICS;
+    const layout = normalizeDiscoveryLayout(nav.data || {}, {});
+    return layout.featuredTopicsEnabled
+      ? attachTagsToPins(layout.pins || [], tagsBySlug).filter((p) => p.pinType === 'discovery_page' && p.targetPageSlug)
+      : NO_TOPICS;
+  }, [nav.isPending, nav.data, tagsBySlug]);
+  const layout = useMemo(() => {
     const fallback = topicSlug
       ? { title: slugTitle(topicSlug), primaryTagSlug: topicSlug, searchScope: 'tag', featuredMarketsEnabled: true }
       : {};
-    if (!settled) return { layout: topicSlug ? normalizeDiscoveryLayout({}, fallback) : defaultDiscoveryLayout, topics: [] };
-    const layout = normalizeDiscoveryLayout(page.data || {}, fallback);
-    const nav = topicSlug ? normalizeDiscoveryLayout(top.data || {}, {}) : layout;
-    const topics = nav.featuredTopicsEnabled
-      ? attachTagsToPins(nav.pins || [], tagsBySlug).filter((p) => p.pinType === 'discovery_page' && p.targetPageSlug)
-      : [];
-    return { layout: { ...layout, pins: sortBySortOrder(layout.pins || []) }, topics };
-  }, [settled, page.data, top.data, topicSlug, tagsBySlug]);
+    if (page.isPending) return topicSlug ? normalizeDiscoveryLayout({}, fallback) : defaultDiscoveryLayout;
+    const loaded = normalizeDiscoveryLayout(page.data || {}, fallback);
+    return { ...loaded, pins: sortBySortOrder(loaded.pins || []) };
+  }, [page.isPending, page.data, topicSlug]);
+  return useMemo(() => ({ layout, topics }), [layout, topics]);
 };
 
 const TopicTabs = ({ topics, current }) => {
