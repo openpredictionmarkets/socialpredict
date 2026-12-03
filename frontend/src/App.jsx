@@ -1,6 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, useLocation } from 'react-router-dom';
-import MockRoutes from './mockups/MockRoutes';
+import { BrowserRouter as Router } from 'react-router-dom';
 import { ErrorBoundary } from 'react-error-boundary';
 import { AuthProvider } from './helpers/AuthContent';
 import AppRoutes from './helpers/AppRoutes';
@@ -30,9 +29,6 @@ function ErrorFallback({ error, resetErrorBoundary }) {
 }
 
 function Shell() {
-  const location = useLocation();
-  // Design-direction mockups bring their own chrome.
-  if (location.pathname.startsWith('/mock')) return <MockRoutes />;
   return (
     <div className='flex min-h-dvh flex-col bg-canvas text-fg'>
       <a href='#main' className='skip-link'>
