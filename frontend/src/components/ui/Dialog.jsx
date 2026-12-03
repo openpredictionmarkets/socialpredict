@@ -102,12 +102,12 @@ const Dialog = ({
           rounded-t-3xl sm:rounded-3xl ${isSheet ? 'md:rounded-3xl' : ''} sm:m-4 animate-[sp-rise_280ms_cubic-bezier(0.2,0,0,1)] focus:outline-none ${className}`}
       >
         <div className='flex items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6'>
-          <div className='min-w-0'>
-            <h2 id={titleId} className={hideTitle ? 'sr-only' : 'text-[1.125rem] font-bold tracking-[-0.01em] text-fg'}>
+          <div className='min-w-0 flex-1'>
+            <h2 id={titleId} className={hideTitle ? 'sr-only' : 'text-[1.125rem] font-bold tracking-[-0.01em] text-fg wrap-anywhere'}>
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className='mt-1 text-body-sm text-fg-muted'>
+              <p id={descriptionId} className='mt-1 text-body-sm text-fg-muted wrap-anywhere'>
                 {description}
               </p>
             )}
@@ -115,7 +115,7 @@ const Dialog = ({
           <button
             type='button'
             onClick={() => onCloseRef.current?.()}
-            className='-mr-2 -mt-1 inline-flex h-10 w-10 items-center justify-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg'
+            className='-mr-2 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg'
             aria-label='Close'
           >
             <Icon name='close' />

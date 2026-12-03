@@ -94,7 +94,7 @@ const MarketAbout = ({ description = '', amendments = [], canAmend, token, marke
         <div>
           <p className={`max-w-prose whitespace-pre-wrap text-body text-fg-secondary wrap-anywhere ${expanded ? '' : 'line-clamp-5'}`}>{text}</p>
           {text.length > LONG_DESCRIPTION && (
-            <button type='button' onClick={() => setExpanded((v) => !v)} className='link mt-2 text-body-sm' aria-expanded={expanded}>
+            <button type='button' onClick={() => setExpanded((v) => !v)} className='link mt-2 inline-flex min-h-6 items-center text-body-sm' aria-expanded={expanded}>
               {expanded ? 'Show less' : 'Show full description'}
             </button>
           )}

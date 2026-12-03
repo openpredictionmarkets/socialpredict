@@ -63,7 +63,7 @@ export const DetailHeader = ({ topic, title, status, tags = [], volume, traders,
       <div className='min-w-0 flex-1'>
         {(status || tags.length > 0) && (
           <div className='mb-2 flex flex-wrap items-center gap-1.5'>
-            {status && <span className={CHIP_CLASS[status.tone] || CHIP_CLASS.neutral}>{status.label}</span>}
+            {status && <span className={CHIP_CLASS[status.tone] || CHIP_CLASS.neutral}><span className='truncate'>{status.label}</span></span>}
             {tags.filter((t) => t.slug && t.slug !== topic.slug).slice(0, 3).map((t) => (
               <Link key={t.slug} to={`/markets/topic/${t.slug}`} className='rounded-full bg-surface-2 px-2.5 py-0.5 text-caption font-medium text-fg-secondary hover:text-fg'>
                 {t.displayName || t.slug}
@@ -110,7 +110,7 @@ export const TicketCard = ({ topic, title, subtitle, children, className = '' })
 
 export const ClosedTicket = ({ status, children }) => (
   <div className='space-y-2 py-2 text-center'>
-    {status && <span className={CHIP_CLASS[status.tone] || CHIP_CLASS.neutral}>{status.label}</span>}
+    {status && <span className={CHIP_CLASS[status.tone] || CHIP_CLASS.neutral}><span className='truncate'>{status.label}</span></span>}
     <p className='text-body-sm text-fg-secondary'>{children}</p>
   </div>
 );

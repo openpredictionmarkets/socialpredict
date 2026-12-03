@@ -739,7 +739,7 @@ const AdminMarketQueue = ({ status }) => {
                   disabled={disabled || busyMarketId === key}
                   onClick={() => toggleMarketTag(market, tag.slug)}
                   aria-pressed={selected}
-                  className={`inline-flex h-8 items-center gap-1 rounded-sm border px-2.5 text-caption font-semibold transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`inline-flex h-8 max-w-full items-center gap-1 rounded-sm border px-2.5 text-caption font-semibold transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50 ${
                     selected
                       ? 'border-fg bg-surface-3 text-fg'
                       : 'border-border-subtle bg-surface-1 text-fg-secondary hover:border-border-strong'
@@ -747,8 +747,7 @@ const AdminMarketQueue = ({ status }) => {
                   title={disabled ? `A market can have up to ${maxMarketTagsPerMarket} active tags.` : tag.description || tag.displayName}
                 >
                   {selected && <Icon name='check' size={14} aria-hidden='true' />}
-                  {tag.displayName || tag.slug}
-                  {!tag.isActive ? ' (inactive)' : ''}
+                  <span className='truncate'>{tag.displayName || tag.slug}{!tag.isActive ? ' (inactive)' : ''}</span>
                 </button>
               );
             })}
@@ -1877,11 +1876,11 @@ const MarketTaxonomyAdmin = () => {
 
       <div className="grid grid-cols-1 gap-3">
         {tags.map((tag) => (
-          <div key={tag.slug} className="panel panel-pad grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr),auto] md:items-center">
-            <div>
+          <div key={tag.slug} className="panel panel-pad grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1fr),auto] md:items-center">
+            <div className="min-w-0">
               <MarketTagChips tags={[tag]} />
-              <div className="mt-1 font-mono text-caption text-fg-muted">{tag.slug}</div>
-              {tag.description && <p className="mt-1 text-body-sm text-fg-secondary">{tag.description}</p>}
+              <div className="mt-1 font-mono text-caption text-fg-muted wrap-anywhere">{tag.slug}</div>
+              {tag.description && <p className="mt-1 text-body-sm text-fg-secondary wrap-anywhere">{tag.description}</p>}
               {!tag.isActive && <p className="mt-2 text-caption text-warning">Inactive tags stay visible on historical markets and layouts but cannot be newly assigned.</p>}
             </div>
             <button

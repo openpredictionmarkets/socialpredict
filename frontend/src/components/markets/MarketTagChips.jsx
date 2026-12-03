@@ -31,10 +31,10 @@ const MarketTagChips = ({ tags = [], className = '' }) => {
       {visibleTags.map((tag) => (
         <span
           key={tag.slug || tag.displayName}
-          className={`inline-flex items-center rounded-badge px-2 py-0.5 text-micro font-semibold ${marketTagChipClassFor(tag)}`}
+          className={`inline-flex max-w-full items-center rounded-badge px-2 py-0.5 text-micro font-semibold ${marketTagChipClassFor(tag)}`}
           title={tag.description || tag.displayName || tag.slug}
         >
-          {tag.displayName || tag.slug}
+          <span className="truncate">{tag.displayName || tag.slug}</span>
         </span>
       ))}
     </div>

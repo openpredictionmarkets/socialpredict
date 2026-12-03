@@ -202,7 +202,7 @@
 
   /* Status chips: always text + color, never color alone */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-badge px-2 py-0.5 text-micro font-semibold whitespace-nowrap;
+    @apply inline-flex max-w-full items-center gap-1 rounded-badge px-2 py-0.5 text-micro font-semibold whitespace-nowrap;
   }
   .chip-neutral {
     @apply bg-surface-3 text-fg-secondary;
