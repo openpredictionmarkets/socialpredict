@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
 import { API_URL } from '../../config';
+import LoadingSpinner from '../../components/loaders/LoadingSpinner';
+import { InlineAlert } from '../../components/trade/TradeFields';
 
 const descriptionGuidance = 'Aim for 110-160 characters. The backend allows up to 220 characters.';
 const imageGuidance = 'Upload a PNG, JPEG, or WebP up to 5 MB. Recommended dimensions are 1200x630px.';
@@ -54,9 +56,9 @@ function SocialShareEditor() {
 
   const descriptionLength = settings.defaultDescription.length;
   const descriptionTone = useMemo(() => {
-    if (descriptionLength === 0) return 'text-gray-400';
-    if (descriptionLength < 110 || descriptionLength > 160) return 'text-amber-300';
-    return 'text-green-300';
+    if (descriptionLength === 0) return 'text-fg-muted';
+    if (descriptionLength < 110 || descriptionLength > 160) return 'text-warning';
+    return 'text-yes';
   }, [descriptionLength]);
   const previewCacheKey = settings.updatedAt || settings.version;
   const previewImageUrl = useMemo(() => {
@@ -139,160 +141,157 @@ function SocialShareEditor() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-primary-background p-8">
-        <div className="max-w-4xl mx-auto">
-          <p className="text-fg">Loading social share settings...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner label='Loading social share settings' />;
   }
 
   return (
-    <div className="min-h-screen bg-primary-background p-8">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-blue-300">CMS</p>
-          <h1 className="text-3xl font-bold text-fg mt-2">Social Share Settings</h1>
-          <p className="text-gray-300 mt-2 max-w-3xl">
-            Configure the default Open Graph image, fallback description, and site name used by public market share cards.
-          </p>
-        </div>
+    <div className='max-w-5xl space-y-5'>
+      <div>
+        <h3 className='text-title-sm font-semibold text-fg'>Social share settings</h3>
+        <p className='mt-1 max-w-prose text-body-sm text-fg-secondary'>
+          Configure the default Open Graph image, fallback description, and site name used by public market share cards.
+        </p>
+      </div>
 
-        {message && (
-          <div className="bg-green-600 text-white p-4 rounded">
-            {message}
+      {message && <InlineAlert tone='success'>{message}</InlineAlert>}
+      {error && <InlineAlert>{error}</InlineAlert>}
+
+      <div className='grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]'>
+        <div className='panel panel-pad min-w-0 space-y-5'>
+          <div>
+            <label htmlFor='share-site-name' className='field-label'>
+              Site name
+            </label>
+            <input
+              id='share-site-name'
+              type='text'
+              maxLength={80}
+              value={settings.siteName}
+              onChange={(e) => handleInputChange('siteName', e.target.value)}
+              className='input'
+              placeholder='SocialPredict'
+            />
           </div>
-        )}
 
-        {error && (
-          <div className="bg-red-600 text-white p-4 rounded">
-            {error}
+          <div>
+            <div className='flex items-baseline justify-between gap-4'>
+              <label htmlFor='share-description' className='field-label'>
+                Default description
+              </label>
+              <span className={`text-caption tabular ${descriptionTone}`}>{descriptionLength}/220</span>
+            </div>
+            <textarea
+              id='share-description'
+              maxLength={220}
+              rows={4}
+              value={settings.defaultDescription}
+              onChange={(e) => handleInputChange('defaultDescription', e.target.value)}
+              aria-describedby='share-description-hint'
+              className='input'
+              placeholder='Prediction markets for the social web'
+            />
+            <p id='share-description-hint' className='field-hint'>
+              {descriptionGuidance}
+            </p>
           </div>
-        )}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="bg-gray-800 rounded-lg p-6 space-y-6 border border-gray-700">
+          <div className='space-y-4'>
             <div>
-              <label className="block text-fg font-semibold mb-2">Site Name</label>
+              <label htmlFor='share-image-file' className='field-label'>
+                Default Open Graph image
+              </label>
               <input
-                type="text"
-                maxLength={80}
-                value={settings.siteName}
-                onChange={(e) => handleInputChange('siteName', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
-                placeholder="SocialPredict"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between gap-4 mb-2">
-                <label className="block text-fg font-semibold">Default Description</label>
-                <span className={`text-sm ${descriptionTone}`}>{descriptionLength}/220</span>
-              </div>
-              <textarea
-                maxLength={220}
-                rows={4}
-                value={settings.defaultDescription}
-                onChange={(e) => handleInputChange('defaultDescription', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
-                placeholder="Prediction markets for the social web"
-              />
-              <p className="text-gray-400 text-sm mt-2">{descriptionGuidance}</p>
-            </div>
-
-            <div>
-              <label className="block text-fg font-semibold mb-2">Default Open Graph Image</label>
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
+                id='share-image-file'
+                type='file'
+                accept='image/png,image/jpeg,image/webp'
                 onChange={handleImageUpload}
                 disabled={uploading}
-                className="block w-full text-sm text-gray-300 file:mr-4 file:rounded file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-blue-700 disabled:opacity-50"
+                aria-describedby='share-image-hint'
+                className='block w-full min-w-0 text-body-sm text-fg-secondary file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-border-subtle file:bg-surface-2 file:px-3 file:text-body-sm file:font-semibold file:text-fg hover:file:bg-surface-3 disabled:opacity-50'
               />
-              <p className="text-gray-400 text-sm mt-2">
-                {uploading ? 'Uploading image...' : imageGuidance}
+              <p id='share-image-hint' className='field-hint'>
+                {uploading ? 'Uploading image…' : imageGuidance}
               </p>
-              <label className="flex items-start gap-3 mt-4 rounded border border-amber-500/40 bg-amber-950/40 p-3 text-sm text-amber-100">
-                <input
-                  type="checkbox"
-                  checked={settings.imageEnabled}
-                  onChange={(e) => handleInputChange('imageEnabled', e.target.checked)}
-                  className="mt-1 h-4 w-4"
-                />
-                <span>
-                  <span className="block font-semibold text-amber-50">Include image metadata on shared market pages</span>
-                  <span className="block mt-1">
-                    Turn this off if public link previews are creating too much image traffic. Market pages will still share title, description, and URL metadata.
-                  </span>
-                </span>
-              </label>
-              <label className="block text-fg font-semibold mt-4 mb-2">Current Image URL</label>
+            </div>
+            <label className='flex cursor-pointer items-start gap-3 rounded-md border border-warning/40 bg-warning-subtle p-3 text-body-sm text-fg'>
               <input
-                type="text"
+                type='checkbox'
+                checked={settings.imageEnabled}
+                onChange={(e) => handleInputChange('imageEnabled', e.target.checked)}
+                className='mt-0.5 h-4 w-4 shrink-0 accent-accent'
+              />
+              <span>
+                <span className='block font-semibold'>Include image metadata on shared market pages</span>
+                <span className='mt-1 block text-fg-secondary'>
+                  Turn this off if public link previews are creating too much image traffic. Market pages will still share title, description, and URL metadata.
+                </span>
+              </span>
+            </label>
+            <div>
+              <label htmlFor='share-image-url' className='field-label'>
+                Current image URL
+              </label>
+              <input
+                id='share-image-url'
+                type='text'
                 maxLength={500}
                 value={settings.defaultImageUrl}
                 onChange={(e) => handleInputChange('defaultImageUrl', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
-                placeholder="/og/socialpredict-share.png"
+                aria-describedby='share-image-url-hint'
+                className='input'
+                placeholder='/og/socialpredict-share.png'
               />
-              <p className="text-amber-200 text-sm mt-2">
+              <p id='share-image-url-hint' className='field-hint'>
                 {hostedImageGuidance}
               </p>
             </div>
-
-            <div>
-              <label className="block text-fg font-semibold mb-2">Image Alt Text</label>
-              <input
-                type="text"
-                maxLength={160}
-                value={settings.imageAlt}
-                onChange={(e) => handleInputChange('imageAlt', e.target.value)}
-                className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
-                placeholder="SocialPredict share card"
-              />
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-gray-400">Current Version: {settings.version}</span>
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:opacity-50 text-white px-6 py-2 rounded font-semibold transition-colors"
-              >
-                {saving ? 'Saving...' : 'Save Settings'}
-              </button>
-            </div>
           </div>
 
-          <aside className="bg-gray-900 border border-gray-700 rounded-lg p-5 h-fit">
-            <h2 className="text-fg font-semibold text-lg mb-4">Share Preview</h2>
-            <div className="rounded-lg overflow-hidden border border-gray-700 bg-gray-950">
-              <div className="aspect-[1200/630] bg-gray-800 flex items-center justify-center text-gray-400 text-sm">
-                {settings.imageEnabled && previewImageUrl ? (
-                  <img
-                    key={previewImageUrl}
-                    src={previewImageUrl}
-                    alt={settings.imageAlt || 'Social share preview'}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  settings.imageEnabled ? 'No default image URL' : 'Image metadata disabled'
-                )}
-              </div>
-              <div className="p-4">
-                <p className="text-xs uppercase tracking-wide text-gray-500">Public market card</p>
-                <h3 className="text-fg font-semibold mt-1">Example Market | {settings.siteName || 'SocialPredict'}</h3>
-                <p className="text-gray-300 text-sm mt-2">
-                  {settings.defaultDescription || 'Prediction markets for the social web'}
-                </p>
-              </div>
-            </div>
-            <p className="text-gray-400 text-sm mt-4">
-              Market pages still use the market title and description when present. These settings provide the site name, fallback description, and default image.
-            </p>
-          </aside>
+          <div>
+            <label htmlFor='share-image-alt' className='field-label'>
+              Image alt text
+            </label>
+            <input
+              id='share-image-alt'
+              type='text'
+              maxLength={160}
+              value={settings.imageAlt}
+              onChange={(e) => handleInputChange('imageAlt', e.target.value)}
+              className='input'
+              placeholder='SocialPredict share card'
+            />
+          </div>
+
+          <div className='flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4'>
+            <span className='text-caption text-fg-muted tabular'>Current version: {settings.version}</span>
+            <button type='button' onClick={handleSave} disabled={saving} className='btn btn-primary'>
+              {saving ? 'Saving…' : 'Save settings'}
+            </button>
+          </div>
         </div>
+
+        <aside className='panel panel-pad h-fit min-w-0 space-y-3'>
+          <h4 className='text-body font-semibold text-fg'>Share preview</h4>
+          <div className='overflow-hidden rounded-md border border-border-subtle bg-canvas'>
+            <div className='flex aspect-[1200/630] items-center justify-center bg-surface-2 text-body-sm text-fg-muted'>
+              {settings.imageEnabled && previewImageUrl ? (
+                <img key={previewImageUrl} src={previewImageUrl} alt={settings.imageAlt || 'Social share preview'} className='h-full w-full object-cover' />
+              ) : settings.imageEnabled ? (
+                'No default image URL'
+              ) : (
+                'Image metadata disabled'
+              )}
+            </div>
+            <div className='p-3'>
+              <p className='text-caption text-fg-muted'>Public market card</p>
+              <p className='mt-1 font-semibold text-fg wrap-anywhere'>Example Market | {settings.siteName || 'SocialPredict'}</p>
+              <p className='mt-1 text-body-sm text-fg-secondary wrap-anywhere'>{settings.defaultDescription || 'Prediction markets for the social web'}</p>
+            </div>
+          </div>
+          <p className='text-caption text-fg-muted'>
+            Market pages still use the market title and description when present. These settings provide the site name, fallback description, and default image.
+          </p>
+        </aside>
       </div>
     </div>
   );

@@ -1,7 +1,9 @@
 import { API_URL, DOMAIN_URL } from '../../../config';
 import React, { useState } from 'react';
 import SiteButton from '../../buttons/SiteButtons';
-import { RegularInput } from '../../inputs/InputBar'
+import { RegularInput } from '../../inputs/InputBar';
+import Icon from '../../ui/Icon';
+import { InlineAlert } from '../../trade/TradeFields';
 
 function AdminAddUser() {
     const [username, setUsername] = useState('');
@@ -54,44 +56,50 @@ function AdminAddUser() {
     };
 
     return (
-        <div className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
-            <h1 className="text-2xl font-bold mb-4">Create User</h1>
-                <div className='Center-content-table'>
-                    <form onSubmit={handleSubmit} className="space-y-8">
-                        <RegularInput
-                            type="text"
-                            value={username}
-                            onChange={handleUsernameChange}
-                            placeholder="All lowercase letters and numbers"
-                            required
-                        />
+        <div className="max-w-xl space-y-4">
+            <h3 className="text-title-sm font-semibold text-fg">Create user</h3>
+            <form onSubmit={handleSubmit} className="space-y-3">
+                <div>
+                    <label htmlFor="admin-add-username" className="field-label">Username</label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <div className="min-w-0 flex-1">
+                            <RegularInput
+                                id="admin-add-username"
+                                type="text"
+                                value={username}
+                                onChange={handleUsernameChange}
+                                placeholder="All lowercase letters and numbers"
+                                autoComplete="off"
+                                required
+                            />
+                        </div>
                         <SiteButton type="submit">
-                            Add User
+                            Add user
                         </SiteButton>
-                    </form>
-                    {password && (
-                        <>
-                            <div onClick={handleCopyCredentials} className="mt-4 p-4 bg-blue-500 text-white font-bold text-lg rounded-lg shadow-lg cursor-pointer flex justify-between items-center">
-                                <div>
-                                    <p>Username: {username}</p>
-                                    <p>Password: {password}</p>
-                                </div>
-                                <div className="text-lg">
-                                    📋
-                                </div>
-                                {copied && <p className="text-green-500">COPIED!</p>}
-                            </div>
-                            <div className="mt-24">
-                                <SiteButton onClick={handleReset} className="w-full bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">
-                                    Add Another User
-                                </SiteButton>
-                            </div>
-                        </>
-                    )}
-
-                    {error && <p className="error">{error}</p>}
+                    </div>
                 </div>
-            </div>
+            </form>
+            {password && (
+                <div className="panel panel-pad space-y-4">
+                    <dl className="space-y-1 font-mono text-body-sm">
+                        <div className="flex gap-2"><dt className="text-fg-muted">Username:</dt><dd className="min-w-0 text-fg wrap-anywhere">{username}</dd></div>
+                        <div className="flex gap-2"><dt className="text-fg-muted">Password:</dt><dd className="min-w-0 text-fg wrap-anywhere">{password}</dd></div>
+                    </dl>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={handleCopyCredentials} className="btn btn-sm btn-secondary">
+                            <Icon name={copied ? 'check' : 'key'} size={16} />
+                            {copied ? 'Copied' : 'Copy credentials'}
+                        </button>
+                        <button type="button" onClick={handleReset} className="btn btn-sm btn-ghost">
+                            Add another user
+                        </button>
+                        <span role="status" className="sr-only">{copied ? 'Credentials copied' : ''}</span>
+                    </div>
+                </div>
+            )}
+
+            {error && <InlineAlert>{error}</InlineAlert>}
+        </div>
     );
 }
 

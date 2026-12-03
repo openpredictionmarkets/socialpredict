@@ -26,15 +26,14 @@ function CmsDashboard() {
   ];
 
   return (
-    <section className="bg-primary-background text-fg">
-      <div className="p-6 pb-5">
-        <p className="text-xs uppercase tracking-[0.22em] text-primary-pink">Admin CMS</p>
-        <h1 className="mt-2 text-2xl font-bold">Content And Discovery Management</h1>
-        <p className="mt-2 max-w-3xl text-sm text-gray-300">
-          Manage public homepage content, market discovery layout planning, and social share defaults.
-        </p>
+    <section className='min-w-0 space-y-5' aria-labelledby='cms-heading'>
+      <div>
+        <h2 id='cms-heading' className='section-title'>
+          Content and discovery
+        </h2>
+        <p className='mt-1 max-w-prose text-body-sm text-fg-secondary'>Manage public homepage content, market discovery layout planning, and social share defaults.</p>
       </div>
-      <SiteTabs tabs={tabsData} defaultTab="Market Discovery Layout" />
+      <SiteTabs tabs={tabsData} defaultTab='Market Discovery Layout' label='CMS sections' />
     </section>
   );
 }

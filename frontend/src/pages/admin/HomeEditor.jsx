@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
+import LoadingSpinner from '../../components/loaders/LoadingSpinner';
+import { InlineAlert } from '../../components/trade/TradeFields';
 
 function HomeEditor() {
   const [content, setContent] = useState({
@@ -74,87 +76,62 @@ function HomeEditor() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-primary-background p-8">
-        <div className="max-w-4xl mx-auto">
-          <p className="text-fg">Loading homepage content...</p>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner label='Loading homepage content' />;
   }
 
   return (
-    <div className="min-h-screen bg-primary-background p-8">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-fg mb-8">Edit Homepage</h1>
+    <div className='max-w-4xl space-y-5'>
+      <div>
+        <h3 className='text-title-sm font-semibold text-fg'>Edit homepage</h3>
+        <p className='mt-1 text-body-sm text-fg-secondary'>The title and HTML shown on the public home page. HTML is sanitized on save.</p>
+      </div>
 
-        {message && (
-          <div className="bg-green-600 text-white p-4 rounded mb-4">
-            {message}
-          </div>
-        )}
+      {message && <InlineAlert tone='success'>{message}</InlineAlert>}
+      {error && <InlineAlert>{error}</InlineAlert>}
 
-        {error && (
-          <div className="bg-red-600 text-white p-4 rounded mb-4">
-            {error}
-          </div>
-        )}
+      <div className='panel panel-pad space-y-5'>
+        <div>
+          <label htmlFor='home-title' className='field-label'>
+            Title
+          </label>
+          <input
+            id='home-title'
+            type='text'
+            value={content.title}
+            onChange={(e) => handleInputChange('title', e.target.value)}
+            className='input'
+            placeholder='Homepage title'
+          />
+        </div>
 
-        <div className="bg-gray-800 rounded-lg p-6 space-y-6">
-          {/* Title Field */}
-          <div>
-            <label className="block text-fg font-semibold mb-2">
-              Title
-            </label>
-            <input
-              type="text"
-              value={content.title}
-              onChange={(e) => handleInputChange('title', e.target.value)}
-              className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none"
-              placeholder="Homepage title"
-            />
-          </div>
+        <div>
+          <label htmlFor='home-html' className='field-label'>
+            HTML content
+          </label>
+          <textarea
+            id='home-html'
+            value={content.html}
+            onChange={(e) => handleInputChange('html', e.target.value)}
+            rows={20}
+            className='input font-mono text-caption'
+            placeholder='Enter HTML content…'
+          />
+        </div>
 
-          {/* Content Editor */}
-          <div>
-            <label className="block text-fg font-semibold mb-2">
-              HTML Content
-            </label>
-            <textarea
-              value={content.html}
-              onChange={(e) => handleInputChange('html', e.target.value)}
-              rows={20}
-              className="w-full p-3 bg-gray-700 text-fg rounded border border-gray-600 focus:border-blue-500 focus:outline-none font-mono text-sm"
-              placeholder="Enter HTML content..."
-            />
-          </div>
-
-          {/* Version Info */}
-          <div className="flex items-center justify-between">
-            <span className="text-gray-400">
-              Current Version: {content.version}
-            </span>
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 disabled:opacity-50 text-white px-6 py-2 rounded font-semibold transition-colors"
-            >
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div>
-
-          {/* Preview Section */}
-          {content.html && (
-            <div>
-              <h3 className="text-fg font-semibold mb-2">Preview:</h3>
-              <div
-                className="bg-gray-900 p-4 rounded border prose prose-invert max-w-none"
-                dangerouslySetInnerHTML={{ __html: content.html }}
-              />
-            </div>
-          )}
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <span className='text-caption text-fg-muted tabular'>Current version: {content.version}</span>
+          <button type='button' onClick={handleSave} disabled={saving} className='btn btn-primary'>
+            {saving ? 'Saving…' : 'Save changes'}
+          </button>
         </div>
       </div>
+
+      {content.html && (
+        <section className='space-y-2'>
+          <h4 className='text-body-sm font-semibold text-fg'>Preview</h4>
+          <div className='cms-content panel panel-pad min-w-0 overflow-x-auto' dangerouslySetInnerHTML={{ __html: content.html }} />
+        </section>
+      )}
     </div>
   );
 }

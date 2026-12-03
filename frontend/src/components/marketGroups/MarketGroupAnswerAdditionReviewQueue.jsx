@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import LoadingSpinner from '../loaders/LoadingSpinner';
+import { CHIP_CLASS } from '../ui/Market';
+import { InlineAlert } from '../trade/TradeFields';
 import {
   listMarketGroupAnswerAdditionsForReview,
   reviewMarketGroupAnswerAdditionForSteward,
@@ -107,25 +109,24 @@ export default function MarketGroupAnswerAdditionReviewQueue({
   };
 
   if (loading) {
-    return <LoadingSpinner />;
+    return <LoadingSpinner label='Loading answer options' />;
   }
 
+  const statusChip = (value) => {
+    const v = statusLabel(value);
+    if (v === 'approved') return CHIP_CLASS.yes;
+    if (v === 'rejected') return CHIP_CLASS.no;
+    return CHIP_CLASS.warning;
+  };
+
   return (
-    <div className='grid gap-4'>
-      {error && (
-        <div className='rounded-md bg-red-700 p-3 text-sm text-white'>
-          {error}
-        </div>
-      )}
-      {successMessage && (
-        <div className='rounded-md bg-emerald-700 p-3 text-sm text-white'>
-          {successMessage}
-        </div>
-      )}
+    <div className='grid min-w-0 grid-cols-1 gap-3'>
+      {error && <InlineAlert>{error}</InlineAlert>}
+      {successMessage && <InlineAlert tone='success'>{successMessage}</InlineAlert>}
       {additions.length === 0 && (
-        <div className='rounded-lg border border-gray-700 bg-gray-900/70 p-6 text-center text-gray-300'>
+        <p className='rounded-md border border-dashed border-border-strong p-6 text-center text-body-sm text-fg-muted'>
           {emptyMessage || `No ${normalizedStatus} answer options found.`}
-        </div>
+        </p>
       )}
       {additions.map((addition) => {
         const group = addition.marketGroup || {};
@@ -133,71 +134,67 @@ export default function MarketGroupAnswerAdditionReviewQueue({
           ? `/markets/${addition.marketId}`
           : (group.id ? `/markets/group/${group.id}` : '#');
         const reason = reasonById[addition.id] || '';
+        const reasonId = `answer-addition-reason-${addition.id}`;
         return (
-          <article key={addition.id} className='grid gap-4 rounded-lg border border-gray-700 bg-gray-900/70 p-4'>
-            <div className='flex flex-wrap items-center gap-2 text-sm text-gray-300'>
-              <span className='rounded-full border border-sky-500/40 bg-sky-950/50 px-2 py-0.5 text-xs font-semibold text-sky-100'>
-                Group #{addition.groupId}
-              </span>
-              <span className='rounded-full border border-gray-600 bg-gray-800 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-gray-200'>
-                {addition.status}
-              </span>
+          <article key={addition.id} className='panel panel-pad grid min-w-0 gap-3'>
+            <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted'>
+              <span className={CHIP_CLASS.neutral}>Group #{addition.groupId}</span>
+              <span className={`${statusChip(addition.status)} capitalize`}>{statusLabel(addition.status)}</span>
               <span>
                 Proposed by{' '}
-                <Link to={`/user/${addition.proposedBy}`} className='text-sky-300 hover:text-sky-200'>
+                <Link to={`/user/${addition.proposedBy}`} className='font-medium text-fg-secondary hover:text-fg hover:underline'>
                   @{addition.proposedBy}
                 </Link>
               </span>
-              <span>{addition.createdAt ? new Date(addition.createdAt).toLocaleString() : ''}</span>
+              {addition.createdAt && <time dateTime={addition.createdAt}>{new Date(addition.createdAt).toLocaleString()}</time>}
             </div>
             <div className='grid gap-2'>
-              <Link
-                to={marketHref}
-                className='text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200'
-              >
+              <Link to={marketHref} className='text-body font-semibold text-fg underline-offset-2 wrap-anywhere hover:underline'>
                 {group.questionTitle || addition.groupTitle || `Grouped market #${addition.groupId}`}
               </Link>
-              <div className='rounded-md border border-sky-900/70 bg-sky-950/20 p-4'>
-                <p className='text-xs font-semibold uppercase tracking-[0.14em] text-sky-200'>Answer Option</p>
-                <p className='mt-1 text-xl font-semibold text-fg'>{addition.answerLabel}</p>
-                <p className='mt-2 text-sm text-sky-100/80'>Add-answer cost: {addition.additionCost} credits</p>
+              <div className='rounded-md bg-surface-2 p-3'>
+                <p className='text-caption text-fg-muted'>Answer option</p>
+                <p className='mt-0.5 text-title-sm font-semibold text-fg wrap-anywhere'>{addition.answerLabel}</p>
+                <p className='mt-1 text-caption text-fg-secondary tabular'>Add-answer cost: {addition.additionCost} credits</p>
               </div>
             </div>
             {addition.status === 'rejected' && addition.rejectionReason && (
-              <div className='rounded-md border border-rose-800/70 bg-rose-950/30 p-3 text-sm text-rose-100'>
-                Rejection reason: {addition.rejectionReason}
-              </div>
+              <InlineAlert tone='error' role='note'>Rejection reason: {addition.rejectionReason}</InlineAlert>
             )}
             {addition.status === 'approved' && (
-              <div className='rounded-md border border-emerald-800/70 bg-emerald-950/30 p-3 text-sm text-emerald-100'>
+              <InlineAlert tone='success' role='note'>
                 Approved by @{addition.reviewedBy || 'reviewer'}{addition.reviewedAt ? ` at ${new Date(addition.reviewedAt).toLocaleString()}` : ''}.
-              </div>
+              </InlineAlert>
             )}
             {canReview && (
-              <div className='grid gap-3 md:grid-cols-[minmax(0,1fr),auto,auto] md:items-start'>
+              <div className='grid gap-2'>
+                <label htmlFor={reasonId} className='sr-only'>Decision reason</label>
                 <textarea
+                  id={reasonId}
                   value={reason}
                   onChange={(event) => updateReason(addition.id, event.target.value)}
-                  rows={3}
+                  rows={2}
                   placeholder='Decision reason required for rejection'
-                  className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
+                  className='input'
                 />
-                <button
-                  type='button'
-                  disabled={busyAdditionId === addition.id}
-                  onClick={() => reviewAddition(addition, 'approved')}
-                  className='rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50'
-                >
-                  Approve Answer
-                </button>
-                <button
-                  type='button'
-                  disabled={busyAdditionId === addition.id || !reason.trim()}
-                  onClick={() => reviewAddition(addition, 'rejected')}
-                  className='rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50'
-                >
-                  Reject
-                </button>
+                <div className='flex flex-wrap gap-2'>
+                  <button
+                    type='button'
+                    disabled={busyAdditionId === addition.id}
+                    onClick={() => reviewAddition(addition, 'approved')}
+                    className='btn btn-sm btn-yes'
+                  >
+                    Approve answer
+                  </button>
+                  <button
+                    type='button'
+                    disabled={busyAdditionId === addition.id || !reason.trim()}
+                    onClick={() => reviewAddition(addition, 'rejected')}
+                    className='btn btn-sm btn-danger'
+                  >
+                    Reject
+                  </button>
+                </div>
               </div>
             )}
           </article>

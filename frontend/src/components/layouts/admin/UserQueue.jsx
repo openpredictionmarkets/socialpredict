@@ -7,14 +7,12 @@ import {
 } from '../../../api/adminUsersApi';
 import SiteTabs from '../../tabs/SiteTabs';
 import AdminAddUser from './AddUser';
+import { CHIP_CLASS } from '../../ui/Market';
+import { InlineAlert } from '../../trade/TradeFields';
 
 const USER_QUEUE_PAGE_SIZE = 20;
 
-const paginationButtonClass = [
-  'rounded-md border border-primary-pink px-3 py-2 text-xs font-semibold text-fg transition',
-  'hover:bg-primary-pink/20 focus:outline-none focus:ring-2 focus:ring-primary-pink/50',
-  'disabled:cursor-not-allowed disabled:border-gray-700 disabled:text-gray-500 disabled:hover:bg-transparent',
-].join(' ');
+const paginationButtonClass = 'btn btn-sm btn-secondary';
 
 const userQueueTabs = [
   {
@@ -32,10 +30,10 @@ const userQueueTabs = [
 ];
 
 const roleBadgeClass = (user) => {
-  if (user.usertype === 'ADMIN') return 'bg-sky-700 text-sky-50';
-  if (user.usertype === 'MODERATOR' && user.moderatorStatus === 'suspended') return 'bg-rose-700 text-rose-50';
-  if (user.usertype === 'MODERATOR') return 'bg-emerald-700 text-emerald-50';
-  return 'bg-gray-700 text-gray-100';
+  if (user.usertype === 'ADMIN') return CHIP_CLASS.info;
+  if (user.usertype === 'MODERATOR' && user.moderatorStatus === 'suspended') return CHIP_CLASS.no;
+  if (user.usertype === 'MODERATOR') return CHIP_CLASS.yes;
+  return CHIP_CLASS.neutral;
 };
 
 const moderatorLabel = (user) => {
@@ -154,9 +152,9 @@ const UserQueueTab = ({ config }) => {
   };
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-2 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
-        <label htmlFor={`user-queue-search-${config.usertype}`} className="text-xs font-mono uppercase tracking-[0.16em] text-gray-400">
+    <div className="grid min-w-0 grid-cols-1 gap-4">
+      <div>
+        <label htmlFor={`user-queue-search-${config.usertype}`} className="field-label">
           Search users
         </label>
         <div className="relative">
@@ -166,45 +164,43 @@ const UserQueueTab = ({ config }) => {
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={config.searchPlaceholder}
-            className="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="input pr-10"
           />
           {isLoading && (
-            <div className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-b-2 border-primary-pink" />
+            <div aria-hidden="true" className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-border-strong border-t-fg" />
           )}
         </div>
       </div>
 
       {config.usertype === 'REGULAR' && (
-        <div className="rounded-md border border-gray-700 bg-gray-900 p-3">
-          <p className="text-xs uppercase tracking-wide text-gray-400">Non-moderator users on this page</p>
-          <p className="mt-1 text-2xl font-bold">{counts.candidates}</p>
-        </div>
+        <dl className="panel p-3">
+          <dt className="text-caption text-fg-muted">Non-moderator users on this page</dt>
+          <dd className="mt-1 text-num-lg font-bold tabular text-fg">{counts.candidates}</dd>
+        </dl>
       )}
       {config.usertype === 'MODERATOR' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-md border border-gray-700 bg-gray-900 p-3">
-            <p className="text-xs uppercase tracking-wide text-gray-400">Moderators on this page</p>
-            <p className="mt-1 text-2xl font-bold">{counts.moderators}</p>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="panel p-3">
+            <dt className="text-caption text-fg-muted">Moderators on this page</dt>
+            <dd className="mt-1 text-num-lg font-bold tabular text-fg">{counts.moderators}</dd>
           </div>
-          <div className="rounded-md border border-gray-700 bg-gray-900 p-3">
-            <p className="text-xs uppercase tracking-wide text-gray-400">Suspended on this page</p>
-            <p className="mt-1 text-2xl font-bold">{counts.suspended}</p>
+          <div className="panel p-3">
+            <dt className="text-caption text-fg-muted">Suspended on this page</dt>
+            <dd className="mt-1 text-num-lg font-bold tabular text-fg">{counts.suspended}</dd>
           </div>
-        </div>
+        </dl>
       )}
 
       {error && (
-        <div className="rounded-md bg-red-700 p-3 text-sm text-white">
-          {error}
-        </div>
+        <InlineAlert>{error}</InlineAlert>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-gray-700">
-        <div className="flex flex-col gap-3 border-b border-gray-700 bg-gray-900/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-xs uppercase tracking-[0.18em] text-gray-400">
+      <div className="panel min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-2.5">
+          <div className="text-caption text-fg-muted tabular">
             Showing page {page + 1}
             {users.length > 0 && (
-              <span className="ml-2 normal-case tracking-normal text-gray-300">
+              <span className="ml-1.5 text-fg-secondary">
                 ({page * USER_QUEUE_PAGE_SIZE + 1}-{page * USER_QUEUE_PAGE_SIZE + users.length})
               </span>
             )}
@@ -228,17 +224,19 @@ const UserQueueTab = ({ config }) => {
             </button>
           </div>
         </div>
-        <table className="min-w-full divide-y divide-gray-700 text-left text-sm">
-          <thead className="bg-gray-900 text-xs uppercase tracking-wide text-gray-300">
+        <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-border-subtle text-left text-body-sm">
+          <caption className="sr-only">{config.label}</caption>
+          <thead className="text-caption font-medium text-fg-muted">
             <tr>
-              <th className="px-4 py-3">User</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Moderator</th>
-              <th className="px-4 py-3">Reason</th>
-              <th className="px-4 py-3">Actions</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">User</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Role</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Moderator</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Reason</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-800 bg-gray-950/30">
+          <tbody className="divide-y divide-border-subtle">
             {users.map((user) => {
               const isModerator = user.usertype === 'MODERATOR';
               const isSuspended = isModerator && user.moderatorStatus === 'suspended';
@@ -247,47 +245,48 @@ const UserQueueTab = ({ config }) => {
 
               return (
                 <tr key={user.username}>
-                  <td className="px-4 py-4 align-top">
-                    <div className="font-semibold text-fg">{user.displayName || user.username}</div>
-                    <div className="font-mono text-xs text-gray-400">{user.username}</div>
+                  <td className="min-w-[10rem] px-4 py-3 align-top">
+                    <div className="font-semibold text-fg wrap-anywhere">{user.displayName || user.username}</div>
+                    <div className="font-mono text-caption text-fg-muted">{user.username}</div>
                   </td>
-                  <td className="px-4 py-4 align-top">
-                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${roleBadgeClass(user)}`}>
+                  <td className="px-4 py-3 align-top">
+                    <span className={roleBadgeClass(user)}>
                       {user.usertype}
                     </span>
                   </td>
-                  <td className="px-4 py-4 align-top">
-                    <div className="font-semibold">{moderatorLabel(user)}</div>
+                  <td className="px-4 py-3 align-top">
+                    <div className="whitespace-nowrap font-medium text-fg first-letter:uppercase">{moderatorLabel(user)}</div>
                     {user.moderatorSuspensionReason && (
-                      <div className="mt-1 text-xs text-gray-400">
+                      <div className="mt-1 text-caption text-fg-secondary">
                         {user.moderatorSuspensionReason}
                       </div>
                     )}
                     {user.moderatorSuspendedAt && (
-                      <div className="mt-1 text-xs text-gray-500">
+                      <div className="mt-1 text-caption text-fg-muted">
                         Suspended {new Date(user.moderatorSuspendedAt).toLocaleString()}
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-4 align-top">
+                  <td className="px-4 py-3 align-top">
                     <input
                       type="text"
                       value={reasonFor(user.username)}
                       onChange={(event) => setReasonFor(user.username, event.target.value)}
                       placeholder="Reason for audit log"
-                      className="w-56 rounded-md border border-gray-700 bg-gray-900 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+                      aria-label={`Reason for ${user.username}`}
+                      className="input h-9 w-56"
                     />
                   </td>
-                  <td className="px-4 py-4 align-top">
+                  <td className="px-4 py-3 align-top">
                     <div className="flex flex-wrap gap-2">
                       {!isAdmin && !isModerator && (
                         <button
                           type="button"
                           disabled={pending}
                           onClick={() => runUserAction(user.username, 'promote')}
-                          className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="btn btn-sm btn-yes"
                         >
-                          Approve Moderator
+                          Approve moderator
                         </button>
                       )}
                       {isModerator && !isSuspended && (
@@ -295,7 +294,7 @@ const UserQueueTab = ({ config }) => {
                           type="button"
                           disabled={pending || !reasonFor(user.username).trim()}
                           onClick={() => runUserAction(user.username, 'suspend')}
-                          className="rounded-md bg-rose-700 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="btn btn-sm btn-danger"
                         >
                           Suspend
                         </button>
@@ -305,7 +304,7 @@ const UserQueueTab = ({ config }) => {
                           type="button"
                           disabled={pending}
                           onClick={() => runUserAction(user.username, 'unsuspend')}
-                          className="rounded-md bg-sky-700 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="btn btn-sm btn-secondary"
                         >
                           Unsuspend
                         </button>
@@ -317,13 +316,14 @@ const UserQueueTab = ({ config }) => {
             })}
             {!isLoading && users.length === 0 && (
               <tr>
-                <td className="px-4 py-8 text-center text-gray-400" colSpan="5">
+                <td className="px-4 py-8 text-center text-fg-muted" colSpan="5">
                   {config.emptyMessage}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );
@@ -342,22 +342,14 @@ function UserQueue({ defaultTab = 'Non-Moderators' }) {
   ];
 
   return (
-    <section className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.22em] text-primary-pink">
-            Moderator governance
-          </p>
-          <h1 className="mt-2 text-2xl font-bold">User Governance</h1>
-          <p className="mt-2 max-w-3xl text-sm text-gray-300">
-            Review users by moderator status and perform baseline moderator promotion or suspension actions.
-          </p>
-        </div>
+    <section className="min-w-0 space-y-5" aria-labelledby="user-governance-heading">
+      <div>
+        <h2 id="user-governance-heading" className="section-title">User governance</h2>
+        <p className="mt-1 max-w-prose text-body-sm text-fg-secondary">
+          Review users by moderator status and perform baseline moderator promotion or suspension actions.
+        </p>
       </div>
-
-      <div className="mt-6">
-        <SiteTabs tabs={tabsData} defaultTab={defaultTab} />
-      </div>
+      <SiteTabs tabs={tabsData} defaultTab={defaultTab} label="User governance sections" />
     </section>
   );
 }

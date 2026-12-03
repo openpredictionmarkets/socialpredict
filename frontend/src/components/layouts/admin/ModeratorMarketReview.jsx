@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../helpers/AuthContent';
 import SiteTabs from '../../tabs/SiteTabs';
+import Icon from '../../ui/Icon';
 import MarketLifecycleTable from '../profile/MarketLifecycleTable';
 import LoadingSpinner from '../../loaders/LoadingSpinner';
 import {
@@ -75,11 +76,7 @@ const marketGroupAnswerPolicyOptions = [
 const maxMarketTagsPerMarket = 5;
 const reviewPageSize = 20;
 
-const reviewPaginationButtonClass = [
-  'rounded-md border border-primary-pink px-3 py-2 text-xs font-semibold text-fg transition',
-  'hover:bg-primary-pink/20 focus:outline-none focus:ring-2 focus:ring-primary-pink/50',
-  'disabled:cursor-not-allowed disabled:border-gray-700 disabled:text-gray-500 disabled:hover:bg-transparent',
-].join(' ');
+const reviewPaginationButtonClass = 'btn btn-sm btn-secondary';
 
 const adminReviewRetryDelayMs = 1200;
 
@@ -117,8 +114,8 @@ const ReviewSearchBox = ({
   placeholder,
   loading = false,
 }) => (
-  <div className="grid gap-2 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
-    <label htmlFor={id} className="text-xs font-mono uppercase tracking-[0.16em] text-gray-400">
+  <div className="grid gap-1.5">
+    <label htmlFor={id} className="text-body-sm font-medium text-fg">
       {label}
     </label>
     <div className="relative">
@@ -128,10 +125,10 @@ const ReviewSearchBox = ({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+        className="input pr-10"
       />
       {loading && (
-        <div className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-b-2 border-primary-pink" />
+        <div aria-hidden="true" className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-border-strong border-t-fg" />
       )}
     </div>
   </div>
@@ -150,10 +147,10 @@ const ReviewPaginationControls = ({
   const start = totalCount > 0 ? page * reviewPageSize + 1 : 0;
   const end = totalCount > 0 ? page * reviewPageSize + visibleCount : 0;
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-gray-700 bg-gray-900/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="text-xs uppercase tracking-[0.18em] text-gray-400">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="text-caption text-fg-muted tabular">
         Showing page {page + 1}
-        <span className="ml-2 normal-case tracking-normal text-gray-300">
+        <span className="ml-1.5 text-fg-secondary">
           {totalCount > 0 ? `(${start}-${end} of ${totalCount})` : '(0 results)'}
         </span>
       </div>
@@ -354,33 +351,33 @@ const GovernanceAutoApprovalSetting = ({
   const changed = draft !== Boolean(settings[settingKey]);
 
   return (
-    <div className="grid gap-3 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
+    <div className="panel panel-pad grid min-w-0 gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-200">
+        <label className="flex cursor-pointer items-start gap-3 text-body-sm text-fg">
           <input
             type="checkbox"
             checked={draft}
             disabled={loading || saving}
             onChange={(event) => setDraft(event.target.checked)}
-            className="mt-1 h-5 w-5 rounded border-gray-600 bg-gray-800 text-primary-pink focus:ring-primary-pink"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
           />
           <span>
             <span className="block font-semibold text-fg">{title}</span>
-            <span className="mt-1 block text-gray-400">{description}</span>
+            <span className="mt-0.5 block text-fg-secondary">{description}</span>
           </span>
         </label>
         <button
           type="button"
           disabled={loading || saving || !changed}
           onClick={saveSettings}
-          className="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-secondary"
         >
-          {saving ? 'Saving...' : 'Save Setting'}
+          {saving ? 'Saving…' : 'Save setting'}
         </button>
       </div>
-      <span className="text-xs text-gray-500">Version {settings.version || 1}</span>
-      {error && <div className="rounded-md bg-red-700 p-3 text-sm text-white">{error}</div>}
-      {message && <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">{message}</div>}
+      <span className="text-caption text-fg-muted">Version {settings.version || 1}</span>
+      {error && <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">{error}</div>}
+      {message && <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">{message}</div>}
     </div>
   );
 };
@@ -471,21 +468,21 @@ const AnswerAdditionApprovalPolicySetting = () => {
   );
 
   return (
-    <div className="grid gap-3 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
+    <div className="panel panel-pad grid min-w-0 gap-3">
       <div>
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-fg">Answer Option Approval Policy</h3>
-        <p className="mt-1 text-sm text-gray-400">
+        <h3 className="text-body font-semibold text-fg">Answer option approval policy</h3>
+        <p className="mt-1 text-body-sm text-fg-secondary">
           Controls what happens when active moderators add answer options to grouped markets.
         </p>
       </div>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         {marketGroupAnswerPolicyOptions.map((option) => (
           <label
             key={option.value}
-            className={`flex cursor-pointer gap-3 rounded-md border p-3 text-sm transition ${
+            className={`flex cursor-pointer gap-3 rounded-md border p-3 text-body-sm transition-colors duration-fast ${
               draft === option.value
-                ? 'border-sky-500 bg-sky-950/50 text-fg'
-                : 'border-gray-700 bg-gray-950/50 text-gray-300 hover:border-gray-500'
+                ? 'border-fg bg-surface-2 text-fg'
+                : 'border-border-subtle text-fg-secondary hover:border-border-strong'
             }`}
           >
             <input
@@ -495,28 +492,28 @@ const AnswerAdditionApprovalPolicySetting = () => {
               checked={draft === option.value}
               disabled={loading || saving}
               onChange={(event) => setDraft(event.target.value)}
-              className="mt-1 h-4 w-4 border-gray-600 bg-gray-800 text-primary-pink focus:ring-primary-pink"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
             />
             <span>
               <span className="block font-semibold">{option.title}</span>
-              <span className="mt-1 block text-xs text-gray-400">{option.description}</span>
+              <span className="mt-0.5 block text-caption text-fg-muted">{option.description}</span>
             </span>
           </label>
         ))}
       </div>
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <span className="text-xs text-gray-500">Version {settings.version || 1}</span>
+        <span className="text-caption text-fg-muted">Version {settings.version || 1}</span>
         <button
           type="button"
           disabled={loading || saving || !changed}
           onClick={saveSettings}
-          className="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-secondary"
         >
-          {saving ? 'Saving...' : 'Save Policy'}
+          {saving ? 'Saving…' : 'Save policy'}
         </button>
       </div>
-      {error && <div className="rounded-md bg-red-700 p-3 text-sm text-white">{error}</div>}
-      {message && <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">{message}</div>}
+      {error && <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">{error}</div>}
+      {message && <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">{message}</div>}
     </div>
   );
 };
@@ -719,19 +716,19 @@ const AdminMarketQueue = ({ status }) => {
     const targetCount = reviewMarketTagTargetIds(market).length;
 
     return (
-      <div className="grid gap-2 rounded-lg border border-gray-700 bg-gray-900/80 p-3">
+      <div className="grid gap-2 rounded-md bg-surface-2 p-3">
         <div>
-          <div className="font-mono text-xs uppercase tracking-[0.14em] text-gray-400">
+          <div className="text-body-sm font-medium text-fg">
             Admin tag adjustment
           </div>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-0.5 text-caption text-fg-muted">
             {market.isMarketGroup
               ? `Add or remove active tags across all ${targetCount || 'grouped'} answer markets.`
               : 'Add or remove active tags before or after publication.'}
           </p>
         </div>
         {tagChoices.length ? (
-          <div className="flex max-w-[280px] flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {tagChoices.map((tag) => {
               const selected = selectedSlugs.includes(tag.slug);
               const disabled = !selected && (atLimit || !tag.isActive);
@@ -741,14 +738,15 @@ const AdminMarketQueue = ({ status }) => {
                   type="button"
                   disabled={disabled || busyMarketId === key}
                   onClick={() => toggleMarketTag(market, tag.slug)}
-                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  aria-pressed={selected}
+                  className={`inline-flex h-8 items-center gap-1 rounded-sm border px-2.5 text-caption font-semibold transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50 ${
                     selected
-                      ? 'border-primary-pink bg-primary-pink/20 text-fg'
-                      : 'border-gray-600 bg-gray-800 text-gray-300 hover:border-gray-400'
+                      ? 'border-fg bg-surface-3 text-fg'
+                      : 'border-border-subtle bg-surface-1 text-fg-secondary hover:border-border-strong'
                   }`}
                   title={disabled ? `A market can have up to ${maxMarketTagsPerMarket} active tags.` : tag.description || tag.displayName}
                 >
-                  {selected ? '✓ ' : ''}
+                  {selected && <Icon name='check' size={14} aria-hidden='true' />}
                   {tag.displayName || tag.slug}
                   {!tag.isActive ? ' (inactive)' : ''}
                 </button>
@@ -756,15 +754,15 @@ const AdminMarketQueue = ({ status }) => {
             })}
           </div>
         ) : (
-          <p className="text-xs text-amber-200">Create active tags in the Tags tab before assigning them to markets.</p>
+          <p className="text-caption text-warning">Create active tags in the Tags tab before assigning them to markets.</p>
         )}
         <button
           type="button"
           disabled={busyMarketId === key || !changed}
           onClick={() => saveMarketTags(market)}
-          className="justify-self-start rounded-md bg-sky-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-sm btn-secondary justify-self-start"
         >
-          Save Tags
+          Save tags
         </button>
       </div>
     );
@@ -777,7 +775,7 @@ const AdminMarketQueue = ({ status }) => {
     const key = reviewRowKey(market);
 
     return (
-      <div className="grid min-w-[220px] gap-3">
+      <div className="grid min-w-0 gap-3">
         {renderTagEditor(market)}
         {status === 'proposed' && (
           <>
@@ -785,9 +783,9 @@ const AdminMarketQueue = ({ status }) => {
               type="button"
               disabled={busyMarketId === key}
               onClick={() => approveMarket(market)}
-              className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-yes"
             >
-              {market.isMarketGroup ? 'Approve Group' : 'Approve'}
+              {market.isMarketGroup ? 'Approve group' : 'Approve'}
             </button>
             <textarea
               value={rejectionReasons[key] || ''}
@@ -797,13 +795,13 @@ const AdminMarketQueue = ({ status }) => {
               }))}
               rows={3}
               placeholder="Reason for rejection"
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="input"
             />
             <button
               type="button"
               disabled={busyMarketId === key || !(rejectionReasons[key] || '').trim()}
               onClick={() => rejectMarket(market)}
-              className="rounded-md bg-rose-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-danger"
             >
               {market.isMarketGroup ? 'Reject Group and Refund' : 'Reject and Refund'}
             </button>
@@ -818,7 +816,7 @@ const AdminMarketQueue = ({ status }) => {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {status === 'proposed' && (
         <GovernanceAutoApprovalSetting
           settingKey="autoApproveMarketProposals"
@@ -828,12 +826,12 @@ const AdminMarketQueue = ({ status }) => {
         />
       )}
       {error && (
-        <div className="rounded-md bg-red-700 p-3 text-sm text-white">
+        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
           {error}
         </div>
       )}
       {successMessage && (
-        <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">
+        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
           {successMessage}
         </div>
       )}
@@ -963,14 +961,14 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {error && (
-        <div className="rounded-md bg-red-700 p-3 text-sm text-white">
+        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
           {error}
         </div>
       )}
       {successMessage && (
-        <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">
+        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
           {successMessage}
         </div>
       )}
@@ -993,7 +991,7 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
         loading={loading}
       />
       {totalAmendments === 0 && (
-        <div className="rounded-lg border border-gray-700 bg-gray-900/70 p-6 text-center text-gray-300">
+        <div className="rounded-md border border-dashed border-border-strong p-6 text-center text-body-sm text-fg-muted">
           No {status} description amendments found.
         </div>
       )}
@@ -1009,28 +1007,28 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
           : [];
         const primaryMarketID = childAmendments[0]?.marketId || amendment.marketId;
         return (
-          <article key={key} className="grid gap-4 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
-            <div className="grid gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-300">
-                <span className="rounded-full border border-sky-500/40 bg-sky-950/50 px-2 py-0.5 text-xs font-semibold text-sky-100">
+          <article key={key} className="panel panel-pad grid min-w-0 gap-4">
+            <div className="grid grid-cols-1 gap-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted">
+                <span className="chip chip-neutral">
                   {amendment.isMarketGroupAmendment ? `Group #${amendment.marketGroup.id}` : `Market #${amendment.marketId}`}
                 </span>
-                <span className="rounded-full border border-gray-600 bg-gray-800 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-gray-200">
-                  {amendment.isMarketGroupAmendment ? 'Grouped Amendment' : `Amendment ${amendment.version}`}
+                <span className="chip chip-warning">
+                  {amendment.isMarketGroupAmendment ? 'Grouped amendment' : `Amendment ${amendment.version}`}
                 </span>
                 <span>Submitted by @{amendment.createdBy}</span>
                 <span>{amendment.createdAt ? new Date(amendment.createdAt).toLocaleString() : ''}</span>
               </div>
               <a
                 href={`/markets/${primaryMarketID}`}
-                className="text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200"
+                className="text-body font-semibold text-fg underline-offset-2 wrap-anywhere hover:underline"
               >
                 {marketTitle}
               </a>
               {amendment.isMarketGroupAmendment && (
                 <div className="flex flex-wrap gap-2">
                   {childAmendments.map((child) => (
-                    <span key={child.id} className="rounded-full border border-sky-800/70 bg-sky-900/40 px-2.5 py-1 text-xs text-sky-100">
+                    <span key={child.id} className="chip chip-neutral font-medium">
                       {child.marketGroup?.answerLabel || `Market #${child.marketId}`} · Amendment {child.version}
                     </span>
                   ))}
@@ -1038,22 +1036,22 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
               )}
             </div>
             {amendment.submitReason && (
-              <div className="rounded-md border border-gray-700 bg-gray-950 p-3 text-sm text-gray-300">
-                <span className="font-semibold text-gray-100">Submit reason:</span> {amendment.submitReason}
+              <div className="rounded-md bg-surface-2 px-3 py-2.5 text-body-sm text-fg-secondary">
+                <span className="font-semibold text-fg">Submit reason:</span> {amendment.submitReason}
               </div>
             )}
-            <div className="grid gap-3 rounded-md border border-gray-700 bg-gray-950 p-4">
+            <div className="grid gap-3 rounded-md bg-surface-2 p-3">
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Description</p>
-                <p className="whitespace-pre-wrap text-sm leading-6 text-gray-200">
+                <p className="mb-1 text-caption text-fg-muted">Description</p>
+                <p className="whitespace-pre-wrap text-body-sm leading-6 text-fg-secondary wrap-anywhere">
                   {amendment.marketDescription || 'No market description was returned.'}
                 </p>
               </div>
               {previousAmendments.length > 0 && (
-                <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   {previousAmendments.map((previous) => (
-                    <article key={previous.id || previous.version} className="rounded-md border border-gray-700 bg-gray-900 p-3">
-                      <div className="mb-2 flex flex-wrap gap-2 text-xs text-gray-400">
+                    <article key={previous.id || previous.version} className="rounded-md border border-border-subtle bg-surface-1 p-3">
+                      <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-caption text-fg-muted">
                         <span>Amendment {previous.version}</span>
                         <span>Approved by @{previous.approvedBy || 'admin'}</span>
                         {previous.approvedAt && <span>{new Date(previous.approvedAt).toLocaleString()}</span>}
@@ -1064,14 +1062,14 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
                 </div>
               )}
             </div>
-            <div className="rounded-md border border-sky-900/70 bg-sky-950/20 p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-sky-200">
-                Proposed Amendment {amendment.version}
+            <div className="rounded-md bg-surface-2 p-3">
+              <p className="mb-1 text-caption font-medium text-fg-secondary">
+                Proposed amendment {amendment.version}
               </p>
               <MarkdownLite>{amendment.body}</MarkdownLite>
             </div>
             {status === 'rejected' && amendment.rejectionReason && (
-              <div className="rounded-md border border-rose-800/70 bg-rose-950/30 p-3 text-sm text-rose-100">
+              <div className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
                 Rejection reason: {amendment.rejectionReason}
               </div>
             )}
@@ -1082,23 +1080,23 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
                   onChange={(event) => setReason(key, event.target.value)}
                   rows={3}
                   placeholder="Decision reason required"
-                  className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+                  className="input"
                 />
                 <button
                   type="button"
                   disabled={busyAmendmentId === key || !reason.trim()}
                   onClick={() => reviewAmendment(amendment, 'approved')}
-                  className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn btn-yes"
                 >
-                  {amendment.isMarketGroupAmendment ? 'Approve Group' : 'Approve'}
+                  {amendment.isMarketGroupAmendment ? 'Approve group' : 'Approve'}
                 </button>
                 <button
                   type="button"
                   disabled={busyAmendmentId === key || !reason.trim()}
                   onClick={() => reviewAmendment(amendment, 'rejected')}
-                  className="rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn btn-danger"
                 >
-                  {amendment.isMarketGroupAmendment ? 'Reject Group' : 'Reject'}
+                  {amendment.isMarketGroupAmendment ? 'Reject group' : 'Reject'}
                 </button>
               </div>
             )}
@@ -1116,8 +1114,8 @@ const DescriptionAmendmentQueue = () => {
   }));
 
   return (
-    <div className="grid gap-4">
-      <div className="rounded-lg border border-sky-800/70 bg-sky-950/30 p-4 text-sm text-sky-100">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="rounded-md border border-info/40 bg-info-subtle px-3 py-2.5 text-body-sm text-fg">
         Description amendments are append-only contract clarifications. Approving one makes it visible on the public market page.
       </div>
       <GovernanceAutoApprovalSetting
@@ -1220,14 +1218,14 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {error && (
-        <div className="rounded-md bg-red-700 p-3 text-sm text-white">
+        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
           {error}
         </div>
       )}
       {successMessage && (
-        <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">
+        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
           {successMessage}
         </div>
       )}
@@ -1250,7 +1248,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
         loading={loading}
       />
       {totalAdditions === 0 && (
-        <div className="rounded-lg border border-gray-700 bg-gray-900/70 p-6 text-center text-gray-300">
+        <div className="rounded-md border border-dashed border-border-strong p-6 text-center text-body-sm text-fg-muted">
           No {status} answer additions found.
         </div>
       )}
@@ -1261,37 +1259,37 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
           : (group.id ? `/markets/group/${group.id}` : '#');
         const reason = reasonById[addition.id] || '';
         return (
-          <article key={addition.id} className="grid gap-4 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-gray-300">
-              <span className="rounded-full border border-sky-500/40 bg-sky-950/50 px-2 py-0.5 text-xs font-semibold text-sky-100">
+          <article key={addition.id} className="panel panel-pad grid min-w-0 gap-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted">
+              <span className="chip chip-neutral">
                 Group #{addition.groupId}
               </span>
-              <span className="rounded-full border border-gray-600 bg-gray-800 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-gray-200">
+              <span className="chip chip-warning">
                 {addition.status}
               </span>
-              <span>Proposed by <a href={`/user/${addition.proposedBy}`} className="text-sky-300 hover:text-sky-200">@{addition.proposedBy}</a></span>
+              <span>Proposed by <a href={`/user/${addition.proposedBy}`} className="font-medium text-fg-secondary hover:text-fg hover:underline">@{addition.proposedBy}</a></span>
               <span>{addition.createdAt ? new Date(addition.createdAt).toLocaleString() : ''}</span>
             </div>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <a
                 href={marketHref}
-                className="text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200"
+                className="text-body font-semibold text-fg underline-offset-2 wrap-anywhere hover:underline"
               >
                 {group.questionTitle || addition.groupTitle || `Grouped market #${addition.groupId}`}
               </a>
-              <div className="rounded-md border border-sky-900/70 bg-sky-950/20 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-200">Answer Option</p>
-                <p className="mt-1 text-xl font-semibold text-fg">{addition.answerLabel}</p>
-                <p className="mt-2 text-sm text-sky-100/80">Configured add-answer cost: {addition.additionCost} credits</p>
+              <div className="rounded-md bg-surface-2 p-3">
+                <p className="text-caption text-fg-muted">Answer option</p>
+                <p className="mt-0.5 text-title-sm font-semibold text-fg wrap-anywhere">{addition.answerLabel}</p>
+                <p className="mt-1 text-caption text-fg-secondary tabular">Configured add-answer cost: {addition.additionCost} credits</p>
               </div>
             </div>
             {addition.status === 'rejected' && addition.rejectionReason && (
-              <div className="rounded-md border border-rose-800/70 bg-rose-950/30 p-3 text-sm text-rose-100">
+              <div className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
                 Rejection reason: {addition.rejectionReason}
               </div>
             )}
             {addition.status === 'approved' && (
-              <div className="rounded-md border border-emerald-800/70 bg-emerald-950/30 p-3 text-sm text-emerald-100">
+              <div className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
                 Approved by @{addition.reviewedBy || 'admin'}{addition.reviewedAt ? ` at ${new Date(addition.reviewedAt).toLocaleString()}` : ''}.
               </div>
             )}
@@ -1302,13 +1300,13 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
                   onChange={(event) => updateReason(addition.id, event.target.value)}
                   rows={3}
                   placeholder="Decision reason required for rejection"
-                  className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+                  className="input"
                 />
                 <button
                   type="button"
                   disabled={busyAdditionId === addition.id}
                   onClick={() => reviewAddition(addition, 'approved')}
-                  className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn btn-yes"
                 >
                   Approve Answer
                 </button>
@@ -1316,7 +1314,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
                   type="button"
                   disabled={busyAdditionId === addition.id || !reason.trim()}
                   onClick={() => reviewAddition(addition, 'rejected')}
-                  className="rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn btn-danger"
                 >
                   Reject
                 </button>
@@ -1336,8 +1334,8 @@ const MarketGroupAnswerAdditionQueue = () => {
   }));
 
   return (
-    <div className="grid gap-4">
-      <div className="rounded-lg border border-sky-800/70 bg-sky-950/30 p-4 text-sm text-sky-100">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="rounded-md border border-info/40 bg-info-subtle px-3 py-2.5 text-body-sm text-fg">
         Added answers create new binary child markets without changing existing child market history.
       </div>
       <AnswerAdditionApprovalPolicySetting />
@@ -1526,15 +1524,15 @@ const MarketStewardshipQueue = () => {
     const stewardListId = `steward-options-${key}`;
 
     return (
-      <div className="grid min-w-[260px] gap-3">
-        <label className="grid gap-1 text-xs text-gray-300">
-          <span className="font-mono uppercase tracking-[0.14em] text-gray-400">New steward</span>
+      <div className="grid min-w-0 gap-3">
+        <label className="grid gap-1.5">
+          <span className="text-body-sm font-medium text-fg">New steward</span>
           <input
             list={stewardListId}
             value={form.stewardUsername}
             onChange={(event) => updateStewardForm(key, { stewardUsername: event.target.value })}
             placeholder="Search active moderators by username"
-            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="input"
           />
           <datalist id={stewardListId}>
             {moderators.map((moderator) => (
@@ -1551,18 +1549,18 @@ const MarketStewardshipQueue = () => {
           onChange={(event) => updateStewardForm(key, { reason: event.target.value })}
           rows={3}
           placeholder="Reason for stewardship reassignment"
-          className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+          className="input"
         />
         <button
           type="button"
           disabled={busyMarketId === key || !canSubmit}
           onClick={() => reassignSteward(market)}
-          className="rounded-md bg-sky-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-secondary"
         >
-          Reassign Steward
+          Reassign steward
         </button>
         {selectedSteward === currentSteward && (
-          <p className="text-xs text-gray-500">Choose a different active moderator to enable reassignment.</p>
+          <p className="text-caption text-fg-muted">Choose a different active moderator to enable reassignment.</p>
         )}
       </div>
     );
@@ -1573,14 +1571,14 @@ const MarketStewardshipQueue = () => {
   }
 
   return (
-    <div className="grid gap-4">
-      <div className="rounded-lg border border-sky-800/70 bg-sky-950/30 p-4 text-sm text-sky-100">
-        <p className="text-sky-100/80">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="rounded-md border border-info/40 bg-info-subtle px-3 py-2.5 text-body-sm text-fg">
+        <p className="text-fg-secondary">
           Creator stays immutable. Reassign a market steward when a moderator is suspended,
           unavailable, conflicted, or no longer responsible for resolving the market.
         </p>
       </div>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <ReviewSearchBox
           id="stewardship-market-search"
           label="Search stewardship markets"
@@ -1589,22 +1587,22 @@ const MarketStewardshipQueue = () => {
           placeholder="Search title or description across proposed, published, closed, and resolved markets"
           loading={loading}
         />
-        <p className="text-xs text-gray-500">
+        <p className="text-caption text-fg-muted">
           Rejected and cancelled markets are excluded from stewardship governance.
         </p>
       </div>
       {error && (
-        <div className="rounded-md bg-red-700 p-3 text-sm text-white">
+        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
           {error}
         </div>
       )}
       {successMessage && (
-        <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">
+        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
           {successMessage}
         </div>
       )}
       {!moderatorsLoading && moderators.length === 0 && (
-        <div className="rounded-md bg-amber-700 p-3 text-sm text-white">
+        <div role="status" className="rounded-md border border-warning/40 bg-warning-subtle px-3 py-2.5 text-body-sm text-fg">
           No active moderators are available for stewardship reassignment.
         </div>
       )}
@@ -1670,16 +1668,16 @@ const ColorKeyPicker = ({ value, onChange }) => {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center justify-between gap-3 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-left text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+        className="input flex items-center justify-between gap-3 text-left"
       >
         <MarketTagChips tags={[previewTag(selectedOption)]} />
-        <span className="text-xs text-gray-400">▾</span>
+        <Icon name="chevronDown" size={16} className="shrink-0 text-fg-muted" aria-hidden="true" />
       </button>
       {open && (
         <div
           role="listbox"
           aria-label="Market tag color key"
-          className="absolute z-30 mt-2 max-h-72 w-full overflow-y-auto rounded-lg border border-gray-700 bg-gray-950 p-2 shadow-xl"
+          className="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-border-strong bg-surface-1 p-1 shadow-[0_8px_24px_rgb(0_0_0/0.25)]"
         >
           {MARKET_TAG_COLOR_OPTIONS.map((option) => {
             const selected = option.key === selectedOption.key;
@@ -1690,12 +1688,12 @@ const ColorKeyPicker = ({ value, onChange }) => {
                 role="option"
                 aria-selected={selected}
                 onClick={() => chooseColor(option.key)}
-                className={`grid w-full gap-1 rounded-md px-3 py-2 text-left transition hover:bg-gray-800 ${
-                  selected ? 'bg-gray-800 ring-1 ring-primary-pink/60' : ''
+                className={`grid w-full gap-1 rounded-sm px-3 py-2 text-left transition-colors duration-fast hover:bg-surface-2 ${
+                  selected ? 'bg-surface-2 ring-1 ring-border-strong' : ''
                 }`}
               >
                 <MarketTagChips tags={[previewTag(option)]} />
-                <span className="font-mono text-xs text-gray-500">{option.key}</span>
+                <span className="font-mono text-caption text-fg-muted">{option.key}</span>
               </button>
             );
           })}
@@ -1795,110 +1793,108 @@ const MarketTaxonomyAdmin = () => {
   }
 
   return (
-    <div className="grid gap-6">
-      <div className="rounded-lg border border-gray-700 bg-gray-900/70 p-4">
-        <h2 className="text-lg font-semibold text-fg">Market Tags</h2>
-        <p className="mt-2 text-sm text-gray-300">
+    <div className="grid grid-cols-1 gap-6">
+      <div className="panel panel-pad">
+        <h3 className="text-title-sm font-semibold text-fg">Market tags</h3>
+        <p className="mt-1 text-body-sm text-fg-secondary">
           Admins define the tag vocabulary. Moderators can attach active tags during market creation; admins can review those tags before publication.
         </p>
-        <p className="mt-2 text-xs text-amber-200">
+        <p className="mt-2 text-caption text-warning">
           Deactivating a tag does not remove it from existing markets or topic pins. It only prevents new assignments until the tag is reactivated.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-md bg-red-700 p-3 text-sm text-white">
+        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
           {error}
         </div>
       )}
       {successMessage && (
-        <div className="rounded-md bg-emerald-700 p-3 text-sm text-white">
+        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
           {successMessage}
         </div>
       )}
 
-      <form onSubmit={createTag} className="grid gap-4 rounded-lg border border-gray-700 bg-gray-900/70 p-4">
+      <form onSubmit={createTag} className="panel panel-pad grid min-w-0 gap-4">
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="grid gap-1 text-sm text-gray-300">
+          <label className="grid min-w-0 gap-1.5 text-body-sm font-medium text-fg">
             Display name
             <input
               value={form.displayName}
               onChange={(event) => updateForm({ displayName: event.target.value })}
               required
               maxLength={120}
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="input"
             />
           </label>
-          <label className="grid gap-1 text-sm text-gray-300">
+          <label className="grid min-w-0 gap-1.5 text-body-sm font-medium text-fg">
             Slug (optional)
             <input
               value={form.slug}
               onChange={(event) => updateForm({ slug: event.target.value })}
               placeholder="auto-generated from display name"
               maxLength={64}
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="input"
             />
           </label>
         </div>
-        <label className="grid gap-1 text-sm text-gray-300">
+        <label className="grid min-w-0 gap-1.5 text-body-sm font-medium text-fg">
           Description
           <textarea
             value={form.description}
             onChange={(event) => updateForm({ description: event.target.value })}
             rows={3}
             maxLength={500}
-            className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+            className="input"
           />
         </label>
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="grid gap-1 text-sm text-gray-300">
+          <label className="grid min-w-0 gap-1.5 text-body-sm font-medium text-fg">
             Color key
             <ColorKeyPicker
               value={form.colorKey}
               onChange={(colorKey) => updateForm({ colorKey })}
             />
           </label>
-          <label className="grid gap-1 text-sm text-gray-300">
+          <label className="grid min-w-0 gap-1.5 text-body-sm font-medium text-fg">
             Sort order
             <input
               type="number"
               value={form.sortOrder}
               onChange={(event) => updateForm({ sortOrder: Number(event.target.value || 0) })}
-              className="rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40"
+              className="input"
             />
           </label>
         </div>
         <button
           type="submit"
-          className="justify-self-start rounded-md bg-primary-pink px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-pink/80"
+          className="btn btn-primary justify-self-start"
         >
-          Create Tag
+          Create tag
         </button>
       </form>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {tags.map((tag) => (
-          <div key={tag.slug} className="grid gap-3 rounded-lg border border-gray-700 bg-gray-900/70 p-4 md:grid-cols-[1fr,auto] md:items-center">
+          <div key={tag.slug} className="panel panel-pad grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr),auto] md:items-center">
             <div>
               <MarketTagChips tags={[tag]} />
-              <div className="mt-2 font-mono text-xs text-gray-500">{tag.slug}</div>
-              {tag.description && <p className="mt-2 text-sm text-gray-300">{tag.description}</p>}
-              {!tag.isActive && <p className="mt-2 text-xs text-amber-300">Inactive tags stay visible on historical markets and layouts but cannot be newly assigned.</p>}
+              <div className="mt-1 font-mono text-caption text-fg-muted">{tag.slug}</div>
+              {tag.description && <p className="mt-1 text-body-sm text-fg-secondary">{tag.description}</p>}
+              {!tag.isActive && <p className="mt-2 text-caption text-warning">Inactive tags stay visible on historical markets and layouts but cannot be newly assigned.</p>}
             </div>
             <button
               type="button"
               disabled={busySlug === tag.slug}
               onClick={() => setTagActive(tag, !tag.isActive)}
-              className={`rounded-md px-3 py-2 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                tag.isActive ? 'bg-amber-700 hover:bg-amber-600' : 'bg-emerald-700 hover:bg-emerald-600'
-              }`}
+              className={`btn btn-sm justify-self-start ${tag.isActive ? 'btn-danger' : 'btn-secondary'}`}
             >
               {tag.isActive ? 'Deactivate' : 'Reactivate'}
             </button>
           </div>
         ))}
         {!tags.length && (
-          <div className="rounded-lg border border-gray-700 bg-gray-900/70 p-6 text-center text-gray-300">
+          <div className="rounded-md border border-dashed border-border-strong p-6 text-center text-body-sm text-fg-muted">
             No tags have been created yet.
           </div>
         )}
@@ -1911,25 +1907,23 @@ const ReviewShortcutCard = ({ eyebrow, title, description, count, active, onClic
   <button
     type="button"
     onClick={onClick}
-    className={`grid gap-2 rounded-xl border p-4 text-left transition ${
+    aria-pressed={active}
+    className={`grid gap-1 rounded-md border p-3 text-left transition-colors duration-fast ${
       active
-        ? 'border-primary-pink bg-primary-pink/15 shadow-lg shadow-primary-pink/10'
-        : 'border-gray-700 bg-gray-900/70 hover:border-sky-500/70 hover:bg-gray-900'
+        ? 'border-fg bg-surface-2'
+        : 'border-border-subtle bg-surface-1 hover:border-border-strong'
     }`}
   >
     <div className="flex items-start justify-between gap-3">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">{eyebrow}</span>
+      <span className="text-caption text-fg-muted">{eyebrow}</span>
       {count !== null && count !== undefined ? (
-        <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-          count > 0 ? 'bg-primary-pink text-white' : 'bg-gray-800 text-gray-400'
-        }`}
-        >
+        <span className={`${count > 0 ? 'chip chip-accent' : 'chip chip-neutral'} tabular`}>
           {count > 99 ? '99+' : count}
         </span>
       ) : null}
     </div>
-    <div className="text-lg font-semibold text-fg">{title}</div>
-    <p className="text-sm leading-5 text-gray-400">{description}</p>
+    <div className="text-body-sm font-semibold text-fg sm:text-body">{title}</div>
+    <p className="hidden text-caption text-fg-secondary sm:block">{description}</p>
   </button>
 );
 
@@ -1937,22 +1931,22 @@ const ReviewQueueShortcuts = ({ activeTab, counts, onSelect }) => {
   const cards = [
     {
       tab: 'Pending Review',
-      eyebrow: 'Market Queue',
-      title: 'Pending Markets',
+      eyebrow: 'Market queue',
+      title: 'Pending markets',
       description: 'Approve, reject, and tag proposed binary or grouped markets.',
       count: counts.pendingMarkets,
     },
     {
       tab: 'Description Amendments',
-      eyebrow: 'Contract Changes',
-      title: 'Pending Amendments',
+      eyebrow: 'Contract changes',
+      title: 'Pending amendments',
       description: 'Review append-only market description changes before publication.',
       count: counts.pendingAmendments,
     },
     {
       tab: 'Answer Additions',
-      eyebrow: 'Grouped Markets',
-      title: 'Pending Answer Options',
+      eyebrow: 'Grouped markets',
+      title: 'Pending answer options',
       description: 'Review added answer options for multiple-choice binary markets.',
       count: counts.pendingAnswers,
     },
@@ -1966,7 +1960,7 @@ const ReviewQueueShortcuts = ({ activeTab, counts, onSelect }) => {
   ];
 
   return (
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
       {cards.map((card) => (
         <ReviewShortcutCard
           key={card.tab}
@@ -2021,13 +2015,10 @@ function ModeratorMarketReview({ defaultTab = 'Pending Review' }) {
   ];
 
   return (
-    <section className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
-      <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.22em] text-primary-pink">
-          Moderator mode
-        </p>
-        <h1 className="text-2xl font-bold mt-2">Review Markets</h1>
-        <p className="mt-2 max-w-3xl text-sm text-gray-300">
+    <section className="min-w-0 space-y-5" aria-labelledby="review-markets-heading">
+      <div>
+        <h2 id="review-markets-heading" className="section-title">Review markets</h2>
+        <p className="mt-1 max-w-prose text-body-sm text-fg-secondary">
           Review markets, amendments, answer options, stewardship, and tags from one operational queue.
         </p>
       </div>
@@ -2038,13 +2029,12 @@ function ModeratorMarketReview({ defaultTab = 'Pending Review' }) {
         onSelect={setActiveTab}
       />
 
-      <div className="mt-6">
-        <SiteTabs
-          tabs={tabsData}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-        />
-      </div>
+      <SiteTabs
+        tabs={tabsData}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Review queues"
+      />
     </section>
   );
 }
