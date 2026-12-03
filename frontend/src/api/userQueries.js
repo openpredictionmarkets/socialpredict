@@ -2,9 +2,10 @@ import { getJson } from './queryFetch';
 import { queryKeys } from './queryKeys';
 
 // Read by the profile page and refreshed by the auth provider on login, through the same cache entry.
+// No abort signal: the auth refresh needs the answer even when the profile page unmounts mid-request.
 export const privateProfileQuery = (username, token) => ({
   queryKey: queryKeys.privateProfile(username),
-  queryFn: ({ signal }) => getJson('/v0/privateprofile', { signal, token, fallbackMessage: 'Failed to fetch user data' }),
+  queryFn: () => getJson('/v0/privateprofile', { token, fallbackMessage: 'Failed to fetch user data' }),
 });
 
 // Shared by the balance chip, profile banner and profile tabs, so each figure is fetched once.
