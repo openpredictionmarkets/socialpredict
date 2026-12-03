@@ -1,8 +1,21 @@
 # SocialPredict Frontend Design Brief
 
-Status: implemented on the `redesign` branch. Where this brief and the code disagree, `src/styles/tokens.css` and the `/style` page win. Stack: React 18, Tailwind 3.4, Vite.
-Scope: every page (markets index, market detail and trading, create, profile, stats and leaderboards, polls, admin).
-Fixed constraints: **dark theme is the default**, light theme is a full peer, and the existing brand stays: the "SP" mark and its **pink**. An earlier draft derived an orange accent from the BrierFox fox; that was dropped in favour of keeping the pink, which pushed NO from rose to orange so the two never compete (see §4.2).
+Status: **Direction A ("exchange grid") is live on the `redesign-v2` branch.** The current system is summarised in the next section; §0–§8 below are the original v1 research brief, kept for its evidence (AI-tell research, accessibility checklist, colour maths). Where they disagree with the summary or the code, the summary, `src/styles/tokens.css`, `src/index.css` and the `/style` page win.
+Stack: React 18, Tailwind 3.4, Vite. Fixed constraints: **dark theme is the default**, light theme is a full peer, and the "SP" mark and its **pink** stay.
+
+## Current system (Direction A)
+
+Chosen from two mockup directions: the user preferred A's type and found B's font too generic. The look is modern trading-app (Polymarket/Kalshi-like) without copying either.
+
+- **Type.** Onest Variable for everything; IBM Plex Mono only for usernames, config keys and formulas. Headings are bold with tight tracking (`-0.02em`); page titles 28/32px, section titles 18–22px. Every live number uses `tabular-nums`.
+- **Radius.** Rounder than v1 on purpose: panels and cards 20–24px (`rounded-2xl`/`rounded-3xl`), buttons 10–14px (`rounded-lg`/`rounded-xl`), inputs 10px, chips 6px, avatars, pills and segmented controls fully round. No shadows on resting surfaces; elevation comes from `surface-1..3` steps and a 1px `border-subtle`.
+- **Shell.** A top bar (logo, search with `/` shortcut, Markets/Stats/About, balance chip, account menu) and, on phones, a bottom tab bar. The v1 sidebar and rail are gone. Tablets reach Stats/About through the account menu.
+- **Markets.** Topic tabs, status tabs and sort; a featured carousel (pins, or the five most traded) next to "Biggest movers" and "Closing soon" rails; a card grid with chance gauges, sparklines and one-tap Yes/No buttons that deep-link to a preselected ticket (`?side=`, `?answer=`).
+- **Market detail.** Header with topic tile, chips and meta; a big chance number over the chart; a sticky ticket rail at ≥1024px (a bottom trade bar plus sheet below that); related markets from the same topic.
+- **Outcome colours.** Yes is teal/cyan, No is orange, pink is never an outcome. Soft buttons use 15% tints, solid on hover. Outcome labels are shown without emoji, and bare YES/NO are shown as Yes/No.
+- **Topic tiles.** A tinted square with a glyph per topic; the hue comes from the admin's tag `colorKey`, then a keyword match, then a hash. Neutral (slate) tiles use semantic tokens, because Tailwind's neutral ramps are theme-remapped.
+- **Focus.** A 2px accent outline everywhere. Text inputs draw a 1px accent ring plus an accent border (also on `:focus-within`, because date inputs move focus into their shadow root), and the trade zone swaps accent for `fg`.
+- **Data pacing.** Per-market preview fetches (sparklines, movers) go through `api/backgroundFetch.js` (2 in flight, backs off on 429) so the production limit of 1 req/s with a burst of 10 is not exceeded.
 
 ## 0. Design stance (read this first)
 
@@ -10,10 +23,10 @@ SocialPredict is a **forecasting instrument with a social layer**. It is not a l
 
 The look comes from four deliberate choices. Everything else stays quiet.
 
-1. **Market questions read like headlines.** They are set in a newsroom grotesk (Schibsted Grotesk), not a generic UI sans.
+1. **Market questions read like headlines.** v1 set them in Schibsted Grotesk; *superseded: Onest, see Current system.*
 2. **Big tabular probability numerals** are the hero of every market surface.
 3. **Brand pink accent**, kept from the existing SocialPredict mark and used sparingly: brand, primary non-trade actions, focus ring, active navigation. It never appears inside the trade panel.
-4. **Dense, divided lists** instead of card grids. Cards are reserved for things you act on independently.
+4. **Dense, divided lists** instead of card grids. Cards are reserved for things you act on independently. *(v2 keeps divided lists for rankings, positions and activity, but the markets index is a card grid.)*
 
 ## 1. Avoiding the "AI-generated" look
 
@@ -38,10 +51,10 @@ The look comes from four deliberate choices. Everything else stays quiet.
 
 | Tell | Rule for SocialPredict |
 |---|---|
-| Purple/indigo, gradient text, gradient buttons | No `indigo-*`, `violet-*` or `purple-*` utilities. No `bg-gradient-*` on text or buttons. The only gradient allowed is none. |
-| Inter/Roboto/system-only typography; Space Grotesk, Geist, Instrument Serif | Schibsted Grotesk + IBM Plex Mono (§3). |
+| Purple/indigo, gradient text, gradient buttons | No `indigo-*`, `violet-*` or `purple-*` utilities in UI chrome (the admin-selectable violet tag colour is the one exception). No `bg-gradient-*` on text or buttons. The only gradient allowed is none. |
+| Inter/Roboto/system-only typography; Space Grotesk, Geist, Instrument Serif | Onest + IBM Plex Mono (Current system). |
 | Glassmorphism (`backdrop-blur`), colored glows, colored `shadow-*` | Depth comes from surface steps and 1px borders. Shadows are allowed on overlays only (§7). |
-| `rounded-2xl`/`rounded-3xl` cards with shadows, cards inside cards | Radius is at most 10px (dialogs and sheets only). Cards are 6px with no shadow. Never nest cards: group with spacing and dividers. |
+| Cards with shadows, cards inside cards | No resting shadows and no card-in-card. *(v1 also capped radius at 10px; Direction A deliberately uses 20–24px panels, see Current system.)* |
 | Uniform 3-up icon card grids, stat banners, numbered steps | The markets index is a **list** by default (§2.2). Stats are shown as tables or charts with real data, not vanity counters. |
 | Emoji as UI (`🪙` is currently used for credits in `Sidebar.jsx`, `SellButtons.jsx`) | Replace it with a single SVG coin glyph component plus an accessible label ("credits"). Also drop the emoji stat icons (`💬`, `👤`) in `MarketDetailsLayout.jsx`. Emoji stay allowed only as user content, including each user's `personalEmoji` avatar. |
 | Generic icon soup (default Lucide set on every label) | Use one icon set (Phosphor Regular, or the existing `src/assets/svg` normalized to 20px/1.5px stroke). Icons appear only on nav, actions and status, never as decoration above headings. |
@@ -142,6 +155,8 @@ The look comes from four deliberate choices. Everything else stays quiet.
 - All changing or comparable numbers get `tabular-nums` and are right-aligned in columns.
 
 ## 3. Typography
+
+> v1 recommended Schibsted Grotesk; Direction A ships Onest. The evaluation method below still applies.
 
 All candidates below were checked with fontTools on the actual font files for the OpenType `tnum` feature (tabular figures) and `zero` (slashed zero).
 
@@ -324,6 +339,8 @@ Normative text: https://www.w3.org/TR/WCAG22/
 
 ## 6. Responsive layout
 
+> The sidebar and icon rail described here were replaced by the top bar and phone tab bar; see Current system.
+
 **Breakpoints.** Keep the Tailwind defaults (`sm` 640, `md` 768, `lg` 1024, `xl` 1280). Design mobile-first, and **test at 320, 375, 768, 1024 and 1440**.
 
 | Range | Navigation | Market detail | Content width |
@@ -355,6 +372,8 @@ Normative text: https://www.w3.org/TR/WCAG22/
 - The BrierFox `HomePageLogo.png` (CMS home content) is fully opaque with a black background (checked: alpha channel present but every pixel opaque). In light theme, show it on a 10px-radius plate in `#0E1116`. Better: export a transparent-background PNG or SVG of the same art; the artwork itself does not change.
 
 ## 7. Spacing, radius, elevation, motion tokens
+
+> Radius values in this section are v1 and superseded; see Current system.
 
 **Spacing.** 4px base, using the default Tailwind scale.
 - Allowed steps: 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64px.
