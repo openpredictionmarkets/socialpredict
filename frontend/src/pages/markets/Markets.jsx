@@ -43,6 +43,8 @@ const useDiscoveryLayout = (topicSlug, tagsBySlug) => {
     const fallback = topicSlug
       ? { title: slugTitle(topicSlug), primaryTagSlug: topicSlug, searchScope: 'tag', featuredMarketsEnabled: true }
       : {};
+    // Show the new topic's fallback straight away rather than the previous topic's copy.
+    setState((prev) => ({ ...prev, layout: normalizeDiscoveryLayout({}, fallback) }));
     const get = (slug) => apiRequest(`/v0/content/market-discovery/${slug}`, { fallbackMessage: 'Failed to load market discovery layout' }).catch(() => null);
     Promise.all([get(topicSlug || 'markets'), topicSlug ? get('markets') : Promise.resolve(null)]).then(([page, top]) => {
       if (!live) return;
@@ -87,13 +89,12 @@ const TopicTabs = ({ topics, current }) => {
 };
 
 const StatusTabs = ({ value, onChange }) => (
-  <div role='radiogroup' aria-label='Market status' className='inline-flex rounded-full bg-surface-2 p-1'>
+  <div role='group' aria-label='Market status' className='inline-flex rounded-full bg-surface-2 p-1'>
     {STATUS_OPTIONS.map((o) => (
       <button
         key={o.value}
         type='button'
-        role='radio'
-        aria-checked={value === o.value}
+        aria-pressed={value === o.value}
         onClick={() => onChange(o.value)}
         className={`h-8 rounded-full px-3.5 text-body-sm font-semibold transition-colors duration-fast ${value === o.value ? 'bg-surface-1 text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`}
       >
@@ -159,7 +160,9 @@ function Markets() {
 
   const setQuery = (q) => history.replace(q.trim() ? `${location.pathname}?q=${encodeURIComponent(q)}` : location.pathname);
   const showHero = !query && status === 'active' && featured.length > 0;
-  const title = query ? `Results for “${query}”` : topicSlug ? layout.title || slugTitle(topicSlug) : status === 'active' ? 'All markets' : `${STATUS_OPTIONS.find((o) => o.value === status).label} markets`;
+  const cmsTitle = layout.title && layout.title !== defaultDiscoveryLayout.title ? layout.title : '';
+  const statusTitle = status === 'active' ? 'All markets' : `${STATUS_OPTIONS.find((o) => o.value === status).label} markets`;
+  const title = query ? `Results for “${query}”` : topicSlug ? layout.title || slugTitle(topicSlug) : status === 'active' && cmsTitle ? cmsTitle : statusTitle;
 
   return (
     <div className='-mt-5 md:-mt-8'>
@@ -178,7 +181,7 @@ function Markets() {
         />
       </div>
 
-      {topicSlug && !query && layout.description && <p className='mb-6 max-w-prose text-body text-fg-secondary'>{layout.description}</p>}
+      {!query && layout.description && <p className='mb-6 max-w-prose text-body text-fg-secondary'>{layout.description}</p>}
 
       {showHero && (
         <div className='mb-10 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22.5rem]'>

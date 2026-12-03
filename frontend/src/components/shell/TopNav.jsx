@@ -54,8 +54,10 @@ const SearchPill = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Inside a topic the search stays scoped to it; anywhere else it searches every market.
+  const searchBase = location.pathname.startsWith('/markets/topic/') ? location.pathname : '/markets';
   const go = (q, replace = false) => {
-    const target = q.trim() ? `/markets?q=${encodeURIComponent(q.trim())}` : '/markets';
+    const target = q.trim() ? `${searchBase}?q=${encodeURIComponent(q.trim())}` : searchBase;
     (replace ? history.replace : history.push)(target);
   };
 
@@ -78,7 +80,7 @@ const SearchPill = () => {
         onChange={(e) => {
           setValue(e.target.value);
           // On the markets page results follow the typing; elsewhere Enter takes you there.
-          if (location.pathname === '/markets') go(e.target.value, true);
+          if (location.pathname === searchBase) go(e.target.value, true);
         }}
         placeholder='Search markets'
         autoComplete='off'
@@ -144,7 +146,7 @@ const AccountMenu = () => {
         ref={buttonRef}
         type='button'
         onClick={() => setOpen((o) => !o)}
-        aria-haspopup='true'
+        aria-controls='account-panel'
         aria-expanded={open}
         aria-label={isLoggedIn ? `Account menu for ${username}` : 'Menu'}
         className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full text-body-sm font-bold uppercase transition-colors ${
@@ -156,6 +158,7 @@ const AccountMenu = () => {
       </button>
       {open && (
         <div
+          id='account-panel'
           ref={panelRef}
           className='absolute right-0 top-[calc(100%+8px)] z-popover w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-border-subtle bg-surface-1 p-2 shadow-overlay'
         >
