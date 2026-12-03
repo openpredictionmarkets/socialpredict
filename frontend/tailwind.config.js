@@ -116,7 +116,7 @@ export default {
     backgroundColor: { ...base, ...withNeutrals(hueRamp('b')) },
     extend: {
       fontFamily: {
-        sans: ['"Schibsted Grotesk Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['"Onest Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
@@ -131,11 +131,14 @@ export default {
         'num-hero': ['clamp(2.25rem, 1.6rem + 2.4vw, 3rem)', { lineHeight: '1', letterSpacing: '-0.02em' }],
       },
       borderRadius: {
-        xs: '2px',
-        sm: '4px',
-        md: '6px',
-        lg: '10px',
-        badge: '4px',
+        xs: '4px',
+        sm: '6px',
+        md: '10px',
+        lg: '14px',
+        xl: '18px',
+        '2xl': '20px',
+        '3xl': '24px',
+        badge: '6px',
       },
       boxShadow: {
         overlay: 'var(--shadow-overlay)',
@@ -163,7 +166,7 @@ export default {
         slow: '280ms',
       },
       maxWidth: {
-        content: '75rem',
+        content: '82.5rem',
         prose: '68ch',
       },
     },

@@ -4,8 +4,7 @@ import MockRoutes from './mockups/MockRoutes';
 import { ErrorBoundary } from 'react-error-boundary';
 import { AuthProvider } from './helpers/AuthContent';
 import AppRoutes from './helpers/AppRoutes';
-import Sidebar from './components/shell/Sidebar';
-import { MobileBottomNav, MobileTopBar } from './components/shell/MobileNav';
+import TopNav, { BottomTabs } from './components/shell/TopNav';
 import { ThemeProvider } from './components/ui/ThemeProvider';
 import { ToastHost } from './components/ui/Toast';
 import { LoginDialogHost } from './components/modals/login/LoginModal';
@@ -35,22 +34,19 @@ function Shell() {
   // Design-direction mockups bring their own chrome.
   if (location.pathname.startsWith('/mock')) return <MockRoutes />;
   return (
-    <div className='flex min-h-dvh bg-canvas text-fg'>
+    <div className='flex min-h-dvh flex-col bg-canvas text-fg'>
       <a href='#main' className='skip-link'>
         Skip to content
       </a>
-      <Sidebar />
-      <div className='flex min-w-0 flex-1 flex-col'>
-        <MobileTopBar />
-        <main
-          id='main'
-          tabIndex={-1}
-          className='mx-auto w-full max-w-content flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-12 md:pt-8 lg:px-8 focus:outline-none'
-        >
-          <AppRoutes />
-        </main>
-      </div>
-      <MobileBottomNav />
+      <TopNav />
+      <main
+        id='main'
+        tabIndex={-1}
+        className='mx-auto w-full max-w-content flex-1 px-4 pb-28 pt-5 sm:px-6 md:pb-16 md:pt-8 lg:px-8 focus:outline-none'
+      >
+        <AppRoutes />
+      </main>
+      <BottomTabs />
       <LoginDialogHost />
       <ToastHost />
     </div>
