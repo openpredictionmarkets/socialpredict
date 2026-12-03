@@ -4,7 +4,7 @@ import Icon from '../ui/Icon';
 import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
 import { formatNumber, formatRelative } from '../../utils/format';
 import { PointChange, TopicTile, changeOver, noText, pct, useHistories, yesText } from './MarketKit';
-import { cardFromRow, useGroup } from './useMarketFeed';
+import { cardFromRow, useGroupCard } from './useMarketFeed';
 import { isOpen } from './MarketCard';
 import useMediaQuery from '../../hooks/useMediaQuery';
 
@@ -20,7 +20,7 @@ export const cardFromPin = ({ details }) => {
 
 const Slide = ({ card }) => {
   const wide = useMediaQuery('(min-width: 1280px)');
-  const group = useGroup(card.kind === 'group' ? card.groupId : null, card.kind === 'group');
+  const { data: group, isError: groupFailed } = useGroupCard(card.kind === 'group' ? card.groupId : null, card.kind === 'group');
   const histories = useHistories(card.kind === 'binary' ? [card.marketId] : []);
   const history = card.kind === 'binary' ? histories[card.marketId] : null;
   const answers = group?.answers || [];
@@ -35,7 +35,9 @@ const Slide = ({ card }) => {
   return (
     <div className='grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
       <div className='flex min-w-0 flex-col'>
-        {card.kind === 'group' ? (
+        {card.kind === 'group' && groupFailed && !group ? (
+          <p className='rounded-md bg-surface-2 px-4 py-6 text-center text-body-sm text-fg-secondary'>The answers could not be loaded. Open the market to see them.</p>
+        ) : card.kind === 'group' ? (
           <ul className='divide-y divide-border-subtle'>
             {(answers.length ? answers.slice(0, 4) : [0, 1, 2]).map((a, k) => (
               <li key={a.marketId || k} className='flex items-center gap-3 py-3'>
@@ -82,7 +84,7 @@ const Slide = ({ card }) => {
       <div className='min-w-0'>
         {series.length > 0 ? (
           <ProbabilityChart series={series} height={wide ? 300 : 200} rangeClass='justify-end' />
-        ) : (
+        ) : groupFailed ? null : (
           <div className='animate-pulse rounded-md bg-surface-2' style={{ height: wide ? 300 : 200 }} aria-hidden='true' />
         )}
       </div>

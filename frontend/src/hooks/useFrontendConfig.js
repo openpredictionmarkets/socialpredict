@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { apiRequest } from '../api/httpClient';
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from '../api/queryFetch';
+import { queryKeys } from '../api/queryKeys';
 
 const defaultFrontendConfig = {
   charts: { sigFigs: 2 },
@@ -13,56 +14,34 @@ const defaultFrontendConfig = {
   },
 };
 
+const withDefaults = (data) => ({
+  ...defaultFrontendConfig,
+  ...data,
+  charts: { ...defaultFrontendConfig.charts, ...(data.charts || {}) },
+  game: { ...defaultFrontendConfig.game, ...(data.game || {}) },
+  marketGroups: {
+    ...defaultFrontendConfig.marketGroups,
+    ...(data.marketGroups || {}),
+    multipleChoiceBinary: {
+      ...defaultFrontendConfig.marketGroups.multipleChoiceBinary,
+      ...(data.marketGroups?.multipleChoiceBinary || {}),
+    },
+  },
+});
+
+// Server setup changes only on deploy, so one fetch per session is enough.
 const useFrontendConfig = () => {
-  const [frontendConfig, setFrontendConfig] = useState(defaultFrontendConfig);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const query = useQuery({
+    queryKey: queryKeys.frontendConfig(),
+    queryFn: ({ signal }) => getJson('/v0/setup/frontend', { signal, fallbackMessage: 'Unable to load frontend config.' }).then(withDefaults),
+    staleTime: Infinity,
+  });
 
-  useEffect(() => {
-    let ignore = false;
-
-    const loadConfig = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const data = await apiRequest('/v0/setup/frontend', {
-          fallbackMessage: 'Unable to load frontend config.',
-        });
-        if (!ignore) {
-          setFrontendConfig({
-            ...defaultFrontendConfig,
-            ...data,
-            charts: { ...defaultFrontendConfig.charts, ...(data.charts || {}) },
-            game: { ...defaultFrontendConfig.game, ...(data.game || {}) },
-            marketGroups: {
-              ...defaultFrontendConfig.marketGroups,
-              ...(data.marketGroups || {}),
-              multipleChoiceBinary: {
-                ...defaultFrontendConfig.marketGroups.multipleChoiceBinary,
-                ...(data.marketGroups?.multipleChoiceBinary || {}),
-              },
-            },
-          });
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError(err.message || 'Unable to load frontend config.');
-          setFrontendConfig(defaultFrontendConfig);
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadConfig();
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  return { frontendConfig, loading, error };
+  return {
+    frontendConfig: query.data ?? defaultFrontendConfig,
+    loading: query.isLoading,
+    error: query.error ? query.error.message || 'Unable to load frontend config.' : '',
+  };
 };
 
 export default useFrontendConfig;

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { queryKeys } from '../../api/queryKeys';
 import { API_URL } from '../../config';
 import { backgroundJson } from '../../api/backgroundFetch';
 import { searchMarkets } from '../../api/marketsApi';
@@ -157,47 +159,29 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
 };
 
 // --- Market groups: one request returns every answer with its current chance and history. ---
-const groupCache = new Map();
-
-export const fetchGroup = (groupId) => {
-  if (!groupCache.has(groupId)) {
-    groupCache.set(
-      groupId,
-      backgroundJson(`${API_URL}/v0/market-groups/${groupId}`)
-        .then((body) => {
-          const data = unwrap(body);
-          const answers = (data.answers || []).map((a) => {
-            const changes = historyFromDetails({ probabilityChanges: a.probabilityChanges, market: { createdAt: data.group?.createdAt, initialProbability: a.probabilityChanges?.[0]?.probability } });
-            return {
-              marketId: a.marketId,
-              label: a.answerLabel,
-              p: num(a.market?.lastProbability, changes[changes.length - 1]?.p ?? 0),
-              volume: num(a.market?.totalVolume),
-              history: changes,
-            };
-          }).sort((x, y) => y.p - x.p);
-          return { ...data, answers };
-        })
-        .catch(() => {
-          groupCache.delete(groupId);
-          return null;
-        }),
-    );
-  }
-  return groupCache.get(groupId);
-};
-
-export const invalidateGroup = (groupId) => groupCache.delete(groupId);
-
-export const useGroup = (groupId, enabled = true) => {
-  const [group, setGroup] = useState(null);
-  useEffect(() => {
-    if (!enabled || !groupId) return undefined;
-    let live = true;
-    fetchGroup(groupId).then((g) => live && setGroup(g));
-    return () => {
-      live = false;
+const groupCardFromBody = (body) => {
+  const data = unwrap(body);
+  const answers = (data.answers || []).map((a) => {
+    const changes = historyFromDetails({ probabilityChanges: a.probabilityChanges, market: { createdAt: data.group?.createdAt, initialProbability: a.probabilityChanges?.[0]?.probability } });
+    return {
+      marketId: a.marketId,
+      label: a.answerLabel,
+      p: num(a.market?.lastProbability, changes[changes.length - 1]?.p ?? 0),
+      volume: num(a.market?.totalVolume),
+      history: changes,
     };
-  }, [groupId, enabled]);
-  return group;
+  }).sort((x, y) => y.p - x.p);
+  return { ...data, answers };
 };
+
+// The card preview of a group, fetched through the background queue. Callers read `isError` to stop showing skeletons.
+export const useGroupCard = (groupId, enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.groupCard(groupId),
+    queryFn: ({ signal }) => backgroundJson(`${API_URL}/v0/market-groups/${groupId}`, { signal }).then(groupCardFromBody),
+    enabled: Boolean(enabled && groupId),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+export const useGroup = (groupId, enabled = true) => useGroupCard(groupId, enabled).data ?? null;

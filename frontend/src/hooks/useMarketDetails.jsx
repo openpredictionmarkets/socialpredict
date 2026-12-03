@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useParams } from 'react-router-dom/cjs/react-router-dom';
-import { API_URL } from '../config';
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from '../api/queryFetch';
+import { queryKeys } from '../api/queryKeys';
+import { useAuth } from '../helpers/AuthContent';
 
 const DEFAULT_CREATOR_EMOJI = '👤';
 
@@ -249,49 +252,32 @@ export const mergeMarketDetailsWithSummary = (details, summary) => {
   };
 };
 
+// Details plus the read-model summary, merged; the summary is optional and never fails the page.
+export const fetchMarketDetails = async (marketId, signal) => {
+  const [data, summary] = await Promise.all([
+    getJson(`/v0/markets/${marketId}`, { signal, fallbackMessage: 'Failed to fetch market data' }),
+    getJson(`/v0/read/markets/${marketId}/summary`, { signal }).catch(() => null),
+  ]);
+  const normalized = normalizeMarketDetails(unwrapApiEnvelope(data));
+  return summary ? mergeMarketDetailsWithSummary(normalized, normalizeMarketDetails(unwrapApiEnvelope(summary))) : normalized;
+};
+
+export const marketDetailsQuery = (marketId) => ({
+  queryKey: queryKeys.marketDetails(marketId),
+  queryFn: ({ signal }) => fetchMarketDetails(marketId, signal),
+  enabled: Boolean(marketId),
+});
+
 export const useMarketDetails = () => {
-  const [details, setDetails] = useState(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [token, setToken] = useState(null);
-  const [currentProbability, setCurrentProbability] = useState(0);
   const { marketId } = useParams();
-  const [triggerRefresh, setTriggerRefresh] = useState(false);
+  const { token } = useAuth();
+  const query = useQuery(marketDetailsQuery(marketId));
+  const details = query.data ?? null;
+  const currentProbability = useMemo(() => calculateCurrentProbability(details), [details]);
+  const { refetch } = query;
+  const refetchData = useCallback(() => {
+    refetch();
+  }, [refetch]);
 
-  useEffect(() => {
-    const fetchedToken = localStorage.getItem('token');
-    setToken(fetchedToken);
-    setIsLoggedIn(!!fetchedToken);
-  }, []);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [detailsResponse, summaryResponse] = await Promise.all([
-          fetch(`${API_URL}/v0/markets/${marketId}`),
-          fetch(`${API_URL}/v0/read/markets/${marketId}/summary`).catch(() => null),
-        ]);
-        if (!detailsResponse.ok) {
-          throw new Error('Failed to fetch market data');
-        }
-        const data = unwrapApiEnvelope(await detailsResponse.json());
-        let normalized = normalizeMarketDetails(data);
-        if (summaryResponse?.ok) {
-          const summary = normalizeMarketDetails(unwrapApiEnvelope(await summaryResponse.json()));
-          normalized = mergeMarketDetailsWithSummary(normalized, summary);
-        }
-        setDetails(normalized);
-        setCurrentProbability(calculateCurrentProbability(normalized));
-      } catch (error) {
-        console.error('Error fetching market data:', error);
-      }
-    };
-
-    fetchData();
-  }, [marketId, triggerRefresh]);
-
-  const refetchData = () => {
-    setTriggerRefresh((prev) => !prev);
-  };
-
-  return { details, isLoggedIn, token, refetchData, currentProbability };
+  return { details, isLoggedIn: Boolean(token), token, refetchData, currentProbability };
 };

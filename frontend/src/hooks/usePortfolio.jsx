@@ -1,42 +1,27 @@
-import { useState, useEffect } from 'react';
-import { API_URL } from '../config';
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from '../api/queryFetch';
+import { queryKeys } from '../api/queryKeys';
 import { useAuth } from '../helpers/AuthContent';
 
+const EMPTY_PORTFOLIO = { portfolioItems: [] };
+
+export const portfolioQuery = (username, token) => ({
+  queryKey: queryKeys.portfolio(username),
+  queryFn: ({ signal }) =>
+    getJson(`/v0/portfolio/${username}`, { signal, token, fallbackMessage: 'Failed to fetch portfolio' })
+      .then((data) => ({ ...data, portfolioItems: data?.portfolioItems || [] })),
+  enabled: Boolean(username) && Boolean(token),
+});
+
 const usePortfolio = (username) => {
-  const [portfolio, setPortfolio] = useState({ portfolioItems: [] });
-  const [portfolioLoading, setPortfolioLoading] = useState(true);
-  const [portfolioError, setPortfolioError] = useState(null);
   const { token } = useAuth();
+  const query = useQuery(portfolioQuery(username, token));
 
-  useEffect(() => {
-    const fetchPortfolio = async () => {
-      try {
-        const headers = {};
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`;
-          headers['Content-Type'] = 'application/json';
-        }
-
-        const response = await fetch(`${API_URL}/v0/portfolio/${username}`, { headers });
-        if (!response.ok) {
-          throw new Error('Failed to fetch portfolio');
-        }
-        const data = await response.json();
-        setPortfolio({ ...data, portfolioItems: data.portfolioItems || [] });
-      } catch (error) {
-        console.error('Error fetching portfolio:', error);
-        setPortfolioError(error.toString());
-      } finally {
-        setPortfolioLoading(false);
-      }
-    };
-
-    if (username && token) {
-      fetchPortfolio();
-    }
-  }, [username, token]);
-
-  return { portfolio, portfolioLoading, portfolioError };
+  return {
+    portfolio: query.data ?? EMPTY_PORTFOLIO,
+    portfolioLoading: query.isLoading,
+    portfolioError: query.error ? query.error.toString() : null,
+  };
 };
 
 export default usePortfolio;

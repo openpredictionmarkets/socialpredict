@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { apiRequest } from '../../api/httpClient';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
 import Icon from '../../components/ui/Icon';
 import MarketCard, { MarketCardSkeleton, isOpen } from '../../components/markets/MarketCard';
 import { RailList } from '../../components/markets/FeaturedHero';
@@ -8,18 +10,16 @@ import { useMarketFeed } from '../../components/markets/useMarketFeed';
 import { TopicTile, pct } from '../../components/markets/MarketKit';
 import { formatRelative } from '../../utils/format';
 
+export const homeContentQuery = {
+  queryKey: queryKeys.homeContent(),
+  queryFn: ({ signal }) => getJson('/v0/content/home', { signal, fallbackMessage: 'Failed to load homepage content.' }),
+  staleTime: 5 * 60_000,
+};
+
+// A failed load falls back to the built-in hero.
 const useHomeContent = () => {
-  const [state, setState] = useState({ loading: true, html: '' });
-  useEffect(() => {
-    let live = true;
-    apiRequest('/v0/content/home', { fallbackMessage: 'Failed to load homepage content.' })
-      .then((home) => live && setState({ loading: false, html: home.html || '' }))
-      .catch(() => live && setState({ loading: false, html: '' }));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return state;
+  const { data, isPending, isError } = useQuery(homeContentQuery);
+  return { loading: isPending && !isError, html: data?.html || '' };
 };
 
 const SectionHead = ({ id, title, to, linkLabel }) => (

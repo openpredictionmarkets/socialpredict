@@ -1,31 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
-import { API_URL } from '../../config';
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
 
+// Raw (un-normalised) market payload. No caller uses it today; MarketDetails uses useMarketDetails.
 export const useFetchMarketData = () => {
-    const [details, setDetails] = useState(null);
     const { marketId } = useParams();
-    const [triggerRefresh, setTriggerRefresh] = useState(false);
+    const { data, refetch } = useQuery({
+        queryKey: queryKeys.marketRaw(marketId),
+        queryFn: ({ signal }) => getJson(`/v0/markets/${marketId}`, { signal }),
+        enabled: Boolean(marketId),
+    });
+    const refetchData = useCallback(() => {
+        refetch();
+    }, [refetch]);
 
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const response = await fetch(`${API_URL}/v0/markets/${marketId}`);
-                const data = await response.json();
-                setDetails(data);
-            } catch (error) {
-                console.error('Error fetching market data:', error);
-            }
-        };
-
-        fetchData();
-    }, [marketId, triggerRefresh]);
-
-    const refetchData = () => {
-        setTriggerRefresh(prev => !prev);
-    };
-
-    return { details, refetchData };
+    return { details: data ?? null, refetchData };
 };
 
 export const calculateCurrentProbability = (details) => {
@@ -37,16 +28,3 @@ export const calculateCurrentProbability = (details) => {
 
     return parseFloat(currentProbability.toFixed(2));
 };
-
-
-
-
-
-
-
-//const roundedProbability = parseFloat(newCurrentProbability.toFixed(3));
-
-        // Append the current time with the last known probability, converted to Unix time
-//        const [currentProbability, setCurrentProbability] = useState(null);
-//        const currentTimeStamp = new Date().getTime();
-//        chartData.push({ time: currentTimeStamp, P: roundedProbability });

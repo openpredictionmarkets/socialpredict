@@ -1,8 +1,10 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useQueries } from '@tanstack/react-query';
 import { getMarketLabels } from '../../utils/labelMapping';
 import Icon from '../ui/Icon';
 import { API_URL } from '../../config';
 import { backgroundJson } from '../../api/backgroundFetch';
+import { queryKeys } from '../../api/queryKeys';
 import { normalizeProbabilityChanges } from '../../pages/markets/discovery';
 import { TOPIC_TILE_CLASS } from './topics';
 
@@ -80,8 +82,7 @@ export const Sparkline = ({ history, height = 40, color = 'rgb(var(--yes))', cla
 
 // --- Probability history -----------------------------------------------------------------
 // The market list carries no history, so each sparkline needs the market's detail request.
-// Requests are cached per market and only made once a card is on screen.
-const historyCache = new Map();
+// One cached query per market, made once a card is on screen; a trade on the market invalidates it.
 
 export const historyFromDetails = (details) => {
   const changes = normalizeProbabilityChanges(details?.probabilityChanges ?? details?.ProbabilityChanges)
@@ -93,20 +94,13 @@ export const historyFromDetails = (details) => {
   return series.length > 1 ? [...series, { t: Date.now(), p: series[series.length - 1].p }] : series;
 };
 
-export const fetchHistory = (marketId) => {
-  if (!historyCache.has(marketId)) {
-    historyCache.set(
-      marketId,
-      backgroundJson(`${API_URL}/v0/markets/${marketId}`)
-        .then((body) => historyFromDetails(body?.result ?? body))
-        .catch(() => {
-          historyCache.delete(marketId);
-          return null;
-        }),
-    );
-  }
-  return historyCache.get(marketId);
-};
+const historyQuery = (marketId, enabled) => ({
+  queryKey: queryKeys.marketHistory(marketId),
+  queryFn: ({ signal }) => backgroundJson(`${API_URL}/v0/markets/${marketId}`, { signal }).then((body) => historyFromDetails(body?.result ?? body)),
+  enabled,
+  staleTime: 60_000,
+  retry: false,
+});
 
 export const useInView = (rootMargin = '200px') => {
   const ref = useRef(null);
@@ -125,20 +119,15 @@ export const useInView = (rootMargin = '200px') => {
   return [ref, seen];
 };
 
+// { [marketId]: history } for the ids whose history has loaded.
 export const useHistories = (ids, enabled = true) => {
   const key = (ids || []).join(',');
-  const [map, setMap] = useState({});
-  useEffect(() => {
-    if (!enabled || !key) return undefined;
-    let live = true;
-    key.split(',').forEach((id) => {
-      fetchHistory(id).then((h) => live && h && setMap((m) => (m[id] ? m : { ...m, [id]: h })));
-    });
-    return () => {
-      live = false;
-    };
-  }, [key, enabled]);
-  return map;
+  const list = useMemo(() => (key ? key.split(',') : []), [key]);
+  const combine = useCallback(
+    (results) => Object.fromEntries(results.flatMap((r, i) => (r.data ? [[list[i], r.data]] : []))),
+    [list]
+  );
+  return useQueries({ queries: list.map((id) => historyQuery(id, enabled)), combine });
 };
 
 // Points moved over the window (default 7 days), from a {t,p} history.

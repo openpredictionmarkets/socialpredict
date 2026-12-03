@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import Icon from '../ui/Icon';
 import { toast } from '../ui/Toast';
 import { Avatar, CHIP_CLASS } from '../ui/Market';
 import StewardTag from '../markets/StewardTag';
-import { API_URL } from '../../config';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
 import { formatDate, formatDateTime, formatNumber, formatRelative } from '../../utils/format';
 import { TopicTile, pct } from '../markets/MarketKit';
 import { cardFromRow } from '../markets/useMarketFeed';
@@ -116,27 +118,16 @@ export const ClosedTicket = ({ status, children }) => (
 );
 
 // Up to four other open markets that share the topic tag.
+// Keyed on the topic only, so markets in the same topic share one request.
 export const useRelated = (tagSlug, excludeKey) => {
-  const [cards, setCards] = useState([]);
-  useEffect(() => {
-    if (!tagSlug) {
-      setCards([]);
-      return undefined;
-    }
-    let live = true;
-    fetch(`${API_URL}/v0/read/market-discovery/markets?status=active&limit=12&tagSlug=${encodeURIComponent(tagSlug)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
-        if (!live) return;
-        const rows = (body?.result ?? body)?.markets || [];
-        setCards(rows.filter((r) => r?.market && !r.market.isMarketGroupAggregate).map(cardFromRow).filter((c) => c.key !== excludeKey).slice(0, 4));
-      })
-      .catch(() => live && setCards([]));
-    return () => {
-      live = false;
-    };
-  }, [tagSlug, excludeKey]);
-  return cards;
+  const { data: cards } = useQuery({
+    queryKey: queryKeys.related(tagSlug),
+    queryFn: ({ signal }) =>
+      getJson(`/v0/read/market-discovery/markets?status=active&limit=12&tagSlug=${encodeURIComponent(tagSlug)}`, { signal })
+        .then((body) => (body?.markets || []).filter((r) => r?.market && !r.market.isMarketGroupAggregate).map(cardFromRow)),
+    enabled: Boolean(tagSlug),
+  });
+  return useMemo(() => (tagSlug && cards ? cards.filter((c) => c.key !== excludeKey).slice(0, 4) : []), [tagSlug, cards, excludeKey]);
 };
 
 export const RelatedMarkets = ({ topic, cards }) => {

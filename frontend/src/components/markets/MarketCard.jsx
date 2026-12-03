@@ -4,7 +4,7 @@ import { CHIP_CLASS, statusFor } from '../ui/Market';
 import { formatNumber, formatRelative } from '../../utils/format';
 import { summarizeGroupedResolutions } from '../../helpers/marketGroups';
 import { ChanceGauge, Sparkline, TopicTile, changeOver, noText, pct, useHistories, useInView, yesText } from './MarketKit';
-import { useGroup } from './useMarketFeed';
+import { useGroupCard } from './useMarketFeed';
 
 const CARD = 'min-w-0 group/card relative flex min-h-[13rem] flex-col rounded-2xl border border-border-subtle bg-surface-1 p-4 transition-[border-color,box-shadow] duration-fast hover:border-border-strong hover:shadow-[0_8px_28px_-14px_rgb(0_0_0/0.45)]';
 
@@ -85,7 +85,7 @@ const BinaryCard = ({ card, history }) => {
 };
 
 const GroupCard = ({ card, visible }) => {
-  const group = useGroup(card.groupId, visible);
+  const { data: group, isError } = useGroupCard(card.groupId, visible);
   const open = isOpen(card.market);
   const resolution = summarizeGroupedResolutions(card.resolvedChildren);
   const answers = group?.answers || [];
@@ -97,6 +97,10 @@ const GroupCard = ({ card, visible }) => {
       </div>
       {resolution ? (
         <p className={`mt-4 text-body-sm font-semibold ${resolution.className}`}>{resolution.label}</p>
+      ) : isError && !group ? (
+        <p className='mt-3 rounded-md bg-surface-2 px-3 py-2.5 text-center text-caption font-medium text-fg-secondary'>
+          {card.answerCount ? `${card.answerCount} answers · ` : ''}open the market to see the chances
+        </p>
       ) : (
         <ul className='mt-3 space-y-1.5'>
           {(answers.length ? answers.slice(0, 3) : [0, 1, 2]).map((a, i) => (
