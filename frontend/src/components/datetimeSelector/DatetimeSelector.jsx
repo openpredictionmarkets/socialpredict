@@ -33,7 +33,7 @@ const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = '
             <label htmlFor={id} className='field-label'>
                 {label}
             </label>
-            <input id={id} type='datetime-local' className='input tabular' value={internalValue} onChange={handleChange} />
+            <input id={id} type='datetime-local' className='input' value={internalValue} onChange={handleChange} />
         </div>
     );
 };

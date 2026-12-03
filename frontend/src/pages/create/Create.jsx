@@ -3,15 +3,47 @@ import { useHistory } from 'react-router-dom';
 import { useAuth } from '../../helpers/AuthContent';
 import { getEndofDayDateTime } from '../../components/utils/dateTimeTools/FormDateTimeTools';
 import DatetimeSelector from '../../components/datetimeSelector/DatetimeSelector';
-import { RegularInput } from '../../components/inputs/InputBar';
-import RegularInputBox from '../../components/inputs/InputBox';
 import EmojiPickerInput from '../../components/inputs/EmojiPicker';
-import SiteButton from '../../components/buttons/SiteButtons';
+import Icon from '../../components/ui/Icon';
+import { Coin } from '../../components/ui/Market';
+import { InlineAlert } from '../../components/trade/TradeFields';
 import { USER_CREDIT_REFRESH_EVENT } from '../../components/utils/userFinanceTools/FetchUserCredit';
 import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
 import { listMarketTags } from '../../api/marketTagsApi';
 import { createMarketGroup } from '../../api/marketsApi';
-import MarketTagChips from '../../components/markets/MarketTagChips';
+
+const MARKET_TYPES = [
+  { value: 'binary', title: 'Yes / No', detail: 'One question with two outcomes.' },
+  { value: 'group', title: 'Multiple choice', detail: 'Several answers, each traded as its own Yes / No market.' },
+];
+
+const TypeCard = ({ option, checked, onChange }) => (
+  <label
+    className={`flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+      checked ? 'border-fg bg-surface-2' : 'border-border-subtle hover:border-border-strong'
+    }`}
+  >
+    <input type='radio' name='market-type' value={option.value} checked={checked} onChange={() => onChange(option.value)} className='sr-only' />
+    <span aria-hidden='true' className={`mt-1 h-3 w-3 shrink-0 rounded-full border-2 ${checked ? 'border-fg bg-fg' : 'border-border-strong'}`} />
+    <span>
+      <span className='block text-body-sm font-semibold text-fg'>{option.title}</span>
+      <span className='block text-caption text-fg-muted'>{option.detail}</span>
+    </span>
+  </label>
+);
+
+const FormSection = ({ title, description, children, aside }) => (
+  <section className='space-y-4 border-t border-border-subtle pt-6 first:border-t-0 first:pt-0'>
+    <div className='flex flex-wrap items-baseline justify-between gap-2'>
+      <div>
+        <h2 className='section-title'>{title}</h2>
+        {description && <p className='text-caption text-fg-muted'>{description}</p>}
+      </div>
+      {aside}
+    </div>
+    {children}
+  </section>
+);
 
 function Create() {
   const [questionTitle, setQuestionTitle] = useState('');
@@ -260,308 +292,213 @@ function Create() {
     }
   };
 
+  const hardCap = multipleChoicePolicy.hardAnswerSafetyCap || 50;
+
   return (
-    <div className='w-full max-w-2xl mx-auto p-4 sm:p-6 bg-gray-800 shadow-lg rounded-lg'>
-      <h1 className='text-xl sm:text-2xl font-bold text-fg mb-4 sm:mb-6'>
-        Create a Market
-      </h1>
+    <div className='mx-auto w-full max-w-2xl space-y-8'>
+      <header className='space-y-1'>
+        <h1 className='page-title'>Create a market</h1>
+        <p className='text-body text-fg-secondary'>Ask a question people can trade on. Make it specific enough that anyone can tell how it resolved.</p>
+      </header>
 
-      <div className='mb-5 rounded-lg border border-amber-500 bg-amber-950/40 p-4 text-amber-50'>
-        <p className='text-sm uppercase tracking-[0.18em] text-amber-300'>
-          Market proposal cost
-        </p>
-        <p className='mt-2 text-2xl font-bold'>
-          {marketCreationCost === null ? 'Loading...' : `${marketCreationCost} credits`}
-        </p>
-        <p className='mt-2 text-sm text-amber-100'>
-          This amount is deducted when you create the proposal. If an admin rejects the proposal, the proposal cost is refunded.
-        </p>
-        {marketType === 'group' && (
-          <p className='mt-2 text-sm text-amber-100'>
-            Initial multiple-choice answers are included in the group proposal cost. Later answer additions cost {multipleChoicePolicy.addAnswerCost ?? 0} credits each if enabled.
-          </p>
-        )}
-      </div>
+      <form onSubmit={handleSubmit} className='space-y-6' noValidate>
+        <FormSection title='Market type'>
+          <fieldset>
+            <legend className='sr-only'>Market type</legend>
+            <div className='grid gap-3 sm:grid-cols-2'>
+              {MARKET_TYPES.map((option) => (
+                <TypeCard key={option.value} option={option} checked={marketType === option.value} onChange={setMarketType} />
+              ))}
+            </div>
+          </fieldset>
+        </FormSection>
 
-      <form onSubmit={handleSubmit} className='space-y-4 sm:space-y-6'>
-        <div className='rounded-lg border border-gray-700 bg-gray-900/70 p-4'>
-          <p className='text-sm font-medium text-gray-200'>Market Type</p>
-          <p className='mt-1 text-xs text-gray-400'>
-            Multiple-choice binary groups create one parent page and a normal YES/NO child market for each answer.
-          </p>
-          <div className='mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2'>
-            <button
-              type='button'
-              onClick={() => setMarketType('binary')}
-              className={`rounded-lg border p-4 text-left transition ${
-                marketType === 'binary'
-                  ? 'border-primary-pink bg-primary-pink/20 text-fg'
-                  : 'border-gray-600 bg-gray-800 text-gray-300 hover:border-primary-pink/70'
-              }`}
-            >
-              <span className='block text-sm font-semibold'>Binary Market</span>
-              <span className='mt-1 block text-xs text-gray-400'>One YES/NO market.</span>
-            </button>
-            <button
-              type='button'
-              onClick={() => setMarketType('group')}
-              className={`rounded-lg border p-4 text-left transition ${
-                marketType === 'group'
-                  ? 'border-primary-pink bg-primary-pink/20 text-fg'
-                  : 'border-gray-600 bg-gray-800 text-gray-300 hover:border-primary-pink/70'
-              }`}
-            >
-              <span className='block text-sm font-semibold'>Multiple-Choice Binary Group</span>
-              <span className='mt-1 block text-xs text-gray-400'>
-                Each answer becomes its own YES/NO market. Initial answers do not add proposal cost.
-              </span>
-            </button>
+        <FormSection title='Question'>
+          <div>
+            <label htmlFor='market-question-title' className='field-label'>Title</label>
+            <EmojiPickerInput
+              id='market-question-title'
+              type='text'
+              value={questionTitle}
+              onChange={(e) => setQuestionTitle(e.target.value)}
+              placeholder='Will … happen by …?'
+              aria-describedby='market-question-title-hint'
+              className='input'
+            />
+            <p id='market-question-title-hint' className='field-hint'>Phrase it as a question with a clear deadline.</p>
           </div>
-        </div>
+          <div>
+            <label htmlFor='market-description' className='field-label'>Resolution criteria</label>
+            <EmojiPickerInput
+              id='market-description'
+              type='textarea'
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder='Explain exactly what counts as Yes, which sources decide it, and edge cases.'
+              className='input min-h-32 resize-y'
+            />
+          </div>
+        </FormSection>
 
-        <div>
-          <label htmlFor='market-question-title' className='block text-sm font-medium text-gray-300 mb-1'>
-            Question Title
-          </label>
-          <EmojiPickerInput
-            id='market-question-title'
-            type='text'
-            value={questionTitle}
-            onChange={(e) => setQuestionTitle(e.target.value)}
-            placeholder='Enter the market question'
-            className='w-full bg-gray-700 border border-gray-600 text-fg px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
-          />
-        </div>
-
-        <div>
-          <label htmlFor='market-description' className='block text-sm font-medium text-gray-300 mb-1'>
-            Description
-          </label>
-          <EmojiPickerInput
-            id='market-description'
-            type='textarea'
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder='Provide details about the market'
-            className='w-full h-32 resize-y bg-gray-700 border border-gray-600 text-fg px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
-          />
-        </div>
-
-        {marketTags.length > 0 && (
-          <div className='rounded-lg border border-gray-700 bg-gray-900/60 p-4'>
-            <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+        {marketType === 'binary' ? (
+          <FormSection title='Outcome labels' description='Optional. Leave empty to use Yes and No.'>
+            <div className='grid gap-4 sm:grid-cols-2'>
               <div>
-                <p className='text-sm font-medium text-gray-200'>Market Tags</p>
-                <p className='mt-1 text-xs text-gray-400'>
-                  Pick up to five categories so admins can review routing and users can find this market.
+                <label htmlFor='market-yes-label' className='field-label'>Yes label</label>
+                <EmojiPickerInput
+                  id='market-yes-label'
+                  type='text'
+                  value={yesLabel}
+                  onChange={(e) => setYesLabel(e.target.value)}
+                  placeholder='e.g. Bull, Win, Pass'
+                  maxLength={20}
+                  aria-describedby='market-yes-label-hint'
+                  className='input'
+                />
+                <p id='market-yes-label-hint' className='field-hint'>Up to 20 characters</p>
+              </div>
+              <div>
+                <label htmlFor='market-no-label' className='field-label'>No label</label>
+                <EmojiPickerInput
+                  id='market-no-label'
+                  type='text'
+                  value={noLabel}
+                  onChange={(e) => setNoLabel(e.target.value)}
+                  placeholder='e.g. Bear, Lose, Fail'
+                  maxLength={20}
+                  aria-describedby='market-no-label-hint'
+                  className='input'
+                />
+                <p id='market-no-label-hint' className='field-hint'>Up to 20 characters</p>
+              </div>
+            </div>
+            {(yesLabel.trim() || noLabel.trim()) && (
+              <div className='flex flex-wrap items-center gap-2 text-caption text-fg-muted' aria-label='Outcome label preview'>
+                Preview
+                <span className='chip chip-yes'>{yesLabel.trim() || 'YES'}</span>
+                <span className='chip chip-no'>{noLabel.trim() || 'NO'}</span>
+              </div>
+            )}
+          </FormSection>
+        ) : (
+          <FormSection
+            title='Answers'
+            description='Each answer becomes its own Yes / No market on one shared page.'
+            aside={<span className='text-caption text-fg-muted tabular'>{answerLabels.length} of {hardCap}</span>}
+          >
+            {answerLabels.length >= (multipleChoicePolicy.softAnswerReviewThreshold || 12) && (
+              <InlineAlert tone='warning'>Long answer lists are harder to compare. Initial answers are still included in the proposal cost.</InlineAlert>
+            )}
+            <ol className='space-y-2'>
+              {answerLabels.map((answerLabel, index) => (
+                <li key={`answer-${index}`} className='flex items-center gap-2'>
+                  <span aria-hidden='true' className='w-5 shrink-0 text-right text-caption text-fg-muted tabular'>{index + 1}</span>
+                  <label htmlFor={`market-answer-label-${index}`} className='sr-only'>Answer {index + 1}</label>
+                  <div className='min-w-0 flex-1'>
+                    <EmojiPickerInput
+                      id={`market-answer-label-${index}`}
+                      type='text'
+                      value={answerLabel}
+                      onChange={(e) => updateAnswerLabel(index, e.target.value)}
+                      placeholder={`Answer ${index + 1}`}
+                      maxLength={160}
+                      className='input'
+                    />
+                  </div>
+                  <button
+                    type='button'
+                    onClick={() => removeAnswerLabel(index)}
+                    disabled={answerLabels.length <= 2}
+                    aria-label={`Remove answer ${index + 1}`}
+                    className='btn btn-ghost h-10 w-10 shrink-0 p-0'
+                  >
+                    <Icon name='close' size={18} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button type='button' onClick={addAnswerLabel} disabled={answerLabels.length >= hardCap} className='btn btn-secondary btn-sm'>
+              <Icon name='plus' size={16} />
+              Add answer
+            </button>
+            <div className='flex items-start justify-between gap-4 rounded-md border border-border-subtle px-4 py-3'>
+              <div>
+                <p id='auto-approve-label' className='text-body-sm font-medium text-fg'>Auto-approve later answers</p>
+                <p className='text-caption text-fg-muted'>
+                  On: active moderators can add answers straight away. Off: their answers wait for your approval. Later answers cost {multipleChoicePolicy.addAnswerCost ?? 0} credits each.
                 </p>
               </div>
-              <span className='rounded-full bg-gray-800 px-3 py-1 text-xs text-gray-300'>
-                {selectedTagSlugs.length}/5 selected
-              </span>
+              <button
+                type='button'
+                role='switch'
+                aria-checked={autoApproveAnswerAdditions}
+                aria-labelledby='auto-approve-label'
+                onClick={() => setAutoApproveAnswerAdditions((current) => !current)}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-fast ${
+                  autoApproveAnswerAdditions ? 'border-yes bg-yes' : 'border-border-strong bg-surface-3'
+                }`}
+              >
+                <span className={`inline-block h-5 w-5 rounded-full bg-canvas transition-transform duration-fast ${autoApproveAnswerAdditions ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
             </div>
-            <div className='flex flex-wrap gap-2'>
+          </FormSection>
+        )}
+
+        {marketTags.length > 0 && (
+          <FormSection
+            title='Tags'
+            description='Pick up to five so people can find this market.'
+            aside={<span className='text-caption text-fg-muted tabular'>{selectedTagSlugs.length} of 5</span>}
+          >
+            <div className='flex flex-wrap gap-2' role='group' aria-label='Tags'>
               {marketTags.map((tag) => {
                 const selected = selectedTagSlugs.includes(tag.slug);
                 return (
                   <button
                     key={tag.slug}
                     type='button'
+                    aria-pressed={selected}
                     onClick={() => toggleTagSlug(tag.slug)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                      selected
-                        ? 'border-primary-pink bg-primary-pink/20 text-fg'
-                        : 'border-gray-600 bg-gray-800 text-gray-300 hover:border-primary-pink/70 hover:text-fg'
+                    disabled={!selected && selectedTagSlugs.length >= 5}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-body-sm font-medium transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-40 ${
+                      selected ? 'border-fg bg-fg text-canvas' : 'border-border-subtle text-fg-secondary hover:border-border-strong hover:text-fg'
                     }`}
                   >
+                    {selected && <Icon name='check' size={14} />}
                     {tag.displayName || tag.slug}
                   </button>
                 );
               })}
             </div>
-            <MarketTagChips
-              tags={marketTags.filter((tag) => selectedTagSlugs.includes(tag.slug))}
-              className='mt-3'
-            />
-          </div>
+          </FormSection>
         )}
 
-        {marketType === 'binary' ? (
-          <>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-              <div>
-                <label htmlFor='market-yes-label' className='block text-sm font-medium text-gray-300 mb-1'>
-                  Yes Label (Optional)
-                </label>
-                <EmojiPickerInput
-                  id='market-yes-label'
-                  type='text'
-                  value={yesLabel}
-                  onChange={(e) => setYesLabel(e.target.value)}
-                  placeholder='e.g., BULL 🚀, WIN, PASS'
-                  maxLength={20}
-                  aria-describedby='market-yes-label-hint'
-                  className='w-full bg-gray-700 border border-gray-600 text-fg px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
-                />
-                <p id='market-yes-label-hint' className='text-xs text-gray-400 mt-1'>
-                  Custom label for positive outcome (defaults to "YES")
-                </p>
-              </div>
+        <FormSection title='Closing time' description='Trading stops at this time, in your timezone. Resolve the market once the answer is known.'>
+          <DatetimeSelector id='market-resolution-date-time' label='Closes at' value={resolutionDateTime} onChange={(e) => setResolutionDateTime(e.target.value)} />
+        </FormSection>
 
-              <div>
-                <label htmlFor='market-no-label' className='block text-sm font-medium text-gray-300 mb-1'>
-                  No Label (Optional)
-                </label>
-                <EmojiPickerInput
-                  id='market-no-label'
-                  type='text'
-                  value={noLabel}
-                  onChange={(e) => setNoLabel(e.target.value)}
-                  placeholder='e.g., BEAR 📉, LOSE, FAIL'
-                  maxLength={20}
-                  aria-describedby='market-no-label-hint'
-                  className='w-full bg-gray-700 border border-gray-600 text-fg px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
-                />
-                <p id='market-no-label-hint' className='text-xs text-gray-400 mt-1'>
-                  Custom label for negative outcome (defaults to "NO")
-                </p>
-              </div>
-            </div>
-
-            {(yesLabel.trim() || noLabel.trim()) && (
-              <div className='bg-gray-700 p-3 rounded-md' aria-label='Outcome label preview'>
-                <p className='text-sm font-medium text-gray-300 mb-2'>Preview:</p>
-                <div className='flex space-x-2'>
-                  <span className='px-3 py-1 bg-green-600 text-white text-sm rounded'>
-                    {yesLabel.trim() || 'YES'}
-                  </span>
-                  <span className='text-gray-400'>vs</span>
-                  <span className='px-3 py-1 bg-red-600 text-white text-sm rounded'>
-                    {noLabel.trim() || 'NO'}
-                  </span>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className='rounded-lg border border-gray-700 bg-gray-900/60 p-4'>
-            <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
-              <div>
-                <p className='text-sm font-medium text-gray-200'>Answer Options</p>
-                <p className='mt-1 text-xs text-gray-400'>
-                  Each answer becomes a separate YES/NO child market under one parent page.
-                </p>
-              </div>
-              <span className='rounded-full bg-gray-800 px-3 py-1 text-xs text-gray-300'>
-                {answerLabels.length}/{multipleChoicePolicy.hardAnswerSafetyCap || 50} answers
-              </span>
-            </div>
-            {answerLabels.length >= (multipleChoicePolicy.softAnswerReviewThreshold || 12) && (
-              <p className='mb-3 rounded-md border border-amber-500/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-100'>
-                Large answer sets can be harder for participants to compare. Initial answers are still included in the group proposal cost.
-              </p>
-            )}
-            <div className='space-y-3'>
-              {answerLabels.map((answerLabel, index) => (
-                <div key={`answer-${index}`} className='flex gap-2'>
-                  <EmojiPickerInput
-                    id={`market-answer-label-${index}`}
-                    type='text'
-                    value={answerLabel}
-                    onChange={(e) => updateAnswerLabel(index, e.target.value)}
-                    placeholder={`Answer ${index + 1}`}
-                    maxLength={160}
-                    className='w-full bg-gray-700 border border-gray-600 text-fg px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
-                  />
-                  <button
-                    type='button'
-                    onClick={() => removeAnswerLabel(index)}
-                    disabled={answerLabels.length <= 2}
-                    className='rounded-md border border-gray-600 px-3 py-2 text-sm font-semibold text-gray-300 transition hover:border-red-400 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40'
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
-              type='button'
-              onClick={addAnswerLabel}
-              className='mt-3 rounded-md border border-primary-pink px-4 py-2 text-sm font-semibold text-primary-pink transition hover:bg-primary-pink/10'
-            >
-              Add Answer
-            </button>
-            <div className='mt-4 flex flex-col gap-3 rounded-lg border border-emerald-800/70 bg-emerald-950/20 p-4 sm:flex-row sm:items-center sm:justify-between'>
-              <div>
-                <p className='text-sm font-semibold text-emerald-100'>Auto-approve later answer options</p>
-                <p className='mt-1 text-xs text-emerald-100/70'>
-                  If enabled, active moderators can add later answer options immediately. If disabled, their options wait for your approval.
-                </p>
-              </div>
-              <button
-                type='button'
-                aria-pressed={autoApproveAnswerAdditions}
-                onClick={() => setAutoApproveAnswerAdditions((current) => !current)}
-                className={`relative inline-flex h-8 w-16 shrink-0 items-center rounded-full border transition ${
-                  autoApproveAnswerAdditions
-                    ? 'border-emerald-300 bg-emerald-700'
-                    : 'border-gray-600 bg-gray-800'
-                }`}
-              >
-                <span
-                  className={`inline-block h-6 w-6 transform rounded-full bg-white transition ${
-                    autoApproveAnswerAdditions ? 'translate-x-8' : 'translate-x-1'
-                  }`}
-                />
-                <span className='sr-only'>Toggle later answer option auto-approval</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div>
-          <DatetimeSelector
-            id='market-resolution-date-time'
-            label='Resolution Date Time'
-            value={resolutionDateTime}
-            onChange={(e) => setResolutionDateTime(e.target.value)}
-            className='w-full'
-          />
-        </div>
-
-        {error && (
-          <div className='bg-red-600 text-white p-3 rounded-md text-sm' role='alert'>
-            {error}
-          </div>
-        )}
+        {error && <InlineAlert>{error}</InlineAlert>}
 
         {createdMarket && (
-          <div className='rounded-md border border-amber-500 bg-amber-950/40 p-4 text-amber-50'>
-            <p className='text-sm uppercase tracking-[0.18em] text-amber-300'>
-              Proposed market created
-            </p>
-            <h2 className='mt-2 text-lg font-semibold'>
-              {createdMarket.questionTitle}
-            </h2>
-            <div className='mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2'>
-              <p>
-                <span className='text-amber-200'>Market ID:</span>{' '}
-                <span className='font-mono'>{createdMarket.id}</span>
-              </p>
-              <p>
-                <span className='text-amber-200'>Status:</span>{' '}
-                <span className='font-mono'>{createdMarket.status}</span>
-              </p>
-            </div>
-            <p className='mt-3 text-sm text-amber-100'>
-              This moderator-mode proposal is not tradable until an admin approves it. You will be redirected to your Proposed Markets tab.
-            </p>
-          </div>
+          <InlineAlert tone='success'>
+            <span className='font-semibold'>Proposal created: {createdMarket.questionTitle}</span> (#{createdMarket.id}, {createdMarket.status}). It is not tradable until an admin approves it.
+          </InlineAlert>
         )}
 
-        <SiteButton type='submit' className='w-full'>
-          {marketType === 'group' ? 'Create Market Group' : 'Create Market'}
-        </SiteButton>
+        <div className='panel panel-pad flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='space-y-0.5'>
+            <p className='flex items-center gap-1.5 text-body-sm font-semibold text-fg'>
+              <Coin />
+              {marketCreationCost === null ? 'Loading cost…' : `Costs ${marketCreationCost} credits`}
+            </p>
+            <p className='text-caption text-fg-muted'>
+              Deducted when you submit and refunded if an admin rejects it.{marketType === 'group' ? ' Initial answers are included.' : ''}
+            </p>
+          </div>
+          <button type='submit' className='btn btn-primary btn-lg shrink-0'>
+            {marketType === 'group' ? 'Create market group' : 'Create market'}
+          </button>
+        </div>
       </form>
     </div>
   );
