@@ -11,6 +11,7 @@ import { USER_CREDIT_REFRESH_EVENT } from '../../components/utils/userFinanceToo
 import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
 import { listMarketTags } from '../../api/marketTagsApi';
 import { createMarketGroup } from '../../api/marketsApi';
+import CreatePreview from '../../components/create/CreatePreview';
 
 const MARKET_TYPES = [
   { value: 'binary', title: 'Yes / No', detail: 'One question with two outcomes.' },
@@ -19,7 +20,7 @@ const MARKET_TYPES = [
 
 const TypeCard = ({ option, checked, onChange }) => (
   <label
-    className={`flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
+    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
       checked ? 'border-fg bg-surface-2' : 'border-border-subtle hover:border-border-strong'
     }`}
   >
@@ -33,7 +34,7 @@ const TypeCard = ({ option, checked, onChange }) => (
 );
 
 const FormSection = ({ title, description, children, aside }) => (
-  <section className='space-y-4 border-t border-border-subtle pt-6 first:border-t-0 first:pt-0'>
+  <section className='space-y-4 rounded-3xl border border-border-subtle bg-surface-1 p-5 sm:p-6'>
     <div className='flex flex-wrap items-baseline justify-between gap-2'>
       <div>
         <h2 className='section-title'>{title}</h2>
@@ -295,13 +296,14 @@ function Create() {
   const hardCap = multipleChoicePolicy.hardAnswerSafetyCap || 50;
 
   return (
-    <div className='mx-auto w-full max-w-2xl space-y-8'>
-      <header className='space-y-1'>
+    <div className='mx-auto w-full max-w-6xl space-y-6'>
+      <header className='max-w-2xl space-y-1'>
         <h1 className='page-title'>Create a market</h1>
         <p className='text-body text-fg-secondary'>Ask a question people can trade on. Make it specific enough that anyone can tell how it resolved.</p>
       </header>
 
-      <form onSubmit={handleSubmit} className='space-y-6' noValidate>
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start'>
+      <form id='create-market-form' onSubmit={handleSubmit} className='min-w-0 space-y-4' noValidate>
         <FormSection title='Market type'>
           <fieldset>
             <legend className='sr-only'>Market type</legend>
@@ -477,6 +479,22 @@ function Create() {
           <DatetimeSelector id='market-resolution-date-time' label='Closes at' value={resolutionDateTime} onChange={(e) => setResolutionDateTime(e.target.value)} />
         </FormSection>
 
+      </form>
+
+      <aside className='space-y-4 lg:sticky lg:top-[5.75rem]' aria-label='Preview and submit'>
+        <div>
+          <h2 className='mb-2 text-caption font-medium text-fg-muted'>Preview</h2>
+          <CreatePreview
+            marketType={marketType}
+            title={questionTitle}
+            yesLabel={yesLabel}
+            noLabel={noLabel}
+            answers={answerLabels}
+            tag={marketTags.find((t) => t.slug === selectedTagSlugs[0])}
+            closes={resolutionDateTime}
+          />
+        </div>
+
         {error && <InlineAlert>{error}</InlineAlert>}
 
         {createdMarket && (
@@ -485,7 +503,7 @@ function Create() {
           </InlineAlert>
         )}
 
-        <div className='panel panel-pad flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='space-y-4 rounded-3xl border border-border-subtle bg-surface-1 p-5'>
           <div className='space-y-0.5'>
             <p className='flex items-center gap-1.5 text-body-sm font-semibold text-fg'>
               <Coin />
@@ -495,11 +513,12 @@ function Create() {
               Deducted when you submit and refunded if an admin rejects it.{marketType === 'group' ? ' Initial answers are included.' : ''}
             </p>
           </div>
-          <button type='submit' className='btn btn-primary btn-lg shrink-0'>
+          <button type='submit' form='create-market-form' className='btn btn-primary btn-lg w-full'>
             {marketType === 'group' ? 'Create market group' : 'Create market'}
           </button>
         </div>
-      </form>
+      </aside>
+      </div>
     </div>
   );
 }
