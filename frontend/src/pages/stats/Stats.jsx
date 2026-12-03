@@ -6,7 +6,7 @@ import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import SiteTabs from '../../components/tabs/SiteTabs';
 import { unwrapApiResponse } from '../../utils/apiResponse';
 import Icon from '../../components/ui/Icon';
-import { CHIP_CLASS, CoinAmount } from '../../components/ui/Market';
+import { Avatar, CHIP_CLASS, CoinAmount } from '../../components/ui/Market';
 import { InlineAlert } from '../../components/trade/TradeFields';
 import { ActivityTable, Cell, Pager, UserLink } from '../../components/activity/ActivityKit';
 import { ProfitAmount } from '../../components/layouts/activity/leaderboard/LeaderboardActivity';
@@ -14,6 +14,7 @@ import LoginModalButton from '../../components/modals/login/LoginModalClick';
 
 const LOGIN_REQUIRED_REASON = 'INVALID_TOKEN';
 const LEADERBOARD_PAGE_SIZE = 20;
+const RANK_TONE = { 1: 'bg-warning/20 text-warning', 2: 'bg-surface-3 text-fg', 3: 'bg-no/15 text-no' };
 const loginRequiredError = (message) => {
   const error = new Error(message);
   error.loginRequired = true;
@@ -63,7 +64,7 @@ const ReportingNotice = ({ message, loginRequired, errorLabel }) =>
 const MetricCard = ({ title, value, formula, explanation, onToggleFormula, showFormula, colorClass = 'text-fg', isTotal = false, isStatus = false, coins = true }) => {
   const display = isStatus || typeof value !== 'number' ? value : coins ? <CoinAmount value={value} /> : value.toLocaleString();
   return (
-    <div className={`bg-surface-1 px-4 py-4 ${isTotal ? 'sm:col-span-full' : ''}`}>
+    <div className={`rounded-2xl border border-border-subtle bg-surface-1 p-5 ${isTotal ? 'sm:col-span-full' : ''}`}>
       <p className='text-body-sm text-fg-secondary'>{title}</p>
       <p className={`mt-1 font-bold tabular ${isTotal ? 'text-h1' : 'text-h2'} ${colorClass}`}>{display}</p>
       {explanation && <p className='mt-1 text-caption text-fg-muted'>{explanation}</p>}
@@ -84,7 +85,7 @@ const MetricGroup = ({ title, subtitle, children }) => (
       <h3 className='section-title'>{title}</h3>
       {subtitle && <p className='text-caption text-fg-muted'>{subtitle}</p>}
     </div>
-    <div className='grid gap-px overflow-hidden rounded-2xl border border-border-subtle bg-border-subtle sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
+    <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
   </section>
 );
 
@@ -92,7 +93,7 @@ const SectionHeader = ({ title, beta, action, children }) => (
   <div className='space-y-3'>
     <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
       <div className='space-y-1'>
-        <h2 className='flex flex-wrap items-center gap-2 text-h2 font-semibold text-fg'>
+        <h2 className='flex flex-wrap items-center gap-2 text-[1.375rem] font-bold tracking-[-0.02em] text-fg'>
           {title}
           {beta && <span className={CHIP_CLASS.warning}>Beta</span>}
         </h2>
@@ -324,7 +325,7 @@ const Stats = () => {
   );
 
   const LEADER_COLUMNS = [
-    { key: 'rank', label: <span className='sr-only'>Rank</span>, className: 'w-10' },
+    { key: 'rank', label: <span className='sr-only'>Rank</span>, className: 'w-11' },
     { key: 'user', label: 'Trader' },
     { key: 'profit', label: 'Profit', className: 'w-24 text-right sm:w-28' },
     { key: 'value', label: 'Value', className: 'hidden w-28 text-right md:table-cell' },
@@ -355,12 +356,18 @@ const Stats = () => {
 
       {globalLeaderboard && globalLeaderboard.length > 0 && (
         <div aria-busy={leaderboardLoading}>
+          <div className='rounded-2xl border border-border-subtle bg-surface-1 px-5 pb-1 pt-2'>
           <ActivityTable caption='Traders ranked by total profit' columns={LEADER_COLUMNS}>
             {globalLeaderboard.map((user) => (
               <tr key={user.username}>
-                <Cell className={`tabular ${user.rank <= 3 ? 'font-bold text-fg' : 'text-fg-muted'}`}>{user.rank}</Cell>
+                <Cell>
+                  <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-caption font-bold tabular ${RANK_TONE[user.rank] || 'text-fg-muted'}`}>{user.rank}</span>
+                </Cell>
                 <Cell className='min-w-0'>
-                  <UserLink username={user.username} />
+                  <span className='flex min-w-0 items-center gap-2.5'>
+                    <Avatar name={user.username} size={28} />
+                    <UserLink username={user.username} className='min-w-0' />
+                  </span>
                 </Cell>
                 <Cell className='text-right'>
                   <ProfitAmount value={user.totalProfit} />
@@ -376,6 +383,7 @@ const Stats = () => {
               </tr>
             ))}
           </ActivityTable>
+          </div>
           <Pager page={leaderboardPage} hasNext={canPageLeaderboardForward} onPage={(next) => fetchGlobalLeaderboard(Math.max(0, next))} label='Leaderboard' />
           {leaderboardFreshnessLabel && <p className='pt-3 text-caption text-fg-muted'>Generated at {leaderboardFreshnessLabel}. Trade confirmations are authoritative.</p>}
         </div>
