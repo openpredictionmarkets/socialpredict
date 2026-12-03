@@ -22,32 +22,28 @@ const MarketDetails = () => {
   });
 
   if (!details) {
-    return <LoadingSpinner />;
+    return <LoadingSpinner label='Loading market' />;
   }
 
   return (
-    <div className='flex flex-col min-h-screen'>
-      <div className='flex-grow overflow-y-auto'>
-        <MarketDetailsTable
-          market={details.market}
-          creator={details.creator}
-          numUsers={details.numUsers}
-          totalVolume={details.totalVolume}
-          marketDust={details.marketDust || 0}
-          currentProbability={currentProbability}
-          probabilityChanges={details.probabilityChanges}
-          freshness={details.freshness}
-          descriptionAmendments={details.descriptionAmendments}
-          marketId={details.market.id}
-          username={username}
-          usertype={usertype}
-          moderatorStatus={moderatorStatus}
-          isLoggedIn={isLoggedIn}
-          token={token}
-          refetchData={refetchData}
-        />
-      </div>
-    </div>
+    <MarketDetailsTable
+      market={details.market}
+      creator={details.creator}
+      numUsers={details.numUsers}
+      totalVolume={details.totalVolume}
+      marketDust={details.marketDust || 0}
+      currentProbability={currentProbability}
+      probabilityChanges={details.probabilityChanges}
+      freshness={details.freshness}
+      descriptionAmendments={details.descriptionAmendments}
+      marketId={details.market.id}
+      username={username}
+      usertype={usertype}
+      moderatorStatus={moderatorStatus}
+      isLoggedIn={isLoggedIn}
+      token={token}
+      refetchData={refetchData}
+    />
   );
 };
 
