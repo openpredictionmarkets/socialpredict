@@ -54,7 +54,7 @@ const GlobalSearchBar = ({ onSearchResults, currentStatus, setIsSearching, tagSl
         className='input pl-10 pr-20 [&::-webkit-search-cancel-button]:hidden'
       />
       <div className='absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1'>
-        {loading && <LoadingSpinner size={14} label='Searching' />}
+        {loading && <LoadingSpinner size={14} label='Searching' block={false} />}
         {query && (
           <button
             type='button'

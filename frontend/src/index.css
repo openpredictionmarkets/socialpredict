@@ -208,8 +208,7 @@
   }
 
   .skip-link {
-    @apply fixed left-3 top-3 z-toast -translate-y-24 rounded-md bg-accent px-4 py-2 text-body-sm font-semibold text-on-accent
-      focus:translate-y-0 transition-transform duration-fast;
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-toast focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-accent;
   }
 
   /* Shared list grids (activity tabs, setup tables) */

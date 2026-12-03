@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import MarketTagChips from './MarketTagChips';
 import { stewardUsernameFor } from './StewardTag';
-import { Avatar, Probability, SplitBar, statusFor } from '../ui/Market';
+import { Avatar, CHIP_CLASS, Probability, SplitBar, statusFor } from '../ui/Market';
 import Icon from '../ui/Icon';
 import { formatNumber, formatRelative, formatDate } from '../../utils/format';
 import {
@@ -39,7 +39,7 @@ const ResultBlock = ({ marketData, market, status }) => {
   if (market.isResolved) {
     return (
       <div className='flex flex-col items-end gap-1'>
-        <span className={`chip chip-${status.tone}`}>{status.label}</span>
+        <span className={CHIP_CLASS[status.tone] || CHIP_CLASS.neutral}>{status.label}</span>
         {Number.isFinite(p) && <span className='text-micro text-fg-muted tabular'>Last {Math.round(p * 100)}%</span>}
       </div>
     );
@@ -84,13 +84,13 @@ export const MarketRow = ({ marketData }) => {
   ].filter(Boolean);
 
   return (
-    <li className='group relative flex items-center gap-3 border-b border-border-subtle px-4 py-3.5 transition-colors duration-fast last:border-b-0 hover:bg-surface-2 sm:gap-4 sm:px-5'>
+    <li className='group relative flex items-center has-[h3_a:focus-visible]:z-10 has-[h3_a:focus-visible]:outline has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-2 has-[h3_a:focus-visible]:outline-accent-fg gap-3 border-b border-border-subtle px-4 py-3.5 transition-colors duration-fast last:border-b-0 hover:bg-surface-2 sm:gap-4 sm:px-5'>
       <Avatar emoji={creatorEmoji(creator)} name={creatorName} size={32} className='hidden self-start sm:inline-flex' />
       <div className='min-w-0 flex-1'>
         <h3 className='text-title-sm font-semibold text-fg wrap-anywhere'>
           <Link
             to={route}
-            className='line-clamp-2 rounded-sm after:absolute after:inset-0 after:content-[""] focus-visible:outline-none group-has-[a:focus-visible]:outline-none'
+            className='line-clamp-2 rounded-sm after:absolute after:inset-0 after:content-[""] focus-visible:!outline-none'
           >
             {market.questionTitle || 'Untitled market'}
           </Link>

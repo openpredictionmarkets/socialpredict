@@ -45,6 +45,16 @@ export const Probability = ({ value, open = true, size = 'lg', className = '' })
   return <span className={`${sizes[size]} tabular text-fg ${className}`}>{formatProbability(value, { open })}</span>;
 };
 
+// Full class names so Tailwind keeps them.
+export const CHIP_CLASS = {
+  yes: 'chip chip-yes',
+  no: 'chip chip-no',
+  neutral: 'chip chip-neutral',
+  warning: 'chip chip-warning',
+  info: 'chip chip-info',
+  accent: 'chip chip-accent',
+};
+
 export const statusFor = (market, now = new Date()) => {
   if (!market) return { label: 'Unknown', tone: 'neutral' };
   if (market.isResolved) {
@@ -62,7 +72,7 @@ export const statusFor = (market, now = new Date()) => {
 export const StatusChip = ({ market, className = '' }) => {
   const { label, tone } = statusFor(market);
   if (tone === 'open') return null;
-  return <span className={`chip chip-${tone} ${className}`}>{label}</span>;
+  return <span className={`${CHIP_CLASS[tone] || CHIP_CLASS.neutral} ${className}`}>{label}</span>;
 };
 
 export const Avatar = ({ emoji, name, size = 24, className = '' }) => (

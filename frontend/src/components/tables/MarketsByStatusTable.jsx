@@ -217,7 +217,7 @@ function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', dis
         <div ref={sentinelRef} className='py-6 text-center text-caption text-fg-muted' aria-live='polite'>
           {loadingMore && (
             <span className='inline-flex items-center gap-2'>
-              <LoadingSpinner />
+              <LoadingSpinner block={false} label='Loading more markets' />
               Loading more markets…
             </span>
           )}

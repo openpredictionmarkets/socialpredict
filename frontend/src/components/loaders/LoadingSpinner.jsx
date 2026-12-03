@@ -1,6 +1,6 @@
 import React from 'react';
 
-const LoadingSpinner = ({ size = 18, label = 'Loading', block = false }) => {
+const LoadingSpinner = ({ size = 18, label = 'Loading', block = true }) => {
   const spinner = (
     <span role='status' className='inline-flex items-center gap-2 text-fg-muted'>
       <span

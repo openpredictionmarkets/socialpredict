@@ -9,7 +9,7 @@ import Segmented from '../../components/ui/Segmented';
 import Icon from '../../components/ui/Icon';
 import { apiRequest } from '../../api/httpClient';
 import { listMarketTags } from '../../api/marketTagsApi';
-import { useAuth } from '../../helpers/AuthContent';
+import useNavigation from '../../components/shell/useNavigation';
 import {
   attachTagsToPins,
   defaultDiscoveryLayout,
@@ -139,7 +139,7 @@ function Markets() {
   const topicSlug = topicSlugParam || '';
   const isTopicPage = Boolean(topicSlug);
   const discoverySlug = isTopicPage ? topicSlug : 'markets';
-  const { isLoggedIn, usertype } = useAuth();
+  const { canCreateMarket } = useNavigation();
   const tagsBySlug = useMarketTags();
   const { layout, topicPins: persistentTopicPins } = useDiscoveryLayout({ isTopicPage, topicSlug, discoverySlug, tagsBySlug });
   const [status, setStatus] = useState('active');
@@ -173,7 +173,7 @@ function Markets() {
             </p>
           )}
         </div>
-        {isLoggedIn && usertype !== 'ADMIN' && (
+        {canCreateMarket && (
           <Link to='/create' className='btn btn-primary hidden md:inline-flex'>
             <Icon name='plus' size={18} />
             New market
