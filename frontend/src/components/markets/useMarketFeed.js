@@ -6,7 +6,7 @@ import { groupMarketRows } from '../../helpers/marketGroups';
 import { topicForMarket } from './topics';
 import { historyFromDetails } from './MarketKit';
 
-// The backend caps a page at 100 rows; sorting by volume or close date applies to what is loaded.
+// The backend caps a page at 100 rows (a larger limit silently falls back to 50); sorting applies to what is loaded.
 export const FEED_PAGE_SIZE = 100;
 
 const num = (v, fallback = 0) => {
@@ -50,6 +50,12 @@ export const cardFromRow = (row) => {
   };
 };
 
+// Prefer the server's total; without one, a full page suggests there may be more.
+const hasMoreAfter = (loaded, total, pageRows) => {
+  const t = Number(total);
+  return Number.isFinite(t) && t > 0 ? loaded < t : pageRows === FEED_PAGE_SIZE;
+};
+
 const rowsToCards = (rows) => groupMarketRows(rows.filter((r) => r?.market)).map(cardFromRow);
 
 const unwrap = (body) => (body?.result && typeof body.result === 'object' ? body.result : body);
@@ -62,9 +68,11 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
   const [state, setState] = useState({ loading: true, error: '', cards: [], pinned: [], total: null, hasMore: false, loadingMore: false, fallback: [] });
   const offsetRef = useRef(0);
   const busyRef = useRef(false);
+  // Bumped whenever the filters change, so a page that was loading for the old filters is dropped.
+  const generationRef = useRef(0);
 
   const loadPage = useCallback(async (offset, signal) => {
-    const params = new URLSearchParams({ limit: String(FEED_PAGE_SIZE + 1), offset: String(offset) });
+    const params = new URLSearchParams({ limit: String(FEED_PAGE_SIZE), offset: String(offset) });
     if (status && status !== 'all') params.set('status', status);
     if (tagSlug) params.set('tagSlug', tagSlug);
     const res = await fetch(`${API_URL}/v0/read/market-discovery/${encodeURIComponent(discoverySlug || 'markets')}?${params}`, { signal });
@@ -74,6 +82,7 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
 
   useEffect(() => {
     const controller = new AbortController();
+    generationRef.current += 1;
     offsetRef.current = 0;
     setState((s) => ({ ...s, loading: true, error: '' }));
     const run = async () => {
@@ -95,15 +104,15 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
         }
         const page = await loadPage(0, controller.signal);
         const rows = Array.isArray(page.markets) ? page.markets : [];
-        offsetRef.current = Math.min(rows.length, FEED_PAGE_SIZE);
+        offsetRef.current = rows.length;
         setState({
           loading: false,
           error: '',
-          cards: rowsToCards(rows.slice(0, FEED_PAGE_SIZE)),
+          cards: rowsToCards(rows),
           fallback: [],
           pinned: (page.pinnedMarkets || []).map((p) => ({ pin: p.pin, details: p.details })),
           total: num(page.total, null),
-          hasMore: rows.length > FEED_PAGE_SIZE,
+          hasMore: hasMoreAfter(rows.length, page.total, rows.length),
           loadingMore: false,
         });
       } catch (err) {
@@ -121,22 +130,24 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
   const loadMore = useCallback(async () => {
     if (busyRef.current || !state.hasMore) return;
     busyRef.current = true;
+    const generation = generationRef.current;
     setState((s) => ({ ...s, loadingMore: true }));
     try {
       const page = await loadPage(offsetRef.current);
+      if (generation !== generationRef.current) return;
       const rows = Array.isArray(page.markets) ? page.markets : [];
-      offsetRef.current += Math.min(rows.length, FEED_PAGE_SIZE);
+      offsetRef.current += rows.length;
       setState((s) => {
         const seen = new Set(s.cards.map((c) => c.key));
         return {
           ...s,
-          cards: [...s.cards, ...rowsToCards(rows.slice(0, FEED_PAGE_SIZE)).filter((c) => !seen.has(c.key))],
-          hasMore: rows.length > FEED_PAGE_SIZE,
+          cards: [...s.cards, ...rowsToCards(rows).filter((c) => !seen.has(c.key))],
+          hasMore: hasMoreAfter(offsetRef.current, page.total, rows.length),
           loadingMore: false,
         };
       });
     } catch {
-      setState((s) => ({ ...s, loadingMore: false, hasMore: false }));
+      if (generation === generationRef.current) setState((s) => ({ ...s, loadingMore: false, hasMore: false }));
     } finally {
       busyRef.current = false;
     }
