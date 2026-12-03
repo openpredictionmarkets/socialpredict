@@ -2,32 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { API_URL } from '../../config';
 import { authStorage } from '../../api/authStorage';
-import SiteButton from '../../components/buttons/SiteButtons';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import SiteTabs from '../../components/tabs/SiteTabs';
 import { unwrapApiResponse } from '../../utils/apiResponse';
+import Icon from '../../components/ui/Icon';
+import { CHIP_CLASS, CoinAmount } from '../../components/ui/Market';
+import { InlineAlert } from '../../components/trade/TradeFields';
+import { ActivityTable, Cell, Pager, UserLink } from '../../components/activity/ActivityKit';
+import { ProfitAmount } from '../../components/layouts/activity/leaderboard/LeaderboardActivity';
+import LoginModalButton from '../../components/modals/login/LoginModalClick';
 
 const LOGIN_REQUIRED_REASON = 'INVALID_TOKEN';
 const LEADERBOARD_PAGE_SIZE = 20;
-const paginationButtonClass = [
-  'rounded',
-  'border',
-  'border-transparent',
-  'bg-neutral-btn',
-  'px-3',
-  'py-1.5',
-  'text-xs',
-  'font-semibold',
-  'text-fg',
-  'transition-colors',
-  'duration-200',
-  'hover:bg-neutral-btn-hover',
-  'disabled:cursor-not-allowed',
-  'disabled:bg-custom-gray-light',
-  'disabled:text-gray-400',
-  'disabled:opacity-60',
-].join(' ');
-
 const loginRequiredError = (message) => {
   const error = new Error(message);
   error.loginRequired = true;
@@ -61,71 +47,63 @@ const freshnessTimeLabel = (freshness) => {
   return generatedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 };
 
-const ReportingNotice = ({ message, loginRequired, errorLabel }) => (
-  <div
-    className={`rounded-lg border p-4 mb-6 ${
-      loginRequired
-        ? 'bg-info-blue/15 border-info-blue/50'
-        : 'bg-red-900/50 border-red-600'
-    }`}
-  >
-    <p className={loginRequired ? 'text-blue-100' : 'text-red-300'}>
-      {loginRequired ? message : `${errorLabel}: ${message}`}
-    </p>
-  </div>
-);
+const ReportingNotice = ({ message, loginRequired, errorLabel }) =>
+  loginRequired ? (
+    <div className='panel panel-pad flex flex-col items-center gap-3 py-8 text-center'>
+      <Icon name='lock' size={22} className='text-fg-muted' />
+      <p className='text-body-sm text-fg-secondary'>{message}</p>
+      <LoginModalButton className='btn btn-secondary btn-sm'>Log in</LoginModalButton>
+    </div>
+  ) : (
+    <InlineAlert>
+      {errorLabel}: {message}
+    </InlineAlert>
+  );
 
-// MetricCard Component
-const MetricCard = ({
-  title,
-  value,
-  formula,
-  explanation,
-  onToggleFormula,
-  showFormula,
-  colorClass = "text-fg",
-  isTotal = false,
-  isStatus = false
-}) => {
-  const formatValue = (val) => {
-    if (isStatus) return val;
-    if (typeof val === 'number') {
-      return val.toLocaleString();
-    }
-    return val;
-  };
-
+const MetricCard = ({ title, value, formula, explanation, onToggleFormula, showFormula, colorClass = 'text-fg', isTotal = false, isStatus = false, coins = true }) => {
+  const display = isStatus || typeof value !== 'number' ? value : coins ? <CoinAmount value={value} /> : value.toLocaleString();
   return (
-    <div className={`bg-gray-600 rounded-lg p-4 ${isTotal ? 'border-2 border-gray-500' : ''}`}>
-      <div className="flex justify-between items-start mb-2">
-        <h4 className="text-gray-300 text-sm font-medium">{title}</h4>
-        {formula && (
-          <button
-            onClick={onToggleFormula}
-            className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
-            title="Toggle formula"
-          >
-            📐
-          </button>
-        )}
-      </div>
-
-      <p className={`${colorClass} ${isTotal ? 'text-3xl' : 'text-2xl'} font-bold mb-2`}>
-        {formatValue(value)}
-      </p>
-
-      {explanation && (
-        <p className="text-gray-400 text-xs mb-2">{explanation}</p>
+    <div className={`bg-surface-1 px-4 py-4 ${isTotal ? 'sm:col-span-full' : ''}`}>
+      <p className='text-body-sm text-fg-secondary'>{title}</p>
+      <p className={`mt-1 font-bold tabular ${isTotal ? 'text-h1' : 'text-h2'} ${colorClass}`}>{display}</p>
+      {explanation && <p className='mt-1 text-caption text-fg-muted'>{explanation}</p>}
+      {formula && (
+        <button type='button' onClick={onToggleFormula} aria-expanded={Boolean(showFormula)} className='link mt-2 inline-flex items-center gap-1 text-caption'>
+          <Icon name='chevronDown' size={14} className={`transition-transform ${showFormula ? 'rotate-180' : ''}`} />
+          {showFormula ? 'Hide formula' : 'Show formula'}
+        </button>
       )}
-
-      {formula && showFormula && (
-        <div className="mt-3 p-3 bg-gray-800 rounded border border-gray-700">
-          <p className="text-gray-300 text-xs font-mono">{formula}</p>
-        </div>
-      )}
+      {formula && showFormula && <p className='mt-2 rounded-sm bg-surface-2 px-2 py-1.5 font-mono text-caption text-fg-secondary wrap-anywhere'>{formula}</p>}
     </div>
   );
 };
+
+const MetricGroup = ({ title, subtitle, children }) => (
+  <section className='space-y-3'>
+    <div>
+      <h3 className='section-title'>{title}</h3>
+      {subtitle && <p className='text-caption text-fg-muted'>{subtitle}</p>}
+    </div>
+    <div className='grid gap-px overflow-hidden rounded-md border border-border-subtle bg-border-subtle sm:grid-cols-2 lg:grid-cols-3'>{children}</div>
+  </section>
+);
+
+const SectionHeader = ({ title, beta, action, children }) => (
+  <div className='space-y-3'>
+    <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+      <div className='space-y-1'>
+        <h2 className='flex flex-wrap items-center gap-2 text-h2 font-semibold text-fg'>
+          {title}
+          {beta && <span className={CHIP_CLASS.warning}>Beta</span>}
+        </h2>
+        {children && <p className='max-w-prose text-body-sm text-fg-secondary'>{children}</p>}
+      </div>
+      {action}
+    </div>
+  </div>
+);
+
+const ComputePrompt = ({ children }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
 
 const Stats = () => {
   const [statsData, setStatsData] = useState(null);
@@ -246,8 +224,6 @@ const Stats = () => {
     }
   };
 
-  const leaderboardStart = leaderboardPage * LEADERBOARD_PAGE_SIZE;
-  const canPageLeaderboardBack = leaderboardPage > 0;
   const canPageLeaderboardForward = leaderboardHasNextPage;
   const metricsFreshnessLabel = freshnessTimeLabel(metricsFreshness);
   const leaderboardFreshnessLabel = freshnessTimeLabel(leaderboardFreshness);
@@ -276,427 +252,152 @@ const Stats = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="text-fg text-xl">Loading stats...</div>
-      </div>
-    );
+    return <LoadingSpinner label='Loading stats' />;
   }
 
   if (error) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="text-red-400 text-xl">Error: {error}</div>
-      </div>
-    );
+    return <InlineAlert>Could not load stats. {error}</InlineAlert>;
   }
 
-  // Setup Configuration Tab Content
   const setupConfigContent = (
-    <div className="bg-gray-800 rounded-lg p-6">
-      <h2 className="text-2xl font-semibold text-fg mb-6">Setup Configuration</h2>
-
-      {/* Mobile-responsive grid for setup configuration */}
-      <div className="space-y-2">
-        <div className="sp-grid-setup-header">
-          <div>Setup Variable</div>
-          <div>Value</div>
-          <div>Explanation</div>
-        </div>
-
-        {statsData?.setupConfiguration && Object.entries(statsData.setupConfiguration).map(([key, value]) => (
-          <div key={key} className="sp-grid-setup-row hover:bg-gray-700/50 transition-colors">
-            {/* Variable Name */}
-            <div className="sp-cell-username">
-              <div className="sp-ellipsis text-xs sm:text-sm font-mono text-blue-400">
-                {key}
-              </div>
+    <div className='space-y-4'>
+      <SectionHeader title='Setup configuration'>Platform rules every market and account starts from.</SectionHeader>
+      <dl className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+        {statsData?.setupConfiguration &&
+          Object.entries(statsData.setupConfiguration).map(([key, value]) => (
+            <div key={key} className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 py-3'>
+              <dt className='min-w-0'>
+                <span className='block font-mono text-body-sm text-fg wrap-anywhere'>{key}</span>
+                <span className='block text-caption text-fg-muted'>{setupConfigExplanations[key] || 'Configuration parameter for platform behavior'}</span>
+              </dt>
+              <dd className='text-right text-body-sm font-semibold text-fg tabular'>{typeof value === 'number' ? value.toLocaleString() : String(value)}</dd>
             </div>
-
-            {/* Value */}
-            <div className="sp-cell-num text-xs sm:text-sm text-fg font-semibold">
-              {typeof value === 'number' ? value.toLocaleString() : value.toString()}
-            </div>
-
-            {/* Explanation (desktop only on mobile, full width below on mobile) */}
-            <div className="hidden sm:block text-gray-300 text-xs sm:text-sm">
-              {setupConfigExplanations[key] || 'Configuration parameter for platform behavior'}
-            </div>
-
-            {/* Mobile explanation - spans full width */}
-            <div className="col-span-2 sm:hidden sp-subline mt-1">
-              {setupConfigExplanations[key] || 'Configuration parameter for platform behavior'}
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+      </dl>
     </div>
   );
 
-  // System Financial Metrics Tab Content
+  const m = systemMetrics;
+  const surplus = m?.verification.surplus.value;
   const systemMetricsContent = (
-    <div className="bg-gray-800 rounded-lg p-6">
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-semibold text-fg">
-          System Financial Metrics <span className="text-warning-orange text-lg">(Beta)</span>
-        </h2>
-        <SiteButton
-          onClick={fetchSystemMetrics}
-          isSelected={false}
-          disabled={metricsLoading}
-          className="bg-info-blue hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors"
-        >
-          {metricsLoading ? 'Calculating...' : 'Calculate Metrics'}
-        </SiteButton>
-      </div>
+    <div className='space-y-6'>
+      <SectionHeader
+        title='System financial metrics'
+        beta
+        action={
+          <button type='button' onClick={fetchSystemMetrics} disabled={metricsLoading} className='btn btn-primary shrink-0'>
+            {metricsLoading ? 'Calculating…' : systemMetrics ? 'Recalculate' : 'Calculate metrics'}
+          </button>
+        }
+      >
+        Balance calculations may not line up perfectly yet while the accounting logic is refined.
+      </SectionHeader>
 
-      {/* Beta Disclaimer */}
-      <div className="bg-warning-orange/20 border border-warning-orange/50 rounded-lg p-4 mb-6">
-        <div className="flex items-start">
-          <span className="text-warning-orange text-xl mr-3">⚠️</span>
-          <div>
-            <h4 className="text-warning-orange font-medium mb-2">Beta Feature Notice</h4>
-            <p className="text-gray-300 text-sm">
-              These financial metrics are currently in beta. Balance calculations may not perfectly align
-              as we continue to refine the accounting logic. We are actively working to improve accuracy
-              and ensure complete balance reconciliation in future versions.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {metricsLoading && (
-        <div className="flex justify-center items-center py-8">
-          <LoadingSpinner />
-          <span className="ml-3 text-gray-300">Computing system metrics...</span>
-        </div>
-      )}
-
-      {metricsError && (
-        <ReportingNotice
-          message={metricsError}
-          loginRequired={metricsLoginRequired}
-          errorLabel="Error loading metrics"
-        />
-      )}
-
+      {metricsLoading && <LoadingSpinner label='Computing system metrics' />}
+      {metricsError && <ReportingNotice message={metricsError} loginRequired={metricsLoginRequired} errorLabel='Could not load metrics' />}
       {!systemMetrics && !metricsLoading && !metricsError && (
-        <div className="text-center py-8">
-          <p className="text-gray-400 mb-4">Click "Calculate Metrics" to view detailed financial analysis</p>
-          <p className="text-gray-500 text-sm">This will analyze all users, markets, and transactions to provide comprehensive financial metrics</p>
-        </div>
+        <ComputePrompt>Analyses every user, market and transaction. Choose Calculate metrics to run it.</ComputePrompt>
       )}
 
-      {systemMetrics && (
-        <div className="space-y-8">
-          {metricsFreshnessLabel && (
-            <p className="rounded-lg border border-gray-700 bg-gray-900/70 px-4 py-3 text-sm text-gray-300">
-              System metrics generated at {metricsFreshnessLabel}. Trade confirmations remain authoritative.
-            </p>
-          )}
-
-          {/* Money Created Section */}
-          <div className="bg-gray-700 rounded-lg p-6">
-            <h3 className="text-xl font-semibold text-fg mb-4 flex items-center">
-              💰 Money Created
-              <span className="ml-2 text-sm text-gray-400">(Total System Capacity)</span>
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <MetricCard
-                title="User Debt Capacity"
-                value={systemMetrics.moneyCreated.userDebtCapacity.value}
-                formula={systemMetrics.moneyCreated.userDebtCapacity.formula}
-                explanation={systemMetrics.moneyCreated.userDebtCapacity.explanation}
-                onToggleFormula={() => toggleFormula('userDebtCapacity')}
-                showFormula={showFormulas.userDebtCapacity}
-                colorClass="text-blue-400"
-              />
-              <MetricCard
-                title="Number of Users"
-                value={systemMetrics.moneyCreated.numUsers.value}
-                explanation={systemMetrics.moneyCreated.numUsers.explanation}
-                colorClass="text-fg"
-              />
-            </div>
-          </div>
-
-          {/* Money Utilized Section */}
-          <div className="bg-gray-700 rounded-lg p-6">
-            <h3 className="text-xl font-semibold text-fg mb-4 flex items-center">
-              📊 Money Utilized
-              <span className="ml-2 text-sm text-gray-400">(Where the money went)</span>
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <MetricCard
-                title="Unused Debt Capacity"
-                value={systemMetrics.moneyUtilized.unusedDebt.value}
-                formula={systemMetrics.moneyUtilized.unusedDebt.formula}
-                explanation={systemMetrics.moneyUtilized.unusedDebt.explanation}
-                onToggleFormula={() => toggleFormula('unusedDebt')}
-                showFormula={showFormulas.unusedDebt}
-                colorClass="text-yellow-400"
-              />
-              <MetricCard
-                title="Active Bet Volume"
-                value={systemMetrics.moneyUtilized.activeBetVolume.value}
-                formula={systemMetrics.moneyUtilized.activeBetVolume.formula}
-                explanation={systemMetrics.moneyUtilized.activeBetVolume.explanation}
-                onToggleFormula={() => toggleFormula('activeBetVolume')}
-                showFormula={showFormulas.activeBetVolume}
-                colorClass="text-purple-400"
-              />
-              <MetricCard
-                title="Market Creation Fees"
-                value={systemMetrics.moneyUtilized.marketCreationFees.value}
-                formula={systemMetrics.moneyUtilized.marketCreationFees.formula}
-                explanation={systemMetrics.moneyUtilized.marketCreationFees.explanation}
-                onToggleFormula={() => toggleFormula('marketCreationFees')}
-                showFormula={showFormulas.marketCreationFees}
-                colorClass="text-orange-400"
-              />
-              <MetricCard
-                title="Participation Fees"
-                value={systemMetrics.moneyUtilized.participationFees.value}
-                formula={systemMetrics.moneyUtilized.participationFees.formula}
-                explanation={systemMetrics.moneyUtilized.participationFees.explanation}
-                onToggleFormula={() => toggleFormula('participationFees')}
-                showFormula={showFormulas.participationFees}
-                colorClass="text-cyan-400"
-              />
-              <MetricCard
-                title="Bonuses Paid"
-                value={systemMetrics.moneyUtilized.bonusesPaid.value}
-                explanation={systemMetrics.moneyUtilized.bonusesPaid.explanation}
-                colorClass="text-pink-400"
-              />
-            </div>
-            <div className="mt-4 pt-4 border-t border-gray-600">
-              <MetricCard
-                title="Total Utilized"
-                value={systemMetrics.moneyUtilized.totalUtilized.value}
-                formula={systemMetrics.moneyUtilized.totalUtilized.formula}
-                explanation={systemMetrics.moneyUtilized.totalUtilized.explanation}
-                onToggleFormula={() => toggleFormula('totalUtilized')}
-                showFormula={showFormulas.totalUtilized}
-                colorClass="text-fg"
-                isTotal={true}
-              />
-            </div>
-          </div>
-
-          {/* Verification Section */}
-          <div className="bg-gray-700 rounded-lg p-6">
-            <h3 className="text-xl font-semibold text-fg mb-4 flex items-center">
-              ✅ Accounting Verification
-              <span className="ml-2 text-sm text-gray-400">(Balance Check)</span>
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <MetricCard
-                title="System Balanced"
-                value={systemMetrics.verification.balanced.value === true ? 'YES' : 'NO'}
-                explanation={systemMetrics.verification.balanced.explanation}
-                colorClass={systemMetrics.verification.balanced.value === true ? 'text-green-400' : 'text-red-400'}
-                isStatus={true}
-              />
-              <MetricCard
-                title="Surplus/Deficit"
-                value={systemMetrics.verification.surplus.value}
-                formula={systemMetrics.verification.surplus.formula}
-                explanation={systemMetrics.verification.surplus.explanation}
-                onToggleFormula={() => toggleFormula('surplus')}
-                showFormula={showFormulas.surplus}
-                colorClass={systemMetrics.verification.surplus.value === 0 ? 'text-green-400' :
-                           systemMetrics.verification.surplus.value > 0 ? 'text-yellow-400' : 'text-red-400'}
-              />
-            </div>
-          </div>
+      {m && !metricsLoading && (
+        <div className='space-y-8'>
+          <MetricGroup title='Money created' subtitle='Total system capacity'>
+            <MetricCard title='User debt capacity' value={m.moneyCreated.userDebtCapacity.value} formula={m.moneyCreated.userDebtCapacity.formula} explanation={m.moneyCreated.userDebtCapacity.explanation} onToggleFormula={() => toggleFormula('userDebtCapacity')} showFormula={showFormulas.userDebtCapacity} />
+            <MetricCard title='Number of users' value={m.moneyCreated.numUsers.value} explanation={m.moneyCreated.numUsers.explanation} coins={false} />
+          </MetricGroup>
+          <MetricGroup title='Money utilized' subtitle='Where the money went'>
+            <MetricCard title='Unused debt capacity' value={m.moneyUtilized.unusedDebt.value} formula={m.moneyUtilized.unusedDebt.formula} explanation={m.moneyUtilized.unusedDebt.explanation} onToggleFormula={() => toggleFormula('unusedDebt')} showFormula={showFormulas.unusedDebt} />
+            <MetricCard title='Active bet volume' value={m.moneyUtilized.activeBetVolume.value} formula={m.moneyUtilized.activeBetVolume.formula} explanation={m.moneyUtilized.activeBetVolume.explanation} onToggleFormula={() => toggleFormula('activeBetVolume')} showFormula={showFormulas.activeBetVolume} />
+            <MetricCard title='Market creation fees' value={m.moneyUtilized.marketCreationFees.value} formula={m.moneyUtilized.marketCreationFees.formula} explanation={m.moneyUtilized.marketCreationFees.explanation} onToggleFormula={() => toggleFormula('marketCreationFees')} showFormula={showFormulas.marketCreationFees} />
+            <MetricCard title='Participation fees' value={m.moneyUtilized.participationFees.value} formula={m.moneyUtilized.participationFees.formula} explanation={m.moneyUtilized.participationFees.explanation} onToggleFormula={() => toggleFormula('participationFees')} showFormula={showFormulas.participationFees} />
+            <MetricCard title='Bonuses paid' value={m.moneyUtilized.bonusesPaid.value} explanation={m.moneyUtilized.bonusesPaid.explanation} />
+            <MetricCard title='Total utilized' value={m.moneyUtilized.totalUtilized.value} formula={m.moneyUtilized.totalUtilized.formula} explanation={m.moneyUtilized.totalUtilized.explanation} onToggleFormula={() => toggleFormula('totalUtilized')} showFormula={showFormulas.totalUtilized} isTotal />
+          </MetricGroup>
+          <MetricGroup title='Accounting check' subtitle='Does everything balance?'>
+            <MetricCard title='System balanced' value={m.verification.balanced.value === true ? 'Yes' : 'No'} explanation={m.verification.balanced.explanation} colorClass={m.verification.balanced.value === true ? 'text-yes' : 'text-no'} isStatus />
+            <MetricCard title='Surplus or deficit' value={surplus} formula={m.verification.surplus.formula} explanation={m.verification.surplus.explanation} onToggleFormula={() => toggleFormula('surplus')} showFormula={showFormulas.surplus} colorClass={surplus === 0 ? 'text-yes' : surplus > 0 ? 'text-warning' : 'text-no'} />
+          </MetricGroup>
+          {metricsFreshnessLabel && <p className='text-caption text-fg-muted'>Generated at {metricsFreshnessLabel}. Trade confirmations are authoritative.</p>}
         </div>
       )}
     </div>
   );
 
-  // Global Leaderboard Tab Content
+  const LEADER_COLUMNS = [
+    { key: 'rank', label: <span className='sr-only'>Rank</span>, className: 'w-10' },
+    { key: 'user', label: 'Trader' },
+    { key: 'profit', label: 'Profit', className: 'w-24 text-right sm:w-28' },
+    { key: 'value', label: 'Value', className: 'hidden w-28 text-right md:table-cell' },
+    { key: 'spent', label: 'Spent', className: 'hidden w-28 text-right md:table-cell' },
+    { key: 'active', label: 'Active', className: 'hidden w-20 text-right lg:table-cell' },
+    { key: 'resolved', label: 'Resolved', className: 'hidden w-20 text-right lg:table-cell' },
+  ];
+
   const globalLeaderboardContent = (
-    <div className="bg-gray-800 rounded-lg p-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-4">
-        <h2 className="text-2xl font-semibold text-fg">
-          Global Leaderboard <span className="text-warning-orange text-lg">(Beta)</span>
-        </h2>
-        <SiteButton
-          onClick={() => fetchGlobalLeaderboard(0)}
-          isSelected={false}
-          disabled={leaderboardLoading}
-          className="bg-info-blue hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors w-full sm:w-auto"
-        >
-          {leaderboardLoading ? 'Calculating...' : 'Calculate Leaderboard'}
-        </SiteButton>
-      </div>
+    <div className='space-y-6'>
+      <SectionHeader
+        title='Global leaderboard'
+        beta
+        action={
+          <button type='button' onClick={() => fetchGlobalLeaderboard(0)} disabled={leaderboardLoading} className='btn btn-primary shrink-0'>
+            {leaderboardLoading ? 'Calculating…' : globalLeaderboard ? 'Recalculate' : 'Calculate leaderboard'}
+          </button>
+        }
+      >
+        Ranks traders by total profit (position value minus amount spent) across resolved and active markets.
+      </SectionHeader>
 
-      {/* Beta Disclaimer */}
-      <div className="bg-warning-orange/20 border border-warning-orange/50 rounded-lg p-4 mb-6">
-        <div className="flex items-start">
-          <span className="text-warning-orange text-xl mr-3">🏆</span>
-          <div>
-            <h4 className="text-warning-orange font-medium mb-2">Beta Feature Notice</h4>
-            <p className="text-gray-300 text-sm">
-              This global leaderboard aggregates profit calculations across all markets. Rankings are based on
-              total profit (current position value minus total amount spent) across both resolved and active markets.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {leaderboardLoading && (
-        <div className="flex justify-center items-center py-8">
-          <LoadingSpinner />
-          <span className="ml-3 text-gray-300">Computing global leaderboard...</span>
-        </div>
-      )}
-
-      {leaderboardError && (
-        <ReportingNotice
-          message={leaderboardError}
-          loginRequired={leaderboardLoginRequired}
-          errorLabel="Error loading leaderboard"
-        />
-      )}
-
+      {leaderboardLoading && !globalLeaderboard && <LoadingSpinner label='Computing leaderboard' />}
+      {leaderboardError && <ReportingNotice message={leaderboardError} loginRequired={leaderboardLoginRequired} errorLabel='Could not load the leaderboard' />}
       {!globalLeaderboard && !leaderboardLoading && !leaderboardError && (
-        <div className="text-center py-8">
-          <p className="text-gray-400 mb-4">Click "Calculate Leaderboard" to view global profit rankings</p>
-          <p className="text-gray-500 text-sm">This will analyze all user positions across all markets to create a comprehensive ranking</p>
-        </div>
+        <ComputePrompt>Analyses every position across all markets. Choose Calculate leaderboard to run it.</ComputePrompt>
       )}
 
       {globalLeaderboard && globalLeaderboard.length > 0 && (
-        <div>
-          {leaderboardFreshnessLabel && (
-            <p className="mb-3 rounded-lg border border-gray-700 bg-gray-900/70 px-4 py-3 text-sm text-gray-300">
-              Global leaderboard generated at {leaderboardFreshnessLabel}. Trade confirmations remain authoritative.
-            </p>
-          )}
-
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-xs uppercase tracking-[0.16em] text-gray-400">
-              Showing leaderboard page {leaderboardPage + 1}{globalLeaderboard.length ? ` (${leaderboardStart + 1}-${leaderboardStart + globalLeaderboard.length})` : ''}
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => fetchGlobalLeaderboard(Math.max(0, leaderboardPage - 1))}
-                disabled={!canPageLeaderboardBack}
-                className={paginationButtonClass}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => fetchGlobalLeaderboard(leaderboardPage + 1)}
-                disabled={!canPageLeaderboardForward}
-                className={paginationButtonClass}
-              >
-                Next
-              </button>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-600">
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Rank</th>
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">User</th>
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Total Profit</th>
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Current Value</th>
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Total Spent</th>
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Active Markets</th>
-                  <th className="text-left py-3 px-4 text-gray-300 font-medium">Resolved Markets</th>
-                </tr>
-              </thead>
-              <tbody>
-                {globalLeaderboard.map((user) => {
-                  const getRankDisplay = (rank) => {
-                    if (rank === 1) return '🥇';
-                    if (rank === 2) return '🥈';
-                    if (rank === 3) return '🥉';
-                    return `#${rank}`;
-                  };
-
-                  const getProfitColor = (profit) => {
-                    if (profit > 0) return 'text-green-400';
-                    if (profit < 0) return 'text-red-400';
-                    return 'text-gray-300';
-                  };
-
-                  return (
-                    <tr key={user.username} className="border-b border-gray-700 hover:bg-gray-700/50 transition-colors">
-                      <td className="py-3 px-4 text-fg font-semibold">
-                        {getRankDisplay(user.rank)}
-                      </td>
-                      <td className="py-3 px-4">
-                        <Link
-                          to={`/user/${user.username}`}
-                          className="text-blue-400 font-medium hover:text-blue-300 transition-colors"
-                        >
-                          {user.username}
-                        </Link>
-                      </td>
-                      <td className={`py-3 px-4 font-semibold ${getProfitColor(user.totalProfit)}`}>
-                        {user.totalProfit >= 0 ? '+' : ''}{user.totalProfit.toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-gray-300">
-                        {user.totalCurrentValue.toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-gray-300">
-                        {user.totalSpent.toLocaleString()}
-                      </td>
-                      <td className="py-3 px-4 text-gray-300 text-center">
-                        {user.activeMarkets}
-                      </td>
-                      <td className="py-3 px-4 text-gray-300 text-center">
-                        {user.resolvedMarkets}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <div aria-busy={leaderboardLoading}>
+          <ActivityTable caption='Traders ranked by total profit' columns={LEADER_COLUMNS}>
+            {globalLeaderboard.map((user) => (
+              <tr key={user.username}>
+                <Cell className={`tabular ${user.rank <= 3 ? 'font-bold text-fg' : 'text-fg-muted'}`}>{user.rank}</Cell>
+                <Cell className='min-w-0'>
+                  <UserLink username={user.username} />
+                </Cell>
+                <Cell className='text-right'>
+                  <ProfitAmount value={user.totalProfit} />
+                </Cell>
+                <Cell className='hidden text-right text-fg-secondary md:table-cell'>
+                  <CoinAmount value={user.totalCurrentValue} />
+                </Cell>
+                <Cell className='hidden text-right text-fg-secondary md:table-cell'>
+                  <CoinAmount value={user.totalSpent} />
+                </Cell>
+                <Cell className='hidden text-right tabular text-fg-secondary lg:table-cell'>{user.activeMarkets}</Cell>
+                <Cell className='hidden text-right tabular text-fg-secondary lg:table-cell'>{user.resolvedMarkets}</Cell>
+              </tr>
+            ))}
+          </ActivityTable>
+          <Pager page={leaderboardPage} hasNext={canPageLeaderboardForward} onPage={(next) => fetchGlobalLeaderboard(Math.max(0, next))} label='Leaderboard' />
+          {leaderboardFreshnessLabel && <p className='pt-3 text-caption text-fg-muted'>Generated at {leaderboardFreshnessLabel}. Trade confirmations are authoritative.</p>}
         </div>
       )}
 
-      {globalLeaderboard && globalLeaderboard.length === 0 && (
-        <div className="text-center py-8">
-          <p className="text-gray-400">No users with betting activity found.</p>
-        </div>
-      )}
+      {globalLeaderboard && globalLeaderboard.length === 0 && <ComputePrompt>No traders yet.</ComputePrompt>}
     </div>
   );
 
   const tabs = [
-    {
-      label: 'Global Leaderboard (Beta)',
-      content: globalLeaderboardContent
-    },
-    {
-      label: 'System Financial Metrics (Beta)',
-      content: systemMetricsContent
-    },
-    {
-      label: 'Setup Configuration',
-      content: setupConfigContent
-    }
+    { label: 'Leaderboard', content: globalLeaderboardContent },
+    { label: 'System metrics', content: systemMetricsContent },
+    { label: 'Setup', content: setupConfigContent },
   ];
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-fg mb-4">Platform Statistics</h1>
-        <p className="text-gray-300 text-lg">
-          System configuration and financial metrics for the SocialPredict platform.
-        </p>
-      </div>
-
-      <SiteTabs tabs={tabs} defaultTab="Global Leaderboard (Beta)" />
+    <div className='min-w-0 space-y-6'>
+      <header className='space-y-1'>
+        <h1 className='page-title'>Stats</h1>
+        <p className='text-body text-fg-secondary'>Leaderboard, system finances and platform settings.</p>
+      </header>
+      <SiteTabs tabs={tabs} defaultTab='Leaderboard' label='Stats sections' />
     </div>
   );
 };
