@@ -11,20 +11,36 @@ import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { listMyLifecycleMarkets } from '../../api/lifecycleMarketsApi';
 import { listMyMarketDescriptionAmendments } from '../../api/marketDescriptionAmendmentsApi';
 import MarkdownLite from '../../components/markdown/MarkdownLite';
+import Segmented from '../../components/ui/Segmented';
+import Icon from '../../components/ui/Icon';
+import { CHIP_CLASS } from '../../components/ui/Market';
+import { InlineAlert } from '../../components/trade/TradeFields';
+import { ProfileHeader, RangePager } from '../../components/layouts/profile/ProfileKit';
 import {
   listMarketGroupAnswerAdditionsForReview,
   reviewMarketGroupAnswerAdditionForSteward,
 } from '../../api/marketsApi';
 
-const ErrorMessage = ({ message }) => (
-  <div
-    className='bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative'
-    role='alert'
-  >
-    <strong className='font-bold'>Error:</strong>
-    <span className='block sm:inline'> {message}</span>
+const ErrorMessage = ({ message }) => <InlineAlert>{message}</InlineAlert>;
+
+const formatTimestamp = (value) => (value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const REVIEW_CHIP = { pending: CHIP_CLASS.warning, approved: CHIP_CLASS.yes, rejected: CHIP_CLASS.no };
+const sentence = (text) => String(text || '').charAt(0).toUpperCase() + String(text || '').slice(1);
+
+const SearchField = ({ id, label, value, onChange, placeholder, busy }) => (
+  <div>
+    <label htmlFor={id} className='field-label'>
+      {label}
+    </label>
+    <div className='relative'>
+      <Icon name='search' size={16} className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted' />
+      <input id={id} type='search' value={value} onChange={onChange} placeholder={placeholder} className='input pl-9 pr-9' />
+      {busy && <span aria-hidden='true' className='absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-border-subtle border-t-fg-secondary' />}
+    </div>
   </div>
 );
+
+const EmptyNote = ({ children }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
 
 const lifecycleTabByStatus = {
   proposed: 'Proposed Markets',
@@ -56,27 +72,9 @@ const reviewShortLabelByStatus = {
   rejected: 'Rejected',
 };
 
-const accountTabLabels = ['User Info', 'Portfolio', 'Financials'];
+const accountTabLabels = ['Details', 'Portfolio', 'Financials'];
+const LEGACY_ACCOUNT_TAB = { 'User Info': 'Details' };
 const PROFILE_PAGE_SIZE = 20;
-const paginationButtonClass = [
-  'rounded',
-  'border',
-  'border-transparent',
-  'bg-neutral-btn',
-  'px-3',
-  'py-1.5',
-  'text-xs',
-  'font-semibold',
-  'text-fg',
-  'transition-colors',
-  'duration-200',
-  'hover:bg-neutral-btn-hover',
-  'disabled:cursor-not-allowed',
-  'disabled:bg-custom-gray-light',
-  'disabled:text-gray-400',
-  'disabled:opacity-60',
-].join(' ');
-
 const pagedRows = (rows = [], page = 0) => {
   const total = rows.length;
   const maxPage = Math.max(0, Math.ceil(total / PROFILE_PAGE_SIZE) - 1);
@@ -92,37 +90,18 @@ const pagedRows = (rows = [], page = 0) => {
   };
 };
 
-const ProfilePaginationControls = ({ label, pageInfo, onPageChange }) => {
-  if (!pageInfo.total) {
-    return null;
-  }
-
-  return (
-    <div className='flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between'>
-      <div className='text-xs uppercase tracking-[0.16em] text-gray-400'>
-        {label} page {pageInfo.currentPage + 1} ({pageInfo.start + 1}-{pageInfo.start + pageInfo.rows.length} of {pageInfo.total})
-      </div>
-      <div className='flex gap-2'>
-        <button
-          type='button'
-          onClick={() => onPageChange((current) => Math.max(0, current - 1))}
-          disabled={!pageInfo.hasPrevious}
-          className={paginationButtonClass}
-        >
-          Previous
-        </button>
-        <button
-          type='button'
-          onClick={() => onPageChange((current) => current + 1)}
-          disabled={!pageInfo.hasNext}
-          className={paginationButtonClass}
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
-};
+const ProfilePaginationControls = ({ label, pageInfo, onPageChange }) => (
+  <RangePager
+    label={label}
+    start={pageInfo.start}
+    count={pageInfo.rows.length}
+    total={pageInfo.total}
+    hasPrevious={pageInfo.hasPrevious}
+    hasNext={pageInfo.hasNext}
+    onPrevious={() => onPageChange((current) => Math.max(0, current - 1))}
+    onNext={() => onPageChange((current) => current + 1)}
+  />
+);
 
 const statusFromLegacyTab = (label, lookup) => {
   const entry = Object.entries(lookup).find(([, tabLabel]) => tabLabel === label);
@@ -132,7 +111,7 @@ const statusFromLegacyTab = (label, lookup) => {
 const ProfileAccountTabs = ({ username, userData, defaultTab }) => {
   const tabsData = [
     {
-      label: 'User Info',
+      label: 'Details',
       content: <PrivateUserInfoLayout userData={userData} />,
     },
     {
@@ -145,16 +124,19 @@ const ProfileAccountTabs = ({ username, userData, defaultTab }) => {
     },
   ];
 
-  return <SiteTabs tabs={tabsData} defaultTab={defaultTab} />;
+  return <SiteTabs tabs={tabsData} defaultTab={defaultTab} label='Account sections' />;
 };
 
-const ProfileMarketsTabs = ({ defaultStatus }) => {
-  const tabsData = Object.entries(lifecycleShortLabelByStatus).map(([status, label]) => ({
-    label,
-    content: <ProfileMarketLifecycleTab status={status} />,
-  }));
+const STATUS_OPTIONS = (lookup) => Object.entries(lookup).map(([value, label]) => ({ value, label }));
 
-  return <SiteTabs tabs={tabsData} defaultTab={lifecycleShortLabelByStatus[defaultStatus] || 'Proposed'} />;
+const ProfileMarketsTabs = ({ defaultStatus }) => {
+  const [status, setStatus] = useState(lifecycleShortLabelByStatus[defaultStatus] ? defaultStatus : 'proposed');
+  return (
+    <div className='space-y-4'>
+      <Segmented legend='Market status' options={STATUS_OPTIONS(lifecycleShortLabelByStatus)} value={status} onChange={setStatus} />
+      <ProfileMarketLifecycleTab key={status} status={status} />
+    </div>
+  );
 };
 
 const amendmentNumber = (version) => Math.max(1, Number(version || 2) - 1);
@@ -315,27 +297,25 @@ const filterMarketChanges = (changes, query) => {
 };
 
 const ProfileMarketChangesTabs = ({ defaultMarketType, defaultStatus }) => {
-  const tabsData = [
-    {
-      label: 'Grouped Markets',
-      content: <ProfileMarketChangesByType marketType='grouped' defaultStatus={defaultStatus} />,
-    },
-    {
-      label: 'Binary Markets',
-      content: <ProfileMarketChangesByType marketType='binary' defaultStatus={defaultStatus} />,
-    },
-  ];
-
-  return <SiteTabs tabs={tabsData} defaultTab={defaultMarketType === 'binary' ? 'Binary Markets' : 'Grouped Markets'} />;
-};
-
-const ProfileMarketChangesByType = ({ marketType, defaultStatus }) => {
-  const tabsData = Object.entries(reviewShortLabelByStatus).map(([status, label]) => ({
-    label,
-    content: <ProfileMarketChangeStatusTab marketType={marketType} status={status} />,
-  }));
-
-  return <SiteTabs tabs={tabsData} defaultTab={reviewShortLabelByStatus[defaultStatus] || 'Pending'} />;
+  const [marketType, setMarketType] = useState(defaultMarketType === 'binary' ? 'binary' : 'grouped');
+  const [status, setStatus] = useState(reviewShortLabelByStatus[defaultStatus] ? defaultStatus : 'pending');
+  return (
+    <div className='space-y-4'>
+      <div className='flex flex-wrap gap-3'>
+        <Segmented
+          legend='Market type'
+          options={[
+            { value: 'grouped', label: 'Grouped' },
+            { value: 'binary', label: 'Binary' },
+          ]}
+          value={marketType}
+          onChange={setMarketType}
+        />
+        <Segmented legend='Review status' options={STATUS_OPTIONS(reviewShortLabelByStatus)} value={status} onChange={setStatus} />
+      </div>
+      <ProfileMarketChangeStatusTab key={`${marketType}-${status}`} marketType={marketType} status={status} />
+    </div>
+  );
 };
 
 const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
@@ -448,7 +428,7 @@ const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
   const pageInfo = pagedRows(visibleChanges, page);
 
   if (loading) {
-    return <LoadingSpinner />;
+    return <LoadingSpinner label='Loading market changes' />;
   }
 
   const emptyLabel = marketType === 'grouped' ? 'grouped market' : 'binary market';
@@ -456,59 +436,35 @@ const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
   return (
     <div className='grid gap-4'>
       {error && <ErrorMessage message={error} />}
-      {successMessage && (
-        <div className='rounded-md bg-emerald-700 p-3 text-sm text-white'>
-          {successMessage}
-        </div>
-      )}
+      {successMessage && <InlineAlert tone='success'>{successMessage}</InlineAlert>}
       {marketType === 'binary' && (
-        <div className='rounded-lg border border-gray-700 bg-gray-900/70 p-4 text-sm text-gray-300'>
-          Binary markets only support description amendments. Answer options are fixed when the market is created.
-        </div>
+        <p className='text-body-sm text-fg-muted'>Binary markets only support description amendments. Their answers are fixed when the market is created.</p>
       )}
-      <div className='grid gap-2 rounded-lg border border-gray-700 bg-gray-900/70 p-4'>
-        <label htmlFor={`profile-market-change-search-${marketType}-${status}`} className='text-xs font-mono uppercase tracking-[0.16em] text-gray-400'>
-          Search {reviewShortLabelByStatus[status] || status} {marketType === 'grouped' ? 'grouped market' : 'binary market'} changes
-        </label>
-        <input
-          id={`profile-market-change-search-${marketType}-${status}`}
-          type='search'
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder='Search title, ID, amendment text, answer option, or user'
-          className='w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
-        />
-      </div>
+      <SearchField
+        id={`profile-market-change-search-${marketType}-${status}`}
+        label={`Search ${String(reviewShortLabelByStatus[status] || status).toLowerCase()} ${emptyLabel} changes`}
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        placeholder='Title, ID, amendment text, answer or user'
+      />
       {groupedChanges.length === 0 ? (
-        <div className='rounded-lg border border-gray-700 bg-gray-900/70 p-6 text-center text-gray-300'>
-          No {status} {emptyLabel} changes found.
-        </div>
+        <EmptyNote>No {status} {emptyLabel} changes.</EmptyNote>
       ) : visibleChanges.length === 0 ? (
-        <div className='rounded-lg border border-gray-700 bg-gray-900/70 p-6 text-center text-gray-300'>
-          No {status} {emptyLabel} changes match "{searchQuery}".
-        </div>
+        <EmptyNote>No {status} {emptyLabel} changes match “{searchQuery}”.</EmptyNote>
       ) : (
         <>
-          <ProfilePaginationControls
-            label={`${reviewShortLabelByStatus[status] || status} ${emptyLabel} changes`}
-            pageInfo={pageInfo}
-            onPageChange={setPage}
-          />
-          {pageInfo.rows.map((change, index) => (
-            <React.Fragment key={change.key}>
-              {index > 0 && (
-                <div className='my-2 h-px bg-gradient-to-r from-transparent via-primary-pink/50 to-transparent' />
-              )}
-              <ProfileMarketChangeCard
-                change={change}
-                status={status}
-                reasonById={reasonById}
-                busyAdditionId={busyAdditionId}
-                onReasonChange={updateReason}
-                onReviewAddition={reviewAddition}
-              />
-            </React.Fragment>
+          {pageInfo.rows.map((change) => (
+            <ProfileMarketChangeCard
+              key={change.key}
+              change={change}
+              status={status}
+              reasonById={reasonById}
+              busyAdditionId={busyAdditionId}
+              onReasonChange={updateReason}
+              onReviewAddition={reviewAddition}
+            />
           ))}
+          <ProfilePaginationControls label={`${reviewShortLabelByStatus[status] || status} ${emptyLabel} changes`} pageInfo={pageInfo} onPageChange={setPage} />
         </>
       )}
     </div>
@@ -527,115 +483,85 @@ const ProfileMarketChangeCard = ({
   const canReviewAnswerOptions = isGrouped && status === 'pending';
 
   return (
-    <article className='grid gap-4 rounded-xl border border-gray-600 border-l-4 border-l-primary-pink/70 bg-gray-900/80 p-5 shadow-lg shadow-black/20'>
-      <div className='grid gap-2'>
-        <div className='flex flex-wrap items-center gap-2 text-sm text-gray-300'>
-          <span className='rounded-full border border-sky-500/40 bg-sky-950/50 px-2 py-0.5 text-xs font-semibold text-sky-100'>
-            {isGrouped ? `Group #${change.groupId}` : `Market #${change.marketId}`}
-          </span>
-          <span className='rounded-full border border-gray-600 bg-gray-800 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-gray-200'>
-            {isGrouped ? 'Grouped Market' : 'Binary Market'}
-          </span>
+    <article className='panel space-y-5 p-4 sm:p-5'>
+      <header className='space-y-1.5'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <span className={CHIP_CLASS.neutral}>{isGrouped ? 'Grouped market' : 'Binary market'}</span>
+          <span className='font-mono text-caption text-fg-muted'>{isGrouped ? `Group ${change.groupId}` : `#${change.marketId}`}</span>
         </div>
-        <Link
-          to={change.href}
-          className='text-lg font-semibold text-fg underline decoration-sky-500/40 underline-offset-4 transition hover:text-sky-200'
-        >
-          {change.title}
-        </Link>
-      </div>
+        <h3 className='text-title-sm font-semibold text-fg wrap-anywhere'>
+          <Link to={change.href} className='rounded-sm underline-offset-2 hover:underline'>
+            {change.title}
+          </Link>
+        </h3>
+      </header>
 
-      <section className='grid gap-3'>
-        <div className='flex items-center justify-between gap-3'>
-          <h3 className='text-sm font-semibold uppercase tracking-[0.14em] text-sky-200'>
-            Description Amendments
-          </h3>
-          <span className='text-xs text-gray-400'>{change.amendments.length}</span>
-        </div>
+      <section className='space-y-3'>
+        <h4 className='flex items-baseline gap-2 text-body-sm font-semibold text-fg'>
+          Description amendments <span className='text-caption font-normal text-fg-muted tabular'>{change.amendments.length}</span>
+        </h4>
         {change.amendments.length === 0 ? (
-          <div className='rounded-md border border-gray-700 bg-gray-950 p-3 text-sm text-gray-400'>
-            No {status} description amendments for this market.
-          </div>
+          <p className='text-body-sm text-fg-muted'>No {status} description amendments for this market.</p>
         ) : (
-          change.amendments.map((amendment) => (
-            <ProfileDescriptionAmendmentCard
-              key={amendmentRowKey(amendment)}
-              amendment={amendment}
-              status={status}
-            />
-          ))
+          change.amendments.map((amendment) => <ProfileDescriptionAmendmentCard key={amendmentRowKey(amendment)} amendment={amendment} status={status} />)
         )}
       </section>
 
       {isGrouped && (
-        <section className='grid gap-3'>
-          <div className='flex items-center justify-between gap-3'>
-            <h3 className='text-sm font-semibold uppercase tracking-[0.14em] text-emerald-200'>
-              Answer Options
-            </h3>
-            <span className='text-xs text-gray-400'>{change.answerOptions.length}</span>
-          </div>
+        <section className='space-y-3'>
+          <h4 className='flex items-baseline gap-2 text-body-sm font-semibold text-fg'>
+            Answer options <span className='text-caption font-normal text-fg-muted tabular'>{change.answerOptions.length}</span>
+          </h4>
           {change.answerOptions.length === 0 ? (
-            <div className='rounded-md border border-gray-700 bg-gray-950 p-3 text-sm text-gray-400'>
-              No {status} answer options for this grouped market.
-            </div>
+            <p className='text-body-sm text-fg-muted'>No {status} answer options for this grouped market.</p>
           ) : (
             change.answerOptions.map((addition) => {
               const reason = reasonById[addition.id] || '';
+              const reasonId = `answer-reason-${addition.id}`;
               return (
-                <article key={addition.id} className='grid gap-3 rounded-md border border-emerald-900/70 bg-emerald-950/20 p-4'>
-                  <div className='flex flex-wrap items-center gap-2 text-sm text-emerald-50/90'>
-                    <span className='rounded-full border border-emerald-700/70 bg-emerald-900/50 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-100'>
-                      {addition.status}
-                    </span>
+                <article key={addition.id} className='space-y-3 rounded-md border border-border-subtle p-4'>
+                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted'>
+                    <span className={REVIEW_CHIP[addition.status] || CHIP_CLASS.neutral}>{sentence(addition.status)}</span>
                     <span>
                       Proposed by{' '}
-                      <Link to={`/user/${addition.proposedBy}`} className='text-emerald-200 hover:text-emerald-100'>
+                      <Link to={`/user/${addition.proposedBy}`} className='font-medium text-fg underline-offset-2 hover:underline'>
                         @{addition.proposedBy}
                       </Link>
                     </span>
-                    <span>{addition.createdAt ? new Date(addition.createdAt).toLocaleString() : ''}</span>
+                    <span>{formatTimestamp(addition.createdAt)}</span>
                   </div>
                   <div>
-                    <p className='text-xs font-semibold uppercase tracking-[0.14em] text-emerald-200'>Answer Option</p>
-                    <p className='mt-1 text-xl font-semibold text-fg'>{addition.answerLabel}</p>
-                    <p className='mt-2 text-sm text-emerald-100/80'>Add-answer cost: {addition.additionCost} credits</p>
+                    <p className='text-title-sm font-semibold text-fg wrap-anywhere'>{addition.answerLabel}</p>
+                    <p className='text-caption text-fg-muted'>Costs {addition.additionCost} credits to add</p>
                   </div>
-                  {addition.status === 'rejected' && addition.rejectionReason && (
-                    <div className='rounded-md border border-rose-800/70 bg-rose-950/30 p-3 text-sm text-rose-100'>
-                      Rejection reason: {addition.rejectionReason}
-                    </div>
-                  )}
+                  {addition.status === 'rejected' && addition.rejectionReason && <InlineAlert>Rejected: {addition.rejectionReason}</InlineAlert>}
                   {addition.status === 'approved' && (
-                    <div className='rounded-md border border-emerald-800/70 bg-emerald-950/30 p-3 text-sm text-emerald-100'>
-                      Approved by @{addition.reviewedBy || 'reviewer'}{addition.reviewedAt ? ` at ${new Date(addition.reviewedAt).toLocaleString()}` : ''}.
-                    </div>
+                    <p className='text-body-sm text-fg-secondary'>
+                      Approved by @{addition.reviewedBy || 'reviewer'}
+                      {addition.reviewedAt ? `, ${formatTimestamp(addition.reviewedAt)}` : ''}.
+                    </p>
                   )}
                   {canReviewAnswerOptions && (
-                    <div className='grid gap-3 md:grid-cols-[minmax(0,1fr),auto,auto] md:items-start'>
-                      <textarea
-                        value={reason}
-                        onChange={(event) => onReasonChange(addition.id, event.target.value)}
-                        rows={3}
-                        placeholder='Decision reason required for rejection'
-                        className='rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
-                      />
-                      <button
-                        type='button'
-                        disabled={busyAdditionId === addition.id}
-                        onClick={() => onReviewAddition(addition, 'approved')}
-                        className='rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-50'
-                      >
-                        Approve Answer
-                      </button>
-                      <button
-                        type='button'
-                        disabled={busyAdditionId === addition.id || !reason.trim()}
-                        onClick={() => onReviewAddition(addition, 'rejected')}
-                        className='rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50'
-                      >
-                        Reject
-                      </button>
+                    <div className='space-y-3'>
+                      <div>
+                        <label htmlFor={reasonId} className='field-label'>
+                          Decision reason <span className='font-normal text-fg-muted'>(required to reject)</span>
+                        </label>
+                        <textarea id={reasonId} value={reason} onChange={(event) => onReasonChange(addition.id, event.target.value)} rows={2} className='input' />
+                      </div>
+                      <div className='flex flex-wrap gap-2'>
+                        <button type='button' disabled={busyAdditionId === addition.id} onClick={() => onReviewAddition(addition, 'approved')} className='btn btn-primary btn-sm'>
+                          Approve answer
+                        </button>
+                        <button
+                          type='button'
+                          disabled={busyAdditionId === addition.id || !reason.trim()}
+                          onClick={() => onReviewAddition(addition, 'rejected')}
+                          className='btn btn-danger btn-sm'
+                        >
+                          Reject
+                        </button>
+                      </div>
                     </div>
                   )}
                 </article>
@@ -649,67 +575,53 @@ const ProfileMarketChangeCard = ({
 };
 
 const ProfileDescriptionAmendmentCard = ({ amendment, status }) => {
-  const previousAmendments = Array.isArray(amendment.previousApprovedAmendments)
-    ? amendment.previousApprovedAmendments
-    : [];
+  const previousAmendments = Array.isArray(amendment.previousApprovedAmendments) ? amendment.previousApprovedAmendments : [];
   const childAmendments = Array.isArray(amendment.childAmendments) ? amendment.childAmendments : [amendment];
 
   return (
-    <article className='grid gap-4 rounded-md border border-sky-900/70 bg-sky-950/20 p-4'>
-      <div className='flex flex-wrap items-center gap-2 text-sm text-gray-300'>
-        <span className='rounded-full border border-gray-600 bg-gray-800 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-gray-200'>
-          Amendment {amendmentNumber(amendment.version)}
-        </span>
+    <article className='space-y-3 rounded-md border border-border-subtle p-4'>
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted'>
+        <span className={CHIP_CLASS.neutral}>Amendment {amendmentNumber(amendment.version)}</span>
         <span>Submitted by @{amendment.createdBy}</span>
-        <span>{amendment.createdAt ? new Date(amendment.createdAt).toLocaleString() : ''}</span>
+        <span>{formatTimestamp(amendment.createdAt)}</span>
       </div>
       {isGroupedAmendment(amendment) && (
-        <div className='flex flex-wrap gap-2'>
+        <ul className='flex flex-wrap gap-1.5' aria-label='Applies to'>
           {childAmendments.map((child) => (
-            <span key={child.id} className='rounded-full border border-sky-800/70 bg-sky-900/40 px-2.5 py-1 text-xs text-sky-100'>
-              {child.marketGroup?.answerLabel || `Market #${child.marketId}`} · Amendment {amendmentNumber(child.version)}
-            </span>
+            <li key={child.id} className='chip chip-neutral max-w-full'>
+              <span className='truncate'>{child.marketGroup?.answerLabel || `Market #${child.marketId}`}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-      <div className='grid gap-3 rounded-md border border-gray-700 bg-gray-950 p-4'>
-        <div>
-          <p className='mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray-400'>Description</p>
-          <p className='whitespace-pre-wrap text-sm leading-6 text-gray-200'>
-            {amendment.marketDescription || 'No market description was returned.'}
-          </p>
-        </div>
-        {previousAmendments.length > 0 && (
-          <div className='grid gap-2'>
-            {previousAmendments.map((previous) => (
-              <article key={previous.id || previous.version} className='rounded-md border border-gray-700 bg-gray-900 p-3'>
-                <div className='mb-2 flex flex-wrap gap-2 text-xs text-gray-400'>
-                  <span>Amendment {amendmentNumber(previous.version)}</span>
-                  <span>Approved by @{previous.approvedBy || 'admin'}</span>
-                  {previous.approvedAt && <span>{new Date(previous.approvedAt).toLocaleString()}</span>}
-                </div>
-                <MarkdownLite>{previous.body}</MarkdownLite>
-              </article>
-            ))}
-          </div>
-        )}
-      </div>
-      {amendment.submitReason && (
-        <div className='rounded-md border border-gray-700 bg-gray-950 p-3 text-sm text-gray-300'>
-          <span className='font-semibold text-gray-100'>Submit reason:</span> {amendment.submitReason}
-        </div>
-      )}
-      <div className='rounded-md border border-sky-900/70 bg-sky-950/30 p-4'>
-        <p className='mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-sky-200'>
-          Proposed Amendment {amendmentNumber(amendment.version)}
-        </p>
+      <div className='rounded-md border-l-2 border-accent bg-surface-2 px-3 py-2'>
+        <p className='mb-1 text-caption font-medium text-fg-secondary'>Proposed text</p>
         <MarkdownLite>{amendment.body}</MarkdownLite>
       </div>
-      {status === 'rejected' && amendment.rejectionReason && (
-        <div className='rounded-md border border-rose-800/70 bg-rose-950/30 p-3 text-sm text-rose-100'>
-          Rejection reason: {amendment.rejectionReason}
-        </div>
+      {amendment.submitReason && (
+        <p className='text-body-sm text-fg-secondary'>
+          <span className='font-medium text-fg'>Reason:</span> {amendment.submitReason}
+        </p>
       )}
+      {status === 'rejected' && amendment.rejectionReason && <InlineAlert>Rejected: {amendment.rejectionReason}</InlineAlert>}
+      <details className='group'>
+        <summary className='link inline-flex cursor-pointer list-none items-center gap-1 text-caption [&::-webkit-details-marker]:hidden'>
+          <Icon name='chevronDown' size={14} className='transition-transform group-open:rotate-180' />
+          Current description{previousAmendments.length > 0 ? ` and ${previousAmendments.length} earlier amendment${previousAmendments.length === 1 ? '' : 's'}` : ''}
+        </summary>
+        <div className='mt-2 space-y-2'>
+          <p className='whitespace-pre-wrap text-body-sm text-fg-secondary wrap-anywhere'>{amendment.marketDescription || 'No market description was returned.'}</p>
+          {previousAmendments.map((previous) => (
+            <div key={previous.id || previous.version} className='rounded-md bg-surface-2 px-3 py-2'>
+              <p className='mb-1 text-caption text-fg-muted'>
+                Amendment {amendmentNumber(previous.version)} · approved by @{previous.approvedBy || 'admin'}
+                {previous.approvedAt ? `, ${formatTimestamp(previous.approvedAt)}` : ''}
+              </p>
+              <MarkdownLite>{previous.body}</MarkdownLite>
+            </div>
+          ))}
+        </div>
+      </details>
     </article>
   );
 };
@@ -776,37 +688,20 @@ const ProfileMarketLifecycleTab = ({ status }) => {
   return (
     <div className='grid gap-4'>
       {error && <ErrorMessage message={error} />}
-      <div className='grid gap-2 rounded-lg border border-gray-700 bg-gray-900/70 p-4'>
-        <label htmlFor={`profile-market-search-${status}`} className='text-xs font-mono uppercase tracking-[0.16em] text-gray-400'>
-          Search markets
-        </label>
-        <div className='relative'>
-          <input
-            id={`profile-market-search-${status}`}
-            type='search'
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={`Search ${status} markets by title or description`}
-            className='w-full rounded-md border border-gray-600 bg-gray-800 px-3 py-2 pr-10 text-sm text-fg focus:border-primary-pink focus:outline-none focus:ring-2 focus:ring-primary-pink/40'
-          />
-          {loading && (
-            <div className='absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-b-2 border-primary-pink' />
-          )}
-        </div>
-      </div>
+      <SearchField
+        id={`profile-market-search-${status}`}
+        label='Search markets'
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        placeholder={`Search ${status} markets by title or description`}
+        busy={loading}
+      />
       {loading ? (
-        <LoadingSpinner />
+        <LoadingSpinner label='Loading markets' />
       ) : (
         <>
-          <ProfilePaginationControls
-            label={`${lifecycleShortLabelByStatus[status] || status} markets`}
-            pageInfo={pageInfo}
-            onPageChange={setPage}
-          />
-          <MarketLifecycleTable
-            markets={pageInfo.rows}
-            emptyMessage={`No ${status} markets found.`}
-          />
+          <MarketLifecycleTable markets={pageInfo.rows} emptyMessage={`No ${status} markets.`} />
+          <ProfilePaginationControls label={`${lifecycleShortLabelByStatus[status] || status} markets`} pageInfo={pageInfo} onPageChange={setPage} />
         </>
       )}
     </div>
@@ -820,11 +715,12 @@ const Profile = () => {
 
   const defaultTab = useMemo(() => {
     const params = new URLSearchParams(location.search);
-    return params.get('tab') || 'Proposed Markets';
+    const tab = params.get('tab') || 'Proposed Markets';
+    return LEGACY_ACCOUNT_TAB[tab] || tab;
   }, [location.search]);
 
   if (userLoading) {
-    return <LoadingSpinner />;
+    return <LoadingSpinner label='Loading profile' />;
   }
 
   if (userError) {
@@ -837,7 +733,7 @@ const Profile = () => {
     String(userData?.usertype || '').toUpperCase() === 'MODERATOR' &&
     String(userData?.moderatorStatus || '').toLowerCase() === 'active';
   const defaultMarketStatus = statusFromLegacyTab(defaultTab, lifecycleTabByStatus) || 'proposed';
-  const accountDefaultTab = accountTabLabels.includes(defaultTab) ? defaultTab : 'User Info';
+  const accountDefaultTab = accountTabLabels.includes(defaultTab) ? defaultTab : 'Details';
   const defaultChangeStatus = statusFromLegacyTab(defaultTab, answerOptionTabByStatus) ||
     statusFromLegacyTab(defaultTab, amendmentTabByStatus) ||
     'pending';
@@ -852,7 +748,7 @@ const Profile = () => {
       statusFromLegacyTab(defaultTab, amendmentTabByStatus) ||
       statusFromLegacyTab(defaultTab, answerOptionTabByStatus)
     ) {
-      return 'Market Changes';
+      return 'Market changes';
     }
     if (accountTabLabels.includes(defaultTab)) {
       return 'Account';
@@ -877,7 +773,7 @@ const Profile = () => {
         content: <ProfileMarketsTabs defaultStatus={defaultMarketStatus} />,
       },
       {
-        label: 'Market Changes',
+        label: 'Market changes',
         content: (
           <ProfileMarketChangesTabs
             defaultMarketType='grouped'
@@ -889,29 +785,28 @@ const Profile = () => {
   ];
 
   return (
-    <div className='min-h-screen bg-primary-background text-fg'>
-      <div className='container mx-auto px-4 py-6'>
-        <div className='mb-6'>
-          <p className='text-xs uppercase tracking-[0.22em] text-primary-pink'>Private Profile</p>
-          <h1 className='mt-2 text-3xl font-bold'>Profile Details</h1>
-          <p className='mt-2 text-gray-400'>Manage your account, markets, change queues, portfolio, and financial history.</p>
-        </div>
+    <div className='min-w-0 space-y-6'>
+      <ProfileHeader
+        userData={userData}
+        actions={
+          <Link to={`/user/${username}`} className='btn btn-secondary btn-sm'>
+            View public profile
+          </Link>
+        }
+      />
 
-        {isActiveModerator && proposedMarket && (
-          <div className='mb-6 rounded-lg border border-amber-500 bg-amber-950/40 p-4 text-amber-50'>
-            <p className='text-sm uppercase tracking-[0.18em] text-amber-300'>Proposed market created</p>
-            <h2 className='mt-2 text-xl font-semibold'>{proposedMarket.questionTitle}</h2>
-            <p className='mt-2 text-sm'>
-              Market ID <span className='font-mono'>{proposedMarket.id}</span> is awaiting admin review.
-              {marketCreationCost !== undefined && marketCreationCost !== null && (
-                <> The proposal cost was <span className='font-semibold'>{marketCreationCost}</span> credits.</>
-              )}
-            </p>
-          </div>
-        )}
+      {isActiveModerator && proposedMarket && (
+        <InlineAlert tone='success'>
+          <span className='font-semibold'>Market proposed: {proposedMarket.questionTitle}.</span> It is awaiting admin review (#{proposedMarket.id}).
+          {marketCreationCost !== undefined && marketCreationCost !== null && <> The proposal cost {marketCreationCost} credits.</>}
+        </InlineAlert>
+      )}
 
-        <SiteTabs tabs={profileTabs} defaultTab={resolvedDefaultTab} />
-      </div>
+      {profileTabs.length > 1 ? (
+        <SiteTabs tabs={profileTabs} defaultTab={resolvedDefaultTab} label='Profile sections' />
+      ) : (
+        profileTabs[0].content
+      )}
     </div>
   );
 };

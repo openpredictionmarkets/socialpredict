@@ -1,48 +1,26 @@
-import { API_URL } from '../../../config';
 import React, { useState } from 'react';
-import SiteButton from '../SiteButtons';
+import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
 
-const DisplayNameSelector = ({ onSave }) => {
-    const [displayName, setDisplayName] = useState('');
+const DisplayNameSelector = ({ onSave, current = '' }) => {
+  const [displayName, setDisplayName] = useState(current);
+  const { saving, error, save } = useProfileSave('displayname', onSave);
 
-    const handleSave = async () => {
-        if (!displayName.trim()) {
-            alert('Please enter a display name before saving.');
-            return;
-        }
-        try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/v0/profilechange/displayname`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ displayName }),
-            });
-            const responseData = await response.json();
-            if (response.ok) {
-                onSave(displayName);
-            } else {
-                throw new Error('Failed to update display name');
-            }
-        } catch (error) {
-            console.error('Error updating display name:', error);
-        }
-    };
+  const submit = (e) => {
+    e.preventDefault();
+    save({ displayName }, displayName, displayName.trim() ? '' : 'Enter a display name.');
+  };
 
-    return (
-        <div>
-            <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Enter new display name..."
-                className="mb-4 px-2 py-1 border rounded text-black"
-            />
-            <SiteButton onClick={handleSave}>Save Display Name</SiteButton>
-        </div>
-    );
+  return (
+    <form onSubmit={submit} className='space-y-4'>
+      <FormError error={error} />
+      <div>
+        <label htmlFor='profile-displayname' className='field-label'>Display name</label>
+        <input id='profile-displayname' type='text' value={displayName} onChange={(e) => setDisplayName(e.target.value)} className='input' autoComplete='nickname' autoFocus />
+        <p className='field-hint'>Shown next to your username across the site.</p>
+      </div>
+      <FormActions saving={saving} label='Save display name' />
+    </form>
+  );
 };
 
 export default DisplayNameSelector;

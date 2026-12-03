@@ -1,80 +1,47 @@
-import { API_URL } from '../../../config';
-import React, { useState, useEffect } from 'react';
-import SiteButton from '../SiteButtons';
+import React, { useEffect, useState } from 'react';
+import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
+
+const KEYS = ['personalLink1', 'personalLink2', 'personalLink3', 'personalLink4'];
+const fromInitial = (initialLinks) => Object.fromEntries(KEYS.map((key) => [key, initialLinks?.[key] || '']));
 
 const PersonalLinksSelector = ({ onSave, initialLinks }) => {
-    const [links, setLinks] = useState({
-        personalLink1: initialLinks?.personalLink1 || '',
-        personalLink2: initialLinks?.personalLink2 || '',
-        personalLink3: initialLinks?.personalLink3 || '',
-        personalLink4: initialLinks?.personalLink4 || ''
-    });
-    const [successMessage, setSuccessMessage] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+  const [links, setLinks] = useState(() => fromInitial(initialLinks));
+  const { saving, error, save } = useProfileSave('links', onSave);
 
-    useEffect(() => {
-        // Update component state when initialLinks prop changes
-        setLinks({
-            personalLink1: initialLinks?.personalLink1 || '',
-            personalLink2: initialLinks?.personalLink2 || '',
-            personalLink3: initialLinks?.personalLink3 || '',
-            personalLink4: initialLinks?.personalLink4 || ''
-        });
-    }, [initialLinks]);
+  useEffect(() => {
+    setLinks(fromInitial(initialLinks));
+  }, [initialLinks]);
 
-    const handleSave = async () => {
-        setLoading(true);
-        setError('');
-        try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/v0/profilechange/links`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    personalLink1: links.personalLink1,
-                    personalLink2: links.personalLink2,
-                    personalLink3: links.personalLink3,
-                    personalLink4: links.personalLink4
-                }),
-            });
-            if (response.ok) {
-                onSave(links);
-                setSuccessMessage('Links updated successfully.');
-                setTimeout(() => setSuccessMessage(''), 3000);
-            } else {
-                throw new Error('Failed to update links');
-            }
-        } catch (error) {
-            console.error('Error updating links:', error);
-            setError('Failed to save links. Please try again.');
-        } finally {
-            setLoading(false);
-        }
-    };
+  const submit = (e) => {
+    e.preventDefault();
+    save(links, links);
+  };
 
-    return (
-        <div className="flex flex-col items-center">
-            {Object.keys(links).map((key, index) => (
-                <input
-                    key={key}
-                    type="text"
-                    value={links[key]}
-                    onChange={(e) => setLinks({ ...links, [key]: e.target.value })}
-                    placeholder={`Enter link ${index + 1}...`}
-                    className="mb-2 px-2 py-1 border rounded text-black w-3/4"
-                />
-            ))}
-            <SiteButton onClick={handleSave} disabled={loading} className="mt-4">
-                {loading ? 'Saving...' : 'Save Links'}
-            </SiteButton>
-            {error && <p className="text-red-500">{error}</p>}
-            {successMessage && <p className="text-green-500">{successMessage}</p>}
-        </div>
-    );
+  return (
+    <form onSubmit={submit} className='space-y-4'>
+      <FormError error={error} />
+      <fieldset className='space-y-3'>
+        <legend className='field-label'>Links</legend>
+        {KEYS.map((key, index) => (
+          <div key={key}>
+            <label htmlFor={`profile-${key}`} className='sr-only'>Link {index + 1}</label>
+            <input
+              id={`profile-${key}`}
+              type='text'
+              inputMode='url'
+              autoComplete='url'
+              value={links[key]}
+              onChange={(e) => setLinks({ ...links, [key]: e.target.value })}
+              placeholder='https://'
+              className='input'
+            />
+          </div>
+        ))}
+        <p className='field-hint'>Up to four. Leave a field empty to remove it.</p>
+      </fieldset>
+      <FormActions saving={saving} label='Save links' />
+    </form>
+  );
 };
 
 export default PersonalLinksSelector;

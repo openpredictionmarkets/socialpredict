@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import EmojiPicker from 'emoji-picker-react';
+import Icon from '../ui/Icon';
+import { useTheme } from '../ui/ThemeProvider';
 
 const EmojiPickerInput = ({ 
   value, 
@@ -15,6 +17,7 @@ const EmojiPickerInput = ({
   const [cursorPosition, setCursorPosition] = useState(0);
   const inputRef = useRef(null);
   const pickerRef = useRef(null);
+  const { theme } = useTheme() || {};
 
   // Handle clicking outside to close emoji picker
   useEffect(() => {
@@ -132,19 +135,19 @@ const EmojiPickerInput = ({
         <button
           type="button"
           onClick={toggleEmojiPicker}
-          className="emoji-picker-button absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-200 transition-colors p-1 rounded"
+          className="emoji-picker-button absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-fg-muted transition-colors duration-fast hover:bg-surface-3 hover:text-fg"
           title="Add emoji"
           aria-label="Add emoji"
           aria-expanded={showEmojiPicker}
         >
-          😀
+          <Icon name="smile" size={18} />
         </button>
       </div>
 
       {showEmojiPicker && (
         <div 
           ref={pickerRef}
-          className="absolute z-50 mt-2 right-0"
+          className="absolute right-0 z-popover mt-2 max-w-full"
           style={{ 
             maxWidth: '100vw',
             transform: 'translateX(0)'
@@ -152,9 +155,9 @@ const EmojiPickerInput = ({
         >
           <EmojiPicker
             onEmojiClick={onEmojiClick}
-            width={320}
+            width="min(320px, calc(100vw - 2rem))"
             height={400}
-            theme="dark"
+            theme={theme === 'light' ? 'light' : 'dark'}
             previewConfig={{
               showPreview: false
             }}

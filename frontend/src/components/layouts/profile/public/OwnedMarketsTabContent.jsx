@@ -1,29 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from '../../../../api/httpClient';
 import { useAuth } from '../../../../helpers/AuthContent';
-import LoadingSpinner from '../../../loaders/LoadingSpinner';
+import { LoginGate, PanelState, RangePager } from '../ProfileKit';
 import MarketLifecycleTable, { groupLifecycleMarketRows } from '../MarketLifecycleTable';
 
 const PAGE_SIZE = 20;
-const paginationButtonClass = [
-    'rounded',
-    'border',
-    'border-transparent',
-    'bg-neutral-btn',
-    'px-3',
-    'py-1.5',
-    'text-xs',
-    'font-semibold',
-    'text-fg',
-    'transition-colors',
-    'duration-200',
-    'hover:bg-neutral-btn-hover',
-    'disabled:cursor-not-allowed',
-    'disabled:bg-custom-gray-light',
-    'disabled:text-gray-400',
-    'disabled:opacity-60',
-].join(' ');
-
 const OwnedMarketsTabContent = ({ username }) => {
     const { isLoggedIn, token } = useAuth();
     const [markets, setMarkets] = useState([]);
@@ -82,78 +63,28 @@ const OwnedMarketsTabContent = ({ username }) => {
         };
     }, [username, token, page]);
 
-    if (loading) {
-        return (
-            <div className="bg-primary-background shadow-md rounded-lg p-6">
-                <div className="flex items-center justify-center">
-                    <LoadingSpinner />
-                    <span className="ml-2 text-gray-300">Loading owned markets...</span>
-                </div>
-            </div>
-        );
-    }
-
-    if (!isLoggedIn) {
-        return (
-            <div className="bg-primary-background shadow-md rounded-lg p-6">
-                <div className="text-center">
-                    <div className="text-xl font-semibold text-blue-100">
-                        Log in to see owned markets
-                    </div>
-                    <div className="text-sm text-gray-400 mt-2">
-                        Created and stewarded markets are visible to logged-in players.
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    if (error) {
-        return (
-            <div className="bg-primary-background shadow-md rounded-lg p-6">
-                <div className="text-center text-red-400">
-                    Error loading owned markets: {error}
-                </div>
-            </div>
-        );
-    }
+    if (!loading && !isLoggedIn) return <LoginGate what='owned markets' />;
 
     const start = page * PAGE_SIZE;
     const visibleMarkets = markets;
     const hasNextPage = start + visibleMarkets.length < totalMarkets;
 
     return (
-        <div className="space-y-3">
-            <div className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-xs uppercase tracking-[0.16em] text-gray-400">
-                    Showing owned markets page {page + 1}{visibleMarkets.length ? ` (${start + 1}-${start + visibleMarkets.length} of ${totalMarkets})` : ''}
-                </div>
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setPage((current) => Math.max(0, current - 1))}
-                        disabled={page === 0 || loading}
-                        className={paginationButtonClass}
-                    >
-                        Previous
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setPage((current) => current + 1)}
-                        disabled={!hasNextPage || loading}
-                        className={paginationButtonClass}
-                    >
-                        Next
-                    </button>
-                </div>
+        <PanelState loading={loading} loadingLabel='Loading markets' error={error && `Could not load owned markets. ${error}`}>
+            <div className='space-y-4'>
+                <MarketLifecycleTable markets={visibleMarkets} emptyMessage='This player has not created or stewarded any markets.' showCreator showSteward />
+                <RangePager
+                    label='Owned markets'
+                    start={start}
+                    count={visibleMarkets.length}
+                    total={totalMarkets}
+                    hasPrevious={page > 0}
+                    hasNext={hasNextPage}
+                    onPrevious={() => setPage((current) => Math.max(0, current - 1))}
+                    onNext={() => setPage((current) => current + 1)}
+                />
             </div>
-            <MarketLifecycleTable
-                markets={visibleMarkets}
-                emptyMessage="No owned markets found for this user."
-                showCreator
-                showSteward
-            />
-        </div>
+        </PanelState>
     );
 };
 

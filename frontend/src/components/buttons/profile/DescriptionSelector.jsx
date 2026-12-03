@@ -1,47 +1,25 @@
-import { API_URL } from '../../../config';
 import React, { useState } from 'react';
-import SiteButton from '../SiteButtons';
+import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
 
-const DescriptionSelector = ({ onSave }) => {
-    const [description, setDescription] = useState('');
+const DescriptionSelector = ({ onSave, current = '' }) => {
+  const [description, setDescription] = useState(current);
+  const { saving, error, save } = useProfileSave('description', onSave);
 
-    const handleSave = async () => {
-        if (!description.trim()) {
-            alert('Please enter a description before saving.');
-            return;
-        }
-        try {
-            const token = localStorage.getItem('token');
-            const response = await fetch(`${API_URL}/v0/profilechange/description`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ description }),
-            });
-            const responseData = await response.json();
-            if (response.ok) {
-                onSave(description);
-            } else {
-                throw new Error('Failed to update description');
-            }
-        } catch (error) {
-            console.error('Error updating description:', error);
-        }
-    };
+  const submit = (e) => {
+    e.preventDefault();
+    save({ description }, description, description.trim() ? '' : 'Enter a description.');
+  };
 
-    return (
-        <div>
-            <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Enter new description..."
-                className="mb-4 px-2 py-1 border rounded text-black"
-            />
-            <SiteButton onClick={handleSave}>Save Description</SiteButton>
-        </div>
-    );
+  return (
+    <form onSubmit={submit} className='space-y-4'>
+      <FormError error={error} />
+      <div>
+        <label htmlFor='profile-description' className='field-label'>Bio</label>
+        <textarea id='profile-description' rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className='input' autoFocus />
+      </div>
+      <FormActions saving={saving} label='Save bio' />
+    </form>
+  );
 };
 
 export default DescriptionSelector;

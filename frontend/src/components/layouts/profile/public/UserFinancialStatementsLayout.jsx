@@ -1,12 +1,47 @@
 import React, { useState, useEffect } from 'react';
 import { API_URL } from '../../../../config';
-import LoadingSpinner from '../../../loaders/LoadingSpinner';
 import { useAuth } from '../../../../helpers/AuthContent';
+import { CoinAmount } from '../../../ui/Market';
+import { LoginGate, PanelState, StatGrid } from '../ProfileKit';
+
+const sentenceCase = (text) => text.charAt(0) + text.slice(1).toLowerCase();
+
+const MetricValue = ({ item }) => {
+    const value = item.value;
+    if (value === null || value === undefined) return <span className='text-fg-muted'>N/A</span>;
+    if (item.percent) return <span className='tabular'>{value}%</span>;
+    const tone = value < 0 ? 'text-no' : item.signed && value > 0 ? 'text-yes' : 'text-fg';
+    return <CoinAmount value={value} signed={item.signed} className={tone} />;
+};
+
+const FinancialSection = ({ title, summary, items, showFormulas }) => (
+    <section className='space-y-2'>
+        <div>
+            <h3 className='section-title'>{title}</h3>
+            <p className='text-caption text-fg-muted'>{summary}</p>
+        </div>
+        <ul className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+            {items.map((item) => (
+                <li key={item.name} className='grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-4 py-3'>
+                    <div className='min-w-0'>
+                        <p className='text-body-sm font-medium text-fg'>{sentenceCase(item.name)}</p>
+                        <p className='text-caption text-fg-muted'>{item.description}</p>
+                        {showFormulas && <p className='mt-1 font-mono text-caption text-fg-secondary wrap-anywhere'>{item.formula}</p>}
+                    </div>
+                    <p className='text-body-sm font-semibold'>
+                        <MetricValue item={item} />
+                    </p>
+                </li>
+            ))}
+        </ul>
+    </section>
+);
 
 const UserFinancialStatementsLayout = ({ username }) => {
     const [financialData, setFinancialData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [showFormulas, setShowFormulas] = useState(false);
     const { isLoggedIn, token } = useAuth();
 
     useEffect(() => {
@@ -42,95 +77,11 @@ const UserFinancialStatementsLayout = ({ username }) => {
         }
     }, [username, token]);
 
-    const formatValue = (value, isAmount = true) => {
-        if (value === null || value === undefined) return 'N/A';
-        if (isAmount) {
-            const colorClass = value >= 0 ? 'text-green-400' : 'text-red-400';
-            return <span className={colorClass}>{value.toLocaleString()}</span>;
-        }
-        return value.toLocaleString();
-    };
-
-    const FinancialSection = ({ title, items, bgColor = 'bg-gray-800' }) => (
-        <div className="mb-8">
-            <h4 className={`text-lg font-semibold text-fg mb-4 p-3 ${bgColor} rounded-t-lg`}>
-                {title}
-            </h4>
-            <table className="w-full divide-y divide-gray-200 bg-primary-background rounded-b-lg overflow-hidden">
-                <thead className="bg-gray-50">
-                    <tr>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Metric
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Value
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Description
-                        </th>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Formula
-                        </th>
-                    </tr>
-                </thead>
-                <tbody className="bg-primary-background divide-y divide-gray-200">
-                    {items.map((item, index) => (
-                        <tr key={index} className="hover:bg-gray-700">
-                            <td className="px-4 py-4 text-sm font-medium text-fg">
-                                {item.name}
-                            </td>
-                            <td className="px-4 py-4 text-sm font-mono">
-                                {formatValue(item.value)}
-                            </td>
-                            <td className="px-4 py-4 text-sm text-gray-300">
-                                {item.description}
-                            </td>
-                            <td className="px-4 py-4 text-sm font-mono text-gray-400">
-                                {item.formula}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-
-    if (loading) {
-        return (
-            <div className="bg-primary-background shadow-md rounded-lg p-6">
-                <div className="flex items-center justify-center">
-                    <LoadingSpinner />
-                    <span className="ml-2 text-gray-300">Loading financial data...</span>
-                </div>
-            </div>
-        );
+    if (!loading && !error && !financialData) {
+        if (!isLoggedIn) return <LoginGate what='financials' />;
     }
-
-    if (error) {
-        return (
-            <div className="bg-primary-background shadow-md rounded-lg p-6">
-                <div className="text-red-400">
-                    Error loading financial data: {error}
-                </div>
-            </div>
-        );
-    }
-
-    if (!financialData) {
-        return (
-            <div className="bg-primary-background shadow-md rounded-lg p-6">
-                <div className="text-center">
-                    <div className="text-xl font-semibold text-blue-100">
-                        {isLoggedIn ? 'No financial data available.' : 'Log in to see financials'}
-                    </div>
-                    {!isLoggedIn && (
-                        <div className="text-sm text-gray-400 mt-2">
-                            User financial summaries are visible to logged-in players.
-                        </div>
-                    )}
-                </div>
-            </div>
-        );
+    if (loading || error || !financialData) {
+        return <PanelState loading={loading} loadingLabel='Loading financials' error={error && `Could not load financials. ${error}`} empty emptyText='No financial data available.' />;
     }
 
     // Balance Sheet Data
@@ -177,12 +128,14 @@ const UserFinancialStatementsLayout = ({ username }) => {
     const incomeStatementItems = [
         {
             name: 'Trading Profits',
+            signed: true,
             value: financialData.tradingProfits,
             description: 'Net gains/losses from market positions',
             formula: 'Sum of (position.value - position.totalSpent)'
         },
         {
             name: 'Work Profits',
+            signed: true,
             value: financialData.workProfits,
             description: 'Net work profit from resolved stewarded markets',
             formula: 'Resolved participant fees - proposal costs'
@@ -195,24 +148,28 @@ const UserFinancialStatementsLayout = ({ username }) => {
         },
         {
             name: 'Unrealized Work Profits',
+            signed: true,
             value: financialData.unrealizedWorkProfits,
             description: 'Projected work profit from unresolved stewarded markets',
             formula: 'Unresolved participant fees - proposal costs'
         },
         {
             name: 'Total Profits',
+            signed: true,
             value: financialData.totalProfits,
             description: 'Combined profits from all sources',
             formula: 'tradingProfits + workProfits'
         },
         {
             name: 'Realized Profits',
+            signed: true,
             value: financialData.realizedProfits,
             description: 'Confirmed gains/losses from resolved positions',
             formula: 'Profits from resolved markets only'
         },
         {
             name: 'Potential Profits',
+            signed: true,
             value: financialData.potentialProfits,
             description: 'Unrealized gains/losses from active positions',
             formula: 'Profits from unresolved markets only'
@@ -257,6 +214,7 @@ const UserFinancialStatementsLayout = ({ username }) => {
         },
         {
             name: 'Position Efficiency',
+            percent: true,
             value: financialData.totalSpentInPlay > 0 ?
                 Math.round((financialData.amountInPlayActive / financialData.totalSpentInPlay) * 100) : 0,
             description: 'Current position value vs amount spent (%)',
@@ -265,33 +223,24 @@ const UserFinancialStatementsLayout = ({ username }) => {
     ];
 
     return (
-        <div className="bg-primary-background shadow-md rounded-lg">
-            <div className="p-6">
-                <h3 className="text-xl font-bold text-fg mb-6">Financial Statements</h3>
-
-                <FinancialSection
-                    title="Balance Sheet - Financial Position"
-                    items={balanceSheetItems}
-                    bgColor="bg-info-blue"
-                />
-
-                <FinancialSection
-                    title="Income Statement - Profitability"
-                    items={incomeStatementItems}
-                    bgColor="bg-green-btn"
-                />
-
-                <FinancialSection
-                    title="Cash Flow Statement - Investment Activity"
-                    items={cashFlowItems}
-                    bgColor="bg-warning-orange"
-                />
-
-                <FinancialSection
-                    title="Market Position Summary - Trading Performance"
-                    items={marketPositionItems}
-                    bgColor="bg-primary-pink"
-                />
+        <div className='space-y-8'>
+            <StatGrid
+                items={[
+                    { label: 'Account balance', value: <MetricValue item={{ value: financialData.accountBalance }} /> },
+                    { label: 'Total equity', value: <MetricValue item={{ value: financialData.equity }} /> },
+                    { label: 'In play', value: <MetricValue item={{ value: financialData.amountInPlay }} /> },
+                    { label: 'Total profits', value: <MetricValue item={{ value: financialData.totalProfits, signed: true }} /> },
+                ]}
+            />
+            <label className='flex w-max cursor-pointer items-center gap-2 text-body-sm text-fg-secondary'>
+                <input type='checkbox' checked={showFormulas} onChange={(e) => setShowFormulas(e.target.checked)} className='h-4 w-4 accent-[rgb(var(--fg))]' />
+                Show formulas
+            </label>
+            <div className='grid gap-8 lg:grid-cols-2'>
+                <FinancialSection title='Balance sheet' summary='Financial position' items={balanceSheetItems} showFormulas={showFormulas} />
+                <FinancialSection title='Income statement' summary='Profitability' items={incomeStatementItems} showFormulas={showFormulas} />
+                <FinancialSection title='Cash flow' summary='Investment activity' items={cashFlowItems} showFormulas={showFormulas} />
+                <FinancialSection title='Market positions' summary='Trading performance' items={marketPositionItems} showFormulas={showFormulas} />
             </div>
         </div>
     );
