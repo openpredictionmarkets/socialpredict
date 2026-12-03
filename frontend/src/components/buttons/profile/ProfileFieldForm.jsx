@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../api/queryKeys';
+import { useAuth } from '../../../helpers/AuthContent';
 import { API_URL } from '../../../config';
 import { InlineAlert } from '../../trade/TradeFields';
 
@@ -18,6 +21,8 @@ export const saveProfileField = async (path, body) => {
 export const useProfileSave = (path, onSave) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const { username } = useAuth();
   const save = async (body, savedValue, emptyMessage) => {
     setError('');
     if (emptyMessage) {
@@ -27,6 +32,8 @@ export const useProfileSave = (path, onSave) => {
     setSaving(true);
     try {
       await saveProfileField(path, body);
+      // The profile banner and public profile read cached user queries.
+      queryClient.invalidateQueries({ queryKey: queryKeys.user(username) });
       onSave?.(savedValue);
     } catch (err) {
       setError(err.message);
