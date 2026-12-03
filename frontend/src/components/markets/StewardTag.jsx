@@ -21,11 +21,11 @@ const StewardTag = ({ username, creatorUsername = '', className = '' }) => {
   return (
     <Link
       to={`/user/${normalizedUsername}`}
-      className={`inline-flex items-center gap-1 rounded-full border border-info-blue/30 bg-info-blue/10 px-2 py-0.5 text-xs font-medium text-custom-gray-verylight transition hover:border-info-blue/60 hover:bg-info-blue/15 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-sm bg-info-subtle px-1.5 py-0.5 text-micro font-medium text-fg-secondary hover:text-fg ${className}`}
       title={`Market steward: ${normalizedUsername}`}
     >
-      <span className="font-mono text-[0.62rem] uppercase tracking-[0.14em] text-info-blue">Steward</span>
-      <span className="text-gray-300">@{normalizedUsername}</span>
+      <span className="font-semibold text-info">Steward</span>
+      <span>@{normalizedUsername}</span>
     </Link>
   );
 };

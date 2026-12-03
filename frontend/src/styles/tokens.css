@@ -106,3 +106,18 @@
   --shadow-overlay: 0 12px 32px rgb(17 21 27 / 0.14), 0 1px 2px rgb(17 21 27 / 0.08);
   --scrim: 17 21 27 / 0.4;
 }
+
+/* Categorical series for multi-answer charts (max 4, always directly labelled). */
+:root,
+[data-theme='dark'] {
+  --series-1: 56 198 212;
+  --series-2: 134 178 255;
+  --series-3: 233 195 73;
+  --series-4: 185 192 204;
+}
+[data-theme='light'] {
+  --series-1: 0 107 121;
+  --series-2: 29 91 184;
+  --series-3: 128 83 0;
+  --series-4: 86 96 112;
+}

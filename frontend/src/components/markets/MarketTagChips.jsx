@@ -10,7 +10,7 @@ const colorClasses = {
   orange: 'border-orange-500/40 bg-orange-950/40 text-orange-100',
   rose: 'border-rose-500/40 bg-rose-950/40 text-rose-100',
   violet: 'border-violet-500/40 bg-violet-950/40 text-violet-100',
-  slate: 'border-gray-500/40 bg-gray-800/70 text-gray-200',
+  slate: 'border-border-subtle bg-surface-3 text-fg-secondary',
 };
 
 export const MARKET_TAG_COLOR_OPTIONS = [
@@ -38,11 +38,11 @@ const MarketTagChips = ({ tags = [], className = '' }) => {
   }
 
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`.trim()} aria-label="Market tags">
+    <div className={`flex flex-wrap gap-1.5 ${className}`.trim()} aria-label="Market tags">
       {visibleTags.map((tag) => (
         <span
           key={tag.slug || tag.displayName}
-          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${marketTagChipClassFor(tag)}`}
+          className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-micro font-semibold ${marketTagChipClassFor(tag)}`}
           title={tag.description || tag.displayName || tag.slug}
         >
           {tag.displayName || tag.slug}

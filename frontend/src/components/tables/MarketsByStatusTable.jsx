@@ -1,21 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { API_URL } from '../../config';
-import formatResolutionDate from '../../helpers/formatResolutionDate';
-import MobileMarketCard from './MobileMarketCard';
 import LoadingSpinner from '../loaders/LoadingSpinner';
-import ExpandableLink from '../utils/ExpandableLink';
-import { getResolvedText, getResultCssClass } from '../../utils/labelMapping';
-import StewardTag, { stewardUsernameFor } from '../markets/StewardTag';
-import MarketTagChips from '../markets/MarketTagChips';
-import {
-  groupMarketRows,
-  groupedMarketBadgeLabel,
-  groupedMarketResolutionSummary,
-  isGroupedMarketAggregate,
-  marketDisplayRoute,
-  marketProbabilityDisplay,
-} from '../../helpers/marketGroups';
+import MarketList, { EmptyState, MarketListSkeleton } from '../markets/MarketList';
+import { groupMarketRows } from '../../helpers/marketGroups';
 
 const DEFAULT_LIMIT = 20;
 const DEFAULT_CREATOR_EMOJI = '👤';
@@ -62,124 +49,6 @@ const normalizeMarketOverview = (raw) => {
     totalVolume: toNumber(market.totalVolume),
     marketDust: toNumber(market.marketDust),
   };
-};
-
-const TableHeader = () => (
-  <thead className='bg-gray-900'>
-    <tr>
-      {[
-        'Trade',
-        '🪙',
-        'Question',
-        '📅 Closes',
-        'Creator',
-        '👤 Users',
-        '📊 Size',
-        '💬',
-        'Resolution',
-      ].map((header, index) => (
-        <th
-          key={index}
-          className='px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider'
-        >
-          {header}
-        </th>
-      ))}
-    </tr>
-  </thead>
-);
-
-const MarketRow = ({ marketData }) => {
-  const market = marketData?.market ?? {};
-  const route = marketDisplayRoute(marketData);
-  const creator = marketData?.creator ?? {};
-  const creatorUsername = creator.username ?? market.creatorUsername ?? 'unknown';
-  const creatorEmoji = creator.personalEmoji ?? DEFAULT_CREATOR_EMOJI;
-  const stewardUsername = stewardUsernameFor(market, creatorUsername);
-  const probabilityDisplay = marketProbabilityDisplay(marketData);
-  const numUsers = toNumber(marketData?.numUsers);
-  const totalVolume = toNumber(marketData?.totalVolume);
-  const resolutionDate = market?.resolutionDateTime;
-  const questionTitle = market?.questionTitle ?? 'Untitled market';
-  const isResolved = typeof market?.isResolved === 'boolean'
-    ? market.isResolved
-    : (typeof market?.status === 'string' && market.status.toLowerCase() === 'resolved');
-  const resolutionResult = market?.resolutionResult ?? market?.status ?? '';
-  const groupedResolution = isGroupedMarketAggregate(marketData)
-    ? groupedMarketResolutionSummary(marketData)
-    : null;
-
-  return (
-    <tr className='hover:bg-gray-700 transition-colors duration-200'>
-      <td className='px-6 py-4 whitespace-nowrap'>
-        <Link
-          to={route}
-          className='text-blue-400 hover:text-blue-300'
-        >
-          ⬆️⬇️
-        </Link>
-      </td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-300'>
-        {probabilityDisplay}
-      </td>
-      <td className='px-6 py-4 text-sm font-medium text-gray-300'>
-        <div className='flex max-w-md flex-wrap items-center gap-2'>
-          <ExpandableLink
-            text={questionTitle}
-            to={route}
-            maxLength={45}
-            className=''
-            linkClassName='hover:text-blue-400 transition-colors duration-200'
-            buttonClassName='text-xs text-blue-400 hover:text-blue-300 transition-colors ml-1'
-            expandIcon='📐'
-          />
-          {isGroupedMarketAggregate(marketData) && (
-            <span className='rounded-full border border-cyan-500/40 bg-cyan-950/40 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-cyan-100'>
-              {groupedMarketBadgeLabel(marketData)}
-            </span>
-          )}
-          <MarketTagChips tags={market.tags || []} />
-        </div>
-      </td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-400'>
-        {formatResolutionDate(resolutionDate)}
-      </td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-400'>
-        <div className='flex flex-col items-start gap-2'>
-          <Link
-            to={`/user/${creatorUsername}`}
-            className='flex items-center hover:text-blue-400 transition-colors duration-200'
-          >
-            <span role='img' aria-label='Creator' className='mr-2'>
-              {creatorEmoji}
-            </span>
-            @{creatorUsername}
-          </Link>
-          <StewardTag username={stewardUsername} creatorUsername={creatorUsername} />
-        </div>
-      </td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-400'>
-        {numUsers}
-      </td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-400'>
-        {totalVolume}
-      </td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-400'>0</td>
-      <td className='px-6 py-4 whitespace-nowrap text-sm text-gray-400'>
-        {groupedResolution ? (
-          <span className={groupedResolution.className}>
-            {groupedResolution.label}
-          </span>
-        ) : isResolved ? (
-          <span className={getResultCssClass(resolutionResult)}>
-            {getResolvedText(resolutionResult, market)}
-          </span>
-        ) : (
-          'Pending'
-        )}
-      </td>
-    </tr>
-  );
 };
 
 function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', discoverySlug = 'markets' }) {
@@ -326,52 +195,34 @@ function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', dis
     };
   }, [error, fetchMarketsPage, hasMore, loading, loadingMore, marketsData.length]);
 
-  if (loading)
-    return (
-      <div className='p-4 text-center'>
-        <LoadingSpinner />
-        Loading {status} markets...
-      </div>
-    );
+  if (loading) return <MarketListSkeleton />;
 
   if (error)
-    return <div className='p-4 text-center text-red-500'>Error: {error}</div>;
+    return (
+      <EmptyState title='Markets could not be loaded'>
+        {error}. Check your connection and reload the page.
+      </EmptyState>
+    );
 
   return (
     <div className='w-full'>
-      {marketsData.length === 0 ? (
-        <div className='p-4 text-center text-gray-400'>
-          No {status} markets found.
+      <MarketList
+        markets={marketsData}
+        grouped
+        label={`${status} markets`}
+        emptyTitle={`No ${status === 'all' ? '' : `${status} `}markets yet`}
+        emptyText={status === 'active' ? 'New markets appear here once they are published.' : undefined}
+      />
+      {marketsData.length > 0 && (
+        <div ref={sentinelRef} className='py-6 text-center text-caption text-fg-muted' aria-live='polite'>
+          {loadingMore && (
+            <span className='inline-flex items-center gap-2'>
+              <LoadingSpinner />
+              Loading more markets…
+            </span>
+          )}
+          {!loadingMore && !hasMore && 'You have reached the end of the list.'}
         </div>
-      ) : (
-        <>
-          <div className='md:hidden'>
-            {marketsData.map((marketData, index) => (
-              <MobileMarketCard key={index} marketData={marketData} />
-            ))}
-          </div>
-          <div className='hidden md:block bg-gray-800 shadow-md rounded-lg overflow-hidden'>
-            <div className='overflow-x-auto'>
-              <table className='min-w-full divide-y divide-gray-700'>
-                <TableHeader />
-                <tbody className='bg-gray-800 divide-y divide-gray-700'>
-                  {marketsData.map((marketData, index) => (
-                    <MarketRow key={index} marketData={marketData} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div ref={sentinelRef} className="py-4 text-center text-sm text-gray-400">
-            {loadingMore && (
-              <div className="flex items-center justify-center gap-2">
-                <LoadingSpinner />
-                <span>Loading more markets...</span>
-              </div>
-            )}
-            {!loadingMore && !hasMore && 'No more markets.'}
-          </div>
-        </>
       )}
     </div>
   );

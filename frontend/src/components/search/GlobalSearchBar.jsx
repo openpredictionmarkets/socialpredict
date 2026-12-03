@@ -1,86 +1,73 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { searchMarkets } from '../../api/marketsApi';
-import { RegularInput } from '../inputs/InputBar';
+import Icon from '../ui/Icon';
+import LoadingSpinner from '../loaders/LoadingSpinner';
 
-const GlobalSearchBar = ({ onSearchResults, currentStatus, isSearching, setIsSearching, tagSlug = '' }) => {
-    const [query, setQuery] = useState('');
-    const [loading, setLoading] = useState(false);
+const GlobalSearchBar = ({ onSearchResults, currentStatus, setIsSearching, tagSlug = '', className = '' }) => {
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef(null);
 
-    // Debounce search queries - trigger on query OR status change
-    useEffect(() => {
-        const timeoutId = setTimeout(() => {
-            if (query.trim().length > 0) {
-                performSearch(query.trim());
-            } else {
-                // Clear search when query is empty
-                onSearchResults(null);
-                setIsSearching(false);
-            }
-        }, 300); // 300ms debounce
-
-        return () => clearTimeout(timeoutId);
-    }, [query, currentStatus, tagSlug]);
-
-    const performSearch = async (searchQuery) => {
-        setLoading(true);
-        setIsSearching(true);
-        
-        try {
-            const results = await searchMarkets(searchQuery, currentStatus, 20, { tagSlug });
-            onSearchResults(results);
-        } catch (error) {
-            console.error('Search error:', error);
-            onSearchResults({ error: 'Search failed. Please try again.' });
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleInputChange = (e) => {
-        setQuery(e.target.value);
-    };
-
-    const handleClear = () => {
-        setQuery('');
+  useEffect(() => {
+    const timeoutId = setTimeout(async () => {
+      const q = query.trim();
+      if (!q) {
         onSearchResults(null);
         setIsSearching(false);
-    };
+        return;
+      }
+      setLoading(true);
+      setIsSearching(true);
+      try {
+        onSearchResults(await searchMarkets(q, currentStatus, 20, { tagSlug }));
+      } catch {
+        onSearchResults({ error: 'Search failed. Please try again.' });
+      } finally {
+        setLoading(false);
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+    // Search reruns when the query, status filter or topic changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, currentStatus, tagSlug]);
 
-    return (
-        <div className="mb-4 w-full">
-            <div className="relative">
-                <RegularInput
-                    type="text"
-                    value={query}
-                    onChange={handleInputChange}
-                    placeholder={`Search ${currentStatus} markets...`}
-                    className="w-full pr-10"
-                />
-                {query && (
-                    <button
-                        onClick={handleClear}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-fg"
-                        title="Clear search"
-                    >
-                        ✕
-                    </button>
-                )}
-                {loading && (
-                    <div className="absolute right-10 top-1/2 transform -translate-y-1/2">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-pink"></div>
-                    </div>
-                )}
-            </div>
-            {isSearching && query && (
-                <div className="mt-2 text-sm text-gray-400">
-                    Searching in <span className="text-primary-pink font-medium">{currentStatus}</span> markets{tagSlug ? (
-                        <> tagged <span className="text-primary-pink font-medium">{tagSlug}</span></>
-                    ) : null} for:
-                    <span className="text-fg font-medium"> "{query}"</span>
-                </div>
-            )}
-        </div>
-    );
+  const clear = () => {
+    setQuery('');
+    inputRef.current?.focus();
+  };
+
+  return (
+    <div role='search' className={`relative ${className}`}>
+      <label htmlFor='market-search' className='sr-only'>
+        Search markets
+      </label>
+      <Icon name='search' size={18} className='pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted' />
+      <input
+        ref={inputRef}
+        id='market-search'
+        type='search'
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && query && clear()}
+        placeholder='Search markets'
+        autoComplete='off'
+        className='input pl-10 pr-20 [&::-webkit-search-cancel-button]:hidden'
+      />
+      <div className='absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1'>
+        {loading && <LoadingSpinner size={14} label='Searching' />}
+        {query && (
+          <button
+            type='button'
+            onClick={clear}
+            className='inline-flex h-8 w-8 items-center justify-center rounded-sm text-fg-muted hover:bg-surface-3 hover:text-fg'
+            aria-label='Clear search'
+          >
+            <Icon name='close' size={16} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
 };
 
 export default GlobalSearchBar;

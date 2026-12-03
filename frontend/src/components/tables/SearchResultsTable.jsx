@@ -1,82 +1,47 @@
 import React from 'react';
-import MarketTable from './MarketTable';
+import MarketList, { EmptyState } from '../markets/MarketList';
+
+const statusTitle = (status) => (status === 'all' ? 'All markets' : `${status.charAt(0).toUpperCase()}${status.slice(1)} markets`);
 
 const SearchResultsTable = ({ searchResults }) => {
-    if (!searchResults) {
-        return null;
-    }
+  if (!searchResults) return null;
 
-    if (searchResults.error) {
-        return (
-            <div className="text-center py-8">
-                <p className="text-red-400">{searchResults.error}</p>
-            </div>
-        );
-    }
+  if (searchResults.error) {
+    return <EmptyState title='Search failed'>{searchResults.error}</EmptyState>;
+  }
 
-    if (searchResults.totalCount === 0) {
-        return (
-            <div className="text-center py-8">
-                <p className="text-gray-400">No markets found for "{searchResults.query}"</p>
-            </div>
-        );
-    }
-
+  if (searchResults.totalCount === 0) {
     return (
-        <div className="space-y-6">
-            {/* Primary Results */}
-            {searchResults.primaryCount > 0 && (
-                <div>
-                    <div className="mb-3">
-                        <h3 className="text-lg font-medium text-fg">
-                            {searchResults.primaryStatus === 'all' 
-                                ? `All Markets` 
-                                : `${searchResults.primaryStatus.charAt(0).toUpperCase() + searchResults.primaryStatus.slice(1)} Markets`
-                            } ({searchResults.primaryCount})
-                        </h3>
-                        <p className="text-sm text-gray-400">
-                            Results from {searchResults.primaryStatus} markets matching "{searchResults.query}"
-                        </p>
-                    </div>
-                    <MarketTable markets={searchResults.primaryResults} />
-                </div>
-            )}
-
-            {/* Fallback Results */}
-            {searchResults.fallbackUsed && searchResults.fallbackCount > 0 && (
-                <div>
-                    {/* Horizontal Rule */}
-                    <div className="flex items-center py-4">
-                        <div className="flex-grow border-t border-gray-600"></div>
-                        <div className="mx-4 text-sm text-gray-400 font-medium">
-                            More Results from Other Categories
-                        </div>
-                        <div className="flex-grow border-t border-gray-600"></div>
-                    </div>
-
-                    <div className="mb-3">
-                        <h3 className="text-lg font-medium text-gray-300">
-                            Additional Markets ({searchResults.fallbackCount})
-                        </h3>
-                        <p className="text-sm text-gray-400">
-                            Other markets matching "{searchResults.query}"
-                        </p>
-                    </div>
-                    <MarketTable markets={searchResults.fallbackResults} />
-                </div>
-            )}
-
-            {/* Summary */}
-            <div className="text-center py-4 border-t border-gray-700">
-                <p className="text-sm text-gray-400">
-                    Found {searchResults.totalCount} markets matching "{searchResults.query}"
-                    {searchResults.fallbackUsed && 
-                        ` (${searchResults.primaryCount} in ${searchResults.primaryStatus}, ${searchResults.fallbackCount} in other categories)`
-                    }
-                </p>
-            </div>
-        </div>
+      <EmptyState title={`No markets match “${searchResults.query}”`}>
+        Try a shorter phrase or a different status filter.
+      </EmptyState>
     );
+  }
+
+  return (
+    <div className='space-y-8'>
+      <p className='text-body-sm text-fg-muted' aria-live='polite'>
+        <span className='tabular font-semibold text-fg'>{searchResults.totalCount}</span>{' '}
+        {searchResults.totalCount === 1 ? 'market matches' : 'markets match'} “{searchResults.query}”
+      </p>
+      {searchResults.primaryCount > 0 && (
+        <section aria-labelledby='search-primary'>
+          <h2 id='search-primary' className='mb-3 text-body-sm font-semibold text-fg-secondary'>
+            {statusTitle(searchResults.primaryStatus)} <span className='tabular text-fg-muted'>({searchResults.primaryCount})</span>
+          </h2>
+          <MarketList markets={searchResults.primaryResults} label='Search results' />
+        </section>
+      )}
+      {searchResults.fallbackUsed && searchResults.fallbackCount > 0 && (
+        <section aria-labelledby='search-fallback'>
+          <h2 id='search-fallback' className='mb-3 text-body-sm font-semibold text-fg-secondary'>
+            In other statuses <span className='tabular text-fg-muted'>({searchResults.fallbackCount})</span>
+          </h2>
+          <MarketList markets={searchResults.fallbackResults} label='More search results' />
+        </section>
+      )}
+    </div>
+  );
 };
 
 export default SearchResultsTable;
