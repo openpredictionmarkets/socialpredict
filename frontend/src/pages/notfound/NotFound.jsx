@@ -1,23 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-const NotFound = () => {
-  return (
-    <div className='flex items-center justify-center min-h-[calc(100vh-6rem)] bg-primary-background -mb-24'>
-      <div className='text-center'>
-        <h1 className='text-4xl font-bold mb-4'>404 - Page Not Found</h1>
-        <p className='text-xl mb-8'>
-          Oops! The page you're looking for doesn't exist.
-        </p>
-        <Link
-          to='/'
-          className='bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition duration-300'
-        >
-          Go Home
-        </Link>
-      </div>
+const NotFound = () => (
+  <div className='mx-auto flex max-w-md flex-col items-start gap-4 py-16'>
+    <p className='text-caption font-semibold tabular text-fg-muted'>404</p>
+    <h1 className='page-title'>Page not found</h1>
+    <p className='text-body text-fg-secondary'>The page you’re looking for doesn’t exist or has moved.</p>
+    <div className='flex flex-wrap gap-2'>
+      <Link to='/markets' className='btn btn-primary'>
+        Browse markets
+      </Link>
+      <Link to='/' className='btn btn-secondary'>
+        Go home
+      </Link>
     </div>
-  );
-};
+  </div>
+);
 
 export default NotFound;

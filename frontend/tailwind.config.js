@@ -102,6 +102,12 @@ const paletteVariables = plugin(({ addBase }) => {
 
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // Layout classes used by the seeded CMS home page, which lives in the database rather than in src.
+  safelist: [
+    'flex', 'flex-col', 'sm:flex-row', 'items-center', 'justify-center', 'h-full', 'text-center', 'sm:text-left',
+    'w-24', 'h-24', 'sm:w-32', 'sm:h-32', 'mb-4', 'sm:mb-0', 'sm:mr-6', 'mb-8', 'mb-2', 'mb-3', 'mb-0', 'pl-4',
+    'space-y-8', 'inline-block', 'list-disc', 'list-inside',
+  ],
   darkMode: ['selector', '[data-theme="dark"]'],
   theme: {
     colors: { ...base, ...withNeutrals(hueRamp('d')) },

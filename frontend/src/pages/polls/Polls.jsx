@@ -1,16 +1,11 @@
-import { API_URL } from '../../config';
 import React from 'react';
-import '../../App.css';
+import { EmptyState } from '../../components/markets/MarketList';
 
-function Polls() {
-  return (
-    <div className="p-6 bg-primary-background shadow-md rounded-lg">
-      <div className="text-lg font-medium text-custom-gray-verylight mb-4">
-        <h1>Polls</h1>
-      </div>
-      <div className='Center-content'>Coming Soon...</div>
-    </div>
-  );
-}
+const Polls = () => (
+  <div className='space-y-6'>
+    <h1 className='page-title'>Polls</h1>
+    <EmptyState title='Coming soon'>Polls are not available yet.</EmptyState>
+  </div>
+);
 
 export default Polls;

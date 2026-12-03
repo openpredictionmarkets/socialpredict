@@ -90,10 +90,10 @@ const useNavigation = () => {
   }
 
   if (!isLoggedIn) {
-    return { ...auth, primary: [home, markets, polls, stats, about], admin: [], mobileTabs: [home, markets, stats], canCreateMarket, pendingReviewCount };
+    return { ...auth, primary: [home, markets, stats, about], admin: [], mobileTabs: [home, markets, stats], canCreateMarket, pendingReviewCount };
   }
 
-  const primary = [home, markets, ...(canCreateMarket ? [create] : []), polls, stats, profile, notifications, about];
+  const primary = [home, markets, ...(canCreateMarket ? [create] : []), stats, profile, about];
   const admin = isActiveModerator ? [{ to: '/profile?tab=Markets', label: 'My market reviews', icon: 'shield' }] : [];
   const mobileTabs = [home, markets, ...(canCreateMarket ? [create] : [stats]), profile];
   return { ...auth, primary, admin, mobileTabs, canCreateMarket, pendingReviewCount };

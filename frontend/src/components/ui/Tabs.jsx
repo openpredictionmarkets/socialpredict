@@ -4,7 +4,8 @@ import React, { useId, useRef } from 'react';
  * APG tabs: roving tabindex, Left/Right with wrap, Home/End.
  * tabs: [{ id, label, badge?, content }]
  */
-const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = 'pt-4', fill = false, size = 'md' }) => {
+const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = 'pt-4', fill = false, size = 'md', variant = 'line' }) => {
+  const pills = variant === 'pills';
   const baseId = useId();
   const listRef = useRef(null);
   const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === value));
@@ -33,7 +34,7 @@ const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = '
         role='tablist'
         aria-label={label}
         onKeyDown={onKeyDown}
-        className='flex gap-1 overflow-x-auto border-b border-border-subtle [scrollbar-width:none]'
+        className={`flex gap-1 overflow-x-auto [scrollbar-width:none] ${pills ? 'p-0.5' : 'border-b border-border-subtle'}`}
       >
         {tabs.map((tab, index) => {
           const selected = index === activeIndex;
@@ -47,10 +48,15 @@ const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = '
               aria-controls={`${baseId}-panel-${index}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={`relative ${height} ${fill ? 'flex-1' : ''} shrink-0 whitespace-nowrap px-3 text-body-sm font-medium transition-colors duration-fast
+              className={
+                pills
+                  ? `h-9 shrink-0 whitespace-nowrap rounded-md px-3 text-body-sm font-medium transition-colors duration-fast ${fill ? 'flex-1' : ''}
+                    ${selected ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
+                  : `relative ${height} ${fill ? 'flex-1' : ''} shrink-0 whitespace-nowrap px-3 text-body-sm font-medium transition-colors duration-fast
                 ${selected ? 'text-fg' : 'text-fg-muted hover:text-fg'}
                 after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors
-                ${selected ? 'after:bg-fg' : 'after:bg-transparent'} focus-visible:outline-offset-[-2px]`}
+                ${selected ? 'after:bg-fg' : 'after:bg-transparent'} focus-visible:outline-offset-[-2px]`
+              }
             >
               <span className='inline-flex items-center gap-2'>
                 {tab.label}

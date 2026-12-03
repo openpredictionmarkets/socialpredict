@@ -314,3 +314,57 @@
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* CMS pages (home, about) are admin-authored HTML that may still carry the legacy utility classes.
+   Restyle them structurally so existing content follows the design system without a content migration. */
+.cms-content {
+  @apply text-body text-fg-secondary;
+}
+.cms-content > * + *,
+.cms-content .space-y-8 > * + * {
+  margin-top: 1.5rem;
+}
+.cms-content h1 {
+  @apply text-h1 font-bold text-fg;
+}
+.cms-content h2 {
+  @apply text-title-sm font-semibold text-fg;
+}
+.cms-content h3 {
+  @apply text-body font-semibold text-fg;
+}
+.cms-content p + p,
+.cms-content p + ul,
+.cms-content h2 + p,
+.cms-content h3 + p {
+  margin-top: 0.5rem;
+}
+.cms-content ul {
+  @apply list-disc space-y-1 pl-5;
+}
+.cms-content a:not([class*='bg-']) {
+  @apply font-medium text-accent-fg underline underline-offset-2 hover:no-underline;
+}
+.cms-content img {
+  @apply rounded-md;
+}
+.cms-content .bg-gray-800 {
+  @apply rounded-md border border-border-subtle bg-surface-1 p-5 shadow-none sm:p-6;
+}
+.cms-content .bg-blue-600 {
+  @apply rounded-md border border-accent/30 bg-accent-subtle p-5 text-left shadow-none sm:p-6;
+}
+.cms-content .text-white,
+.cms-content .text-custom-gray-light {
+  @apply text-fg;
+}
+.cms-content p.text-custom-gray-light,
+.cms-content p.text-white {
+  @apply text-fg-secondary;
+}
+.cms-content a.bg-white {
+  @apply mt-1 inline-flex h-10 items-center rounded-md bg-accent px-4 text-body-sm font-semibold text-on-accent no-underline hover:bg-accent-hover;
+}
+.cms-content .list-inside {
+  @apply list-outside pl-5;
+}

@@ -1,129 +1,76 @@
 import React from 'react';
+import Icon from '../../components/ui/Icon';
+
+const REPO = 'https://github.com/openpredictionmarkets/socialpredict';
+
+const LINKS = [
+  { href: REPO, icon: 'github', title: 'Star us on GitHub', detail: 'Follow development and support the project.' },
+  { href: `${REPO}/issues`, icon: 'alert', title: 'Report an issue', detail: 'Found a bug or have an idea? Open an issue.' },
+  { href: `${REPO}/blob/main/README.md`, icon: 'layers', title: 'Run your own instance', detail: 'Deploy SocialPredict for your community.' },
+];
+
+const Section = ({ title, children }) => (
+  <section className='space-y-2'>
+    <h2 className='section-title'>{title}</h2>
+    {children}
+  </section>
+);
 
 function About() {
   return (
-    <div className='flex flex-col h-full text-fg p-4 md:p-6 lg:p-8'>
-      <h1 className='text-2xl md:text-3xl font-bold mb-4'>
-        About SocialPredict
-      </h1>
-      <div className='bg-gray-800 rounded-lg shadow-lg flex-grow overflow-auto'>
-        <div className='p-4 md:p-6 space-y-4 md:space-y-6'>
-          <p className='text-center'>
-            <a
-              href='https://github.com/openpredictionmarkets/socialpredict'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-blue-400 hover:text-blue-300 transition-colors duration-200'
-            >
-              📈 Built with SocialPredict <br /> ⭐ Star Us on Github!
-            </a>
-          </p>
+    <article className='mx-auto max-w-prose space-y-10 text-body text-fg-secondary'>
+      <header className='space-y-3'>
+        <h1 className='page-title'>About SocialPredict</h1>
+        <p className='text-title-sm font-normal text-fg-secondary'>
+          Open-source prediction markets that help communities turn their collective knowledge into sharper forecasts.
+        </p>
+      </header>
 
-          <section>
-            <h2 className='text-xl font-semibold mb-2'>
-              Empowering Communities with Domain-Specific Insights
-            </h2>
-            <p className='mb-2'>Have you heard of Prediction Markets?</p>
-            <ul className='list-disc list-inside pl-4'>
-              <li>
-                Prediction Markets, unlike polls, incentivize accuracy.
-                Participants take a stake in what they think is correct,
-                promoting rigorous research and reducing bias.
-              </li>
-            </ul>
-          </section>
+      <Section title='Why prediction markets'>
+        <p>
+          Unlike polls, prediction markets reward accuracy. Participants put a stake behind what they believe is true, which encourages careful research and
+          reduces bias.
+        </p>
+      </Section>
 
-          <section>
-            <h3 className='text-lg font-semibold mb-2'>
-              Efficiency through Community Engagement
-            </h3>
-            <p className='mb-2'>SocialPredict is Open Source Software Which:</p>
-            <ul className='list-disc list-inside pl-4'>
-              <li>
-                Embraces the open-source ethos, making our platform free for
-                anyone to deploy under the MIT License.
-              </li>
-            </ul>
-          </section>
+      <Section title='Free and open source'>
+        <p>SocialPredict is released under the MIT License, so anyone can deploy and adapt it for free.</p>
+      </Section>
 
-          <section>
-            <h3 className='text-lg font-semibold mb-2'>
-              Domain-Specific Prediction Markets
-            </h3>
-            <p className='mb-2'>
-              Imagine a prediction market platform tailored to specific
-              interests, for example, photography and cameras:
-            </p>
-            <ul className='list-disc list-inside pl-4'>
-              <li>
-                An admin runs a photographers-and-industry-specialists-only
-                prediction market platform.
-              </li>
-              <li>
-                Discussions and bets on technology predictions, specific to
-                photography and adjacent technology.
-              </li>
-            </ul>
-          </section>
+      <Section title='Built for communities'>
+        <p>Run a market platform tailored to one field. For example, a photography community could:</p>
+        <ul className='list-disc space-y-1 pl-5'>
+          <li>Open the platform only to photographers and industry specialists.</li>
+          <li>Trade on predictions about cameras, lenses and adjacent technology.</li>
+        </ul>
+      </Section>
 
-          <section>
-            <h3 className='text-lg font-semibold mb-2'>
-              Community Empowering Mission
-            </h3>
-            <p className='mb-2'>We strive to:</p>
-            <ul className='list-disc list-inside pl-4'>
-              <li>Empower communities to predict outcomes efficiently.</li>
-              <li>Foster deeper understanding of chosen domains.</li>
-              <li>Facilitate the exchange of valuable insights.</li>
-            </ul>
-          </section>
+      <Section title='Our mission'>
+        <ul className='list-disc space-y-1 pl-5'>
+          <li>Help communities forecast outcomes efficiently.</li>
+          <li>Build deeper understanding of the domains they care about.</li>
+          <li>Make it easy to exchange valuable insights.</li>
+        </ul>
+      </Section>
 
-          <p className='text-lg font-bold text-center my-4 md:my-6'>
-            Join us in shaping the future of prediction markets by building
-            connections and expertise within your community.
-          </p>
-
-          <hr className='border-gray-700 my-4 md:my-6' />
-
-          <section>
-            <h2 className='text-xl font-bold mb-2'>Join Us</h2>
-            <p className='mb-2'>There are a few ways to support us:</p>
-            <ul className='list-disc list-inside pl-4 space-y-2'>
-              <li>
-                <a
-                  href='https://github.com/openpredictionmarkets/socialpredict'
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='text-blue-400 hover:text-blue-300 transition-colors duration-200'
-                >
-                  ⭐ Star Us on Github!
-                </a>
-              </li>
-              <li>
-                <a
-                  href='https://github.com/openpredictionmarkets/socialpredict/issues'
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='text-blue-400 hover:text-blue-300 transition-colors duration-200'
-                >
-                  🔧 Submit an Issue on Github!
-                </a>
-              </li>
-              <li>
-                <a
-                  href='https://github.com/openpredictionmarkets/socialpredict/blob/main/README.md'
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='text-blue-400 hover:text-blue-300 transition-colors duration-200'
-                >
-                  ☁️ Spin Up Your Own Instance Following Our Instructions!
-                </a>
-              </li>
-            </ul>
-          </section>
-        </div>
-      </div>
-    </div>
+      <Section title='Get involved'>
+        <ul className='divide-y divide-border-subtle rounded-md border border-border-subtle'>
+          {LINKS.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} target='_blank' rel='noopener noreferrer' className='group flex items-center gap-4 px-4 py-3 hover:bg-surface-2'>
+                <Icon name={link.icon} size={20} className='shrink-0 text-fg-muted' />
+                <span className='min-w-0 flex-1'>
+                  <span className='block text-body-sm font-semibold text-fg'>{link.title}</span>
+                  <span className='block text-caption text-fg-muted'>{link.detail}</span>
+                </span>
+                <Icon name='external' size={16} className='shrink-0 text-fg-muted group-hover:text-fg' />
+                <span className='sr-only'>(opens in a new tab)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </article>
   );
 }
 

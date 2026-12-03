@@ -1,7 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { useHistory } from 'react-router-dom';
-import SiteButton from '../../buttons/SiteButtons';
-import { RegularInput } from '../../inputs/InputBar';
+import { InlineAlert } from '../../trade/TradeFields';
 import { AuthContext } from '../../../helpers/AuthContent';
 import { authenticatedApiRequest } from '../../../api/httpClient';
 
@@ -67,60 +66,46 @@ function ChangePasswordLayout() {
         }
     };
 
+    const field = (id, label, value, onChange, autoComplete, describedBy) => (
+        <div>
+            <label htmlFor={id} className='field-label'>{label}</label>
+            <input
+                id={id}
+                name={id}
+                type='password'
+                value={value}
+                onChange={onChange}
+                autoComplete={autoComplete}
+                aria-describedby={describedBy}
+                required
+                className='input'
+            />
+        </div>
+    );
+
     return (
-        <div className="p-6 bg-primary-background shadow-md rounded-lg text-fg">
-            <h1 className="text-2xl font-bold mb-4">Change Password</h1>
-            <p>Password change required. You will be automatically logged out after password has been changed.</p>
-            <form onSubmit={handleSubmit} className="space-y-8">
-                <label htmlFor="current-password" className="block text-sm font-medium text-gray-300">
-                    Current Password
-                </label>
-                <RegularInput
-                    id="current-password"
-                    name="current-password"
-                    type="password"
-                    value={currentPassword}
-                    onChange={handleCurrentPasswordChange}
-                    placeholder="Current Password"
-                    autoComplete="current-password"
-                    required
-                />
-                <label htmlFor="new-password" className="block text-sm font-medium text-gray-300">
-                    New Password
-                </label>
-                <RegularInput
-                    id="new-password"
-                    name="new-password"
-                    type="password"
-                    value={newPassword}
-                    onChange={handleNewPasswordChange}
-                    placeholder="New Password"
-                    autoComplete="new-password"
-                    ariaDescribedBy="new-password-requirements"
-                    required
-                />
-                <p id="new-password-requirements" className="text-sm text-gray-300">
-                    Use 8-128 characters with uppercase, lowercase, and a digit.
+        <div className='mx-auto max-w-md space-y-6'>
+            <header className='space-y-2'>
+                <h1 className='page-title'>Change your password</h1>
+                <p className='text-body text-fg-secondary'>
+                    You need to set a new password before continuing. You’ll be logged out afterwards so you can sign in with it.
                 </p>
-                <label htmlFor="confirm-new-password" className="block text-sm font-medium text-gray-300">
-                    Confirm New Password
-                </label>
-                <RegularInput
-                    id="confirm-new-password"
-                    name="confirm-new-password"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={handleConfirmPasswordChange}
-                    placeholder="Confirm New Password"
-                    autoComplete="new-password"
-                    required
-                />
-                <SiteButton type="submit">
-                    Save New Password
-                </SiteButton>
+            </header>
+            <form onSubmit={handleSubmit} className='panel panel-pad space-y-5' noValidate>
+                {field('current-password', 'Current password', currentPassword, handleCurrentPasswordChange, 'current-password')}
+                <div>
+                    {field('new-password', 'New password', newPassword, handleNewPasswordChange, 'new-password', 'new-password-requirements')}
+                    <p id='new-password-requirements' className='field-hint'>
+                        8–128 characters with an uppercase letter, a lowercase letter and a digit. No spaces.
+                    </p>
+                </div>
+                {field('confirm-new-password', 'Confirm new password', confirmPassword, handleConfirmPasswordChange, 'new-password')}
+                {error && <InlineAlert>{error}</InlineAlert>}
+                {success && <InlineAlert tone='success'>{success}</InlineAlert>}
+                <button type='submit' className='btn btn-primary w-full' disabled={Boolean(success)}>
+                    Save new password
+                </button>
             </form>
-            {success && <p className="text-green-500" role="status">{success}</p>}
-            {error && <p className="error" role="alert">{error}</p>}
         </div>
     );
 }
