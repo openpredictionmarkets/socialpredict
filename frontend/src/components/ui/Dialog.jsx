@@ -99,11 +99,11 @@ const Dialog = ({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={`relative flex w-full ${widths[size]} max-h-[90dvh] flex-col border border-border-subtle bg-surface-1 text-fg shadow-overlay
-          rounded-t-lg sm:rounded-lg ${isSheet ? 'md:rounded-lg' : ''} sm:m-4 animate-[sp-rise_280ms_cubic-bezier(0.2,0,0,1)] focus:outline-none ${className}`}
+          rounded-t-3xl sm:rounded-3xl ${isSheet ? 'md:rounded-3xl' : ''} sm:m-4 animate-[sp-rise_280ms_cubic-bezier(0.2,0,0,1)] focus:outline-none ${className}`}
       >
-        <div className='flex items-start justify-between gap-4 px-5 pt-4 pb-3'>
+        <div className='flex items-start justify-between gap-4 px-5 pt-5 pb-3 sm:px-6'>
           <div className='min-w-0'>
-            <h2 id={titleId} className={hideTitle ? 'sr-only' : 'text-title-sm font-semibold text-fg'}>
+            <h2 id={titleId} className={hideTitle ? 'sr-only' : 'text-[1.125rem] font-bold tracking-[-0.01em] text-fg'}>
               {title}
             </h2>
             {description && (
@@ -115,13 +115,13 @@ const Dialog = ({
           <button
             type='button'
             onClick={() => onCloseRef.current?.()}
-            className='-mr-2 -mt-1 inline-flex h-10 w-10 items-center justify-center rounded-md text-fg-muted hover:bg-surface-2 hover:text-fg'
+            className='-mr-2 -mt-1 inline-flex h-10 w-10 items-center justify-center rounded-full text-fg-muted hover:bg-surface-2 hover:text-fg'
             aria-label='Close'
           >
             <Icon name='close' />
           </button>
         </div>
-        <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5'>{children}</div>
+        <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6'>{children}</div>
         {footer && <div className='border-t border-border-subtle px-5 py-3 pb-safe'>{footer}</div>}
       </div>
     </div>,

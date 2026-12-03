@@ -102,21 +102,21 @@
 @layer components {
   /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 h-10 text-body-sm font-semibold
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 h-10 text-body-sm font-semibold
       transition-colors duration-fast ease-standard select-none whitespace-nowrap
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-sm {
-    @apply h-8 px-3 text-caption;
+    @apply h-8 rounded-md px-3 text-caption;
   }
   .btn-lg {
-    @apply h-12 px-5 text-body;
+    @apply h-12 rounded-xl px-5 text-[0.9375rem];
   }
   .btn-primary {
     @apply bg-accent text-on-accent hover:bg-accent-hover;
   }
   .btn-secondary {
-    @apply bg-surface-2 text-fg border border-border-subtle hover:bg-surface-3;
+    @apply bg-surface-2 text-fg border border-transparent hover:bg-surface-3;
   }
   .btn-outline {
     @apply border border-border-strong text-fg hover:bg-surface-2;
@@ -131,10 +131,10 @@
     @apply bg-no text-on-no hover:bg-no-hover;
   }
   .btn-yes-soft {
-    @apply bg-yes-subtle text-yes hover:bg-yes hover:text-on-yes;
+    @apply bg-yes/15 text-yes hover:bg-yes hover:text-on-yes;
   }
   .btn-no-soft {
-    @apply bg-no-subtle text-no hover:bg-no hover:text-on-no;
+    @apply bg-no/15 text-no hover:bg-no hover:text-on-no;
   }
   .btn-danger {
     @apply border border-no/60 text-no hover:bg-no-subtle;
@@ -142,10 +142,10 @@
 
   /* Surfaces */
   .panel {
-    @apply rounded-md border border-border-subtle bg-surface-1;
+    @apply rounded-2xl border border-border-subtle bg-surface-1;
   }
   .panel-pad {
-    @apply p-4 sm:p-5;
+    @apply p-5 sm:p-6;
   }
 
   /* Form fields */
@@ -159,9 +159,9 @@
     @apply mt-1.5 text-caption font-medium text-no;
   }
   .input {
-    @apply block w-full h-11 rounded-sm border border-border-strong bg-surface-2 px-3 text-body-sm text-fg
+    @apply block w-full h-11 rounded-md border border-border-subtle bg-surface-2 px-3.5 text-body-sm text-fg
       transition-colors duration-fast placeholder:text-fg-muted
-      hover:border-fg-muted focus:border-accent-fg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0;
+      hover:border-border-strong focus:border-accent-fg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0;
   }
   textarea.input {
     @apply h-auto py-2.5 leading-relaxed;
@@ -175,10 +175,10 @@
 
   /* Text roles */
   .page-title {
-    @apply text-h1 font-bold text-fg;
+    @apply text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-fg sm:text-[2rem];
   }
   .section-title {
-    @apply text-h2 font-semibold text-fg;
+    @apply text-[1.125rem] font-bold tracking-[-0.01em] text-fg;
   }
   .eyebrow {
     @apply text-caption font-medium text-fg-muted;
@@ -192,7 +192,7 @@
 
   /* Status chips: always text + color, never color alone */
   .chip {
-    @apply inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-micro font-semibold whitespace-nowrap;
+    @apply inline-flex items-center gap-1 rounded-badge px-2 py-0.5 text-micro font-semibold whitespace-nowrap;
   }
   .chip-neutral {
     @apply bg-surface-3 text-fg-secondary;
@@ -293,10 +293,10 @@
   margin-top: 1.5rem;
 }
 .cms-content h1 {
-  @apply text-h1 font-bold text-fg;
+  @apply text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-fg sm:text-[2.25rem];
 }
 .cms-content h2 {
-  @apply text-title-sm font-semibold text-fg;
+  @apply text-[1.125rem] font-bold tracking-[-0.01em] text-fg;
 }
 .cms-content h3 {
   @apply text-body font-semibold text-fg;
@@ -314,13 +314,13 @@
   @apply font-medium text-accent-fg underline underline-offset-2 hover:no-underline;
 }
 .cms-content img {
-  @apply rounded-md;
+  @apply rounded-2xl;
 }
 .cms-content .bg-gray-800 {
-  @apply rounded-md border border-border-subtle bg-surface-1 p-5 shadow-none sm:p-6;
+  @apply rounded-3xl border border-border-subtle bg-surface-1 p-5 shadow-none sm:p-6;
 }
 .cms-content .bg-blue-600 {
-  @apply rounded-md border border-accent/30 bg-accent-subtle p-5 text-left shadow-none sm:p-6;
+  @apply rounded-3xl border border-accent/30 bg-accent-subtle p-5 text-left shadow-none sm:p-6;
 }
 .cms-content .text-white,
 .cms-content .text-custom-gray-light {
@@ -331,7 +331,7 @@
   @apply text-fg-secondary;
 }
 .cms-content a.bg-white {
-  @apply mt-1 inline-flex h-10 items-center rounded-md bg-accent px-4 text-body-sm font-semibold text-on-accent no-underline hover:bg-accent-hover;
+  @apply mt-1 inline-flex h-11 items-center rounded-xl bg-accent px-5 text-body-sm font-semibold text-on-accent no-underline hover:bg-accent-hover;
 }
 .cms-content .list-inside {
   @apply list-outside pl-5;

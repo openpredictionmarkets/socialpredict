@@ -143,14 +143,9 @@ export default {
       boxShadow: {
         overlay: 'var(--shadow-overlay)',
       },
-      spacing: {
-        sidebar: '15rem',
-        rail: '4.5rem',
-      },
       zIndex: {
         sticky: 20,
         nav: 30,
-        sidebar: 30,
         popover: 40,
         scrim: 50,
         dialog: 60,

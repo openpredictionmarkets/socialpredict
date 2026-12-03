@@ -34,7 +34,7 @@ const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = '
         role='tablist'
         aria-label={label}
         onKeyDown={onKeyDown}
-        className={`flex gap-1 overflow-x-auto [scrollbar-width:none] ${pills ? 'p-0.5' : 'border-b border-border-subtle'}`}
+        className={`flex gap-1 overflow-x-auto [scrollbar-width:none] ${pills ? `${fill ? 'w-full' : 'w-fit max-w-full'} rounded-full bg-surface-2 p-1` : 'border-b border-border-subtle'}`}
       >
         {tabs.map((tab, index) => {
           const selected = index === activeIndex;
@@ -50,9 +50,9 @@ const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = '
               onClick={() => onChange(tab.id)}
               className={
                 pills
-                  ? `h-9 shrink-0 whitespace-nowrap rounded-md px-3 text-body-sm font-medium transition-colors duration-fast ${fill ? 'flex-1' : ''}
-                    ${selected ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`
-                  : `relative ${height} ${fill ? 'flex-1' : ''} shrink-0 whitespace-nowrap px-3 text-body-sm font-medium transition-colors duration-fast
+                  ? `h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-body-sm font-semibold transition-colors duration-fast ${fill ? 'flex-1' : ''}
+                    ${selected ? 'bg-surface-1 text-fg shadow-sm' : 'text-fg-muted hover:text-fg'}`
+                  : `relative ${height} ${fill ? 'flex-1' : ''} shrink-0 whitespace-nowrap px-3 ${size === 'sm' ? 'text-body-sm' : 'text-[0.9375rem]'} font-semibold transition-colors duration-fast
                 ${selected ? 'text-fg' : 'text-fg-muted hover:text-fg'}
                 after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors
                 ${selected ? 'after:bg-fg' : 'after:bg-transparent'} focus-visible:outline-offset-[-2px]`
