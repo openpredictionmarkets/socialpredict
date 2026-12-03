@@ -68,6 +68,10 @@ export const quoteSale = ({ token, marketId, outcome, amount }) => {
     headers: jsonHeaders,
     authToken: token,
     body: JSON.stringify({ marketId, outcome, amount }),
+    reasonMessages: {
+      // The backend rejects amounts worth less than one whole share.
+      VALIDATION_FAILED: 'That amount is less than one share is worth. Enter a larger amount.',
+    },
     fallbackMessage: 'Sale quote failed. Please try again.',
   });
 };
