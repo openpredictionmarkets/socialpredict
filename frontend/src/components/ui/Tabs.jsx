@@ -1,0 +1,82 @@
+import React, { useId, useRef } from 'react';
+
+/**
+ * APG tabs: roving tabindex, Left/Right with wrap, Home/End.
+ * tabs: [{ id, label, badge?, content }]
+ */
+const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = 'pt-4', fill = false, size = 'md' }) => {
+  const baseId = useId();
+  const listRef = useRef(null);
+  const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === value));
+
+  const focusTab = (index) => {
+    const next = (index + tabs.length) % tabs.length;
+    onChange(tabs[next].id);
+    listRef.current?.querySelectorAll('[role="tab"]')[next]?.focus();
+  };
+
+  const onKeyDown = (event) => {
+    const keys = { ArrowRight: activeIndex + 1, ArrowLeft: activeIndex - 1, Home: 0, End: tabs.length - 1 };
+    if (event.key in keys) {
+      event.preventDefault();
+      focusTab(keys[event.key]);
+    }
+  };
+
+  const active = tabs[activeIndex];
+  const height = size === 'sm' ? 'h-10' : 'h-11';
+
+  return (
+    <div className={className}>
+      <div
+        ref={listRef}
+        role='tablist'
+        aria-label={label}
+        onKeyDown={onKeyDown}
+        className='flex gap-1 overflow-x-auto border-b border-border-subtle [scrollbar-width:none]'
+      >
+        {tabs.map((tab, index) => {
+          const selected = index === activeIndex;
+          return (
+            <button
+              key={tab.id}
+              type='button'
+              role='tab'
+              id={`${baseId}-tab-${index}`}
+              aria-selected={selected}
+              aria-controls={`${baseId}-panel-${index}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => onChange(tab.id)}
+              className={`relative ${height} ${fill ? 'flex-1' : ''} shrink-0 whitespace-nowrap px-3 text-body-sm font-medium transition-colors duration-fast
+                ${selected ? 'text-fg' : 'text-fg-muted hover:text-fg'}
+                after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors
+                ${selected ? 'after:bg-fg' : 'after:bg-transparent'} focus-visible:outline-offset-[-2px]`}
+            >
+              <span className='inline-flex items-center gap-2'>
+                {tab.label}
+                {tab.badge ? (
+                  <span className='chip chip-neutral tabular' aria-label={`${tab.badge} items`}>
+                    {tab.badge}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {active && (
+        <div
+          role='tabpanel'
+          id={`${baseId}-panel-${activeIndex}`}
+          aria-labelledby={`${baseId}-tab-${activeIndex}`}
+          tabIndex={0}
+          className={`${panelClassName} focus-visible:outline-offset-4`}
+        >
+          {active.content}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Tabs;

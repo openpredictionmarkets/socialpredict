@@ -1,75 +1,135 @@
-import React, { useState } from 'react';
-import ReactDOM from 'react-dom';
+import React, { useEffect, useRef, useState } from 'react';
 import { useHistory } from 'react-router-dom';
-import { PersonInput, LockInput } from '../../inputs/InputBar';
-import SiteButton from '../../buttons/SiteButtons';
+import Dialog from '../../ui/Dialog';
+import Icon from '../../ui/Icon';
+import { useAuth } from '../../../helpers/AuthContent';
+
+export const OPEN_LOGIN_EVENT = 'socialpredict:open-login';
+
+export const openLogin = () => {
+  window.dispatchEvent(new CustomEvent(OPEN_LOGIN_EVENT, { detail: { from: window.location.pathname } }));
+};
+
+const SAFE_REDIRECTS = new Set(['/', '/about', '/markets', '/polls', '/stats', '/style']);
+
+const destinationAfterLogin = (mustChangePassword, from) => {
+  if (mustChangePassword) return '/changepassword';
+  if (SAFE_REDIRECTS.has(from)) return from;
+  if (/^\/markets\/\d+$/.test(from || '')) return from;
+  return '/markets';
+};
 
 const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }) => {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const history = useHistory();
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const usernameRef = useRef(null);
+  const history = useHistory();
 
-    const getPostLoginDestination = (mustChangePassword) => {
-        if (mustChangePassword) {
-            return '/changepassword';
-        }
+  useEffect(() => {
+    if (isOpen) {
+      setError('');
+      setPassword('');
+    }
+  }, [isOpen]);
 
-        const fallbackPath = '/markets';
-        const safeRedirects = new Set([
-            '/',
-            '/about',
-            '/markets',
-            '/polls',
-            '/stats',
-            '/style',
-        ]);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const result = await onLogin(username.trim(), password);
+      if (result?.success) {
+        onClose();
+        history.push(destinationAfterLogin(result.mustChangePassword, redirectAfterLogin));
+      }
+    } catch (loginError) {
+      setError(loginError.message || 'Something went wrong while logging in. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-        return safeRedirects.has(redirectAfterLogin) ? redirectAfterLogin : fallbackPath;
-    };
+  return (
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      title='Log in to SocialPredict'
+      description='Use the username and password your administrator gave you.'
+      size='sm'
+      initialFocusRef={usernameRef}
+    >
+      <form onSubmit={handleSubmit} className='space-y-4' noValidate>
+        <div>
+          <label htmlFor='login-username' className='field-label'>
+            Username
+          </label>
+          <input
+            ref={usernameRef}
+            id='login-username'
+            name='username'
+            className='input'
+            autoComplete='username'
+            autoCapitalize='none'
+            spellCheck='false'
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'login-error' : undefined}
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor='login-password' className='field-label'>
+            Password
+          </label>
+          <input
+            id='login-password'
+            name='password'
+            type='password'
+            className='input'
+            autoComplete='current-password'
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'login-error' : undefined}
+            required
+          />
+        </div>
+        {error && (
+          <p id='login-error' role='alert' className='flex items-start gap-2 rounded-sm bg-no-subtle px-3 py-2 text-body-sm text-no'>
+            <Icon name='alert' size={18} className='mt-px' />
+            {error}
+          </p>
+        )}
+        <button type='submit' className='btn btn-primary btn-lg w-full' disabled={submitting || !username || !password}>
+          {submitting ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+    </Dialog>
+  );
+};
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
+// Mounted once in App so any button can open it without stacking dialogs.
+export const LoginDialogHost = () => {
+  const { login } = useAuth();
+  const [state, setState] = useState({ open: false, from: '/' });
 
-        try {
-            const loginResult = await onLogin(username.trim(), password);
-            if (loginResult?.success) {
-                onClose();
-                history.push(getPostLoginDestination(loginResult.mustChangePassword));
-            }
-        } catch (loginError) {
-            console.error('Login error:', loginError);
-            setError(loginError.message || 'An error occurred during login. Please try again.');
-        }
-    };
+  useEffect(() => {
+    const onOpen = (event) => setState({ open: true, from: event.detail?.from || '/' });
+    window.addEventListener(OPEN_LOGIN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_LOGIN_EVENT, onOpen);
+  }, []);
 
-    if (!isOpen) return null;
-
-    return ReactDOM.createPortal(
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex justify-center items-center">
-            <div className="relative bg-blue-900 p-6 rounded-lg text-fg max-w-sm mx-auto">
-                <h2 className="text-xl mb-4">Login</h2>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <PersonInput value={username} onChange={(e) => {
-                        setUsername(e.target.value);
-                    }} />
-
-                    <LockInput value={password} onChange={(e) => {
-                        setPassword(e.target.value);
-                    }} />
-                    {error && <div className='error-message'>{error}</div>}
-                    <div className="flex items-center justify-between">
-                        <SiteButton type="submit">Login</SiteButton>
-                    </div>
-                </form>
-                <button className="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-fg" onClick={onClose}>
-                    ✕
-                </button>
-            </div>
-        </div>,
-        document.getElementById('modal-root')
-    );
+  return (
+    <LoginModal
+      isOpen={state.open}
+      onClose={() => setState((s) => ({ ...s, open: false }))}
+      onLogin={login}
+      redirectAfterLogin={state.from}
+    />
+  );
 };
 
 export default LoginModal;

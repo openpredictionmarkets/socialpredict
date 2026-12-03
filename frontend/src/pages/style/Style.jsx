@@ -11,7 +11,7 @@ import {
 } from '../../components/buttons/marketDetails/ResolveButtons';
 import SiteButton, { SiteButtonSmall } from '../../components/buttons/SiteButtons';
 import SiteTabs from '../../components/tabs/SiteTabs';
-import Sidebar from '../../components/sidebar/Sidebar';
+import Sidebar from '../../components/shell/Sidebar';
 import Header from '../../components/header/Header';
 import {
   RegularInput,
@@ -424,7 +424,7 @@ const Style = () => {
             </td>
             <td className='px-6 py-4  text-sm text-gray-500'>Sidebar</td>
             <td className='px-6 py-4 text-sm font-mono text-gray-500'>
-              <code>{`import Sidebar from '../../components/sidebar/Sidebar';`}</code>
+              <code>{`import Sidebar from '../../components/shell/Sidebar';`}</code>
             </td>
           </tr>
           <tr>

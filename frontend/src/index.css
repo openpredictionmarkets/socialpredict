@@ -297,3 +297,12 @@
 [data-trade-zone] .focus\:outline-none:focus-visible {
   outline-color: rgb(var(--fg));
 }
+
+@keyframes sp-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sp-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
