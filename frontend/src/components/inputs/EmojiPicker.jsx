@@ -1,5 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
-import EmojiPicker from 'emoji-picker-react';
+import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
+
+// The picker and its emoji data are large, so load them only when the picker opens.
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import Icon from '../ui/Icon';
 import { useTheme } from '../ui/ThemeProvider';
 
@@ -153,6 +155,7 @@ const EmojiPickerInput = ({
             transform: 'translateX(0)'
           }}
         >
+          <Suspense fallback={<div className='panel h-[400px] w-[min(320px,calc(100vw-2rem))]' aria-busy='true' />}>
           <EmojiPicker
             onEmojiClick={onEmojiClick}
             width="min(320px, calc(100vw - 2rem))"
@@ -174,6 +177,7 @@ const EmojiPickerInput = ({
               'flags'
             ]}
           />
+          </Suspense>
         </div>
       )}
     </div>
