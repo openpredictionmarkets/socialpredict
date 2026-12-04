@@ -7,10 +7,31 @@ import LoginModalButton from '../../modals/login/LoginModalClick';
 import { toast } from '../../ui/Toast';
 import { CoinAmount } from '../../ui/Market';
 import { formatProbability } from '../../../utils/format';
+import type { FormEvent } from 'react';
+import type { ProbabilityProjection } from '../../../api/types';
+import type { LabelSource } from '../../../utils/labelMapping';
+
+type Side = 'YES' | 'NO';
+
+interface ProjectionState {
+  loading: boolean;
+  value: number | null;
+  current: number | null;
+  error: string;
+}
+
+interface BuySharesLayoutProps {
+  marketId: string | number;
+  market?: (NonNullable<LabelSource> & { marketGroup?: { id?: string | number | null } | null }) | null;
+  token: string | null | undefined;
+  onTransactionSuccess?: () => void;
+  initialOutcome?: Side | null;
+  currentProbability?: number;
+}
 
 // Debounced preview of the market probability after this trade.
-const useProjection = (marketId, amount, outcome) => {
-  const [state, setState] = useState({ loading: false, value: null, current: null, error: '' });
+const useProjection = (marketId: string | number, amount: number, outcome: Side | null) => {
+  const [state, setState] = useState<ProjectionState>({ loading: false, value: null, current: null, error: '' });
   useEffect(() => {
     if (!outcome || !(amount > 0)) {
       setState({ loading: false, value: null, current: null, error: '' });
@@ -22,13 +43,13 @@ const useProjection = (marketId, amount, outcome) => {
       try {
         const response = await fetch(`${API_URL}/v0/marketprojection/${marketId}/${amount}/${outcome}/`);
         if (!response.ok) throw new Error(response.statusText || 'Projection unavailable');
-        const data = await response.json();
+        const data: ProbabilityProjection & { result?: ProbabilityProjection } = await response.json();
         const body = data?.result ?? data;
         const value = body?.projectedProbability;
         const current = body?.currentProbability;
         if (!ignore) setState({ loading: false, value: typeof value === 'number' ? value : null, current: typeof current === 'number' ? current : null, error: '' });
       } catch (err) {
-        if (!ignore) setState({ loading: false, value: null, current: null, error: err.message });
+        if (!ignore) setState({ loading: false, value: null, current: null, error: (err as Error).message });
       }
     }, 350);
     return () => {
@@ -39,9 +60,9 @@ const useProjection = (marketId, amount, outcome) => {
   return state;
 };
 
-const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess, initialOutcome = null, currentProbability }) => {
-  const [betAmount, setBetAmount] = useState(10);
-  const [selectedOutcome, setSelectedOutcome] = useState(initialOutcome);
+const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess, initialOutcome = null, currentProbability }: BuySharesLayoutProps) => {
+  const [betAmount, setBetAmount] = useState<number | ''>(10);
+  const [selectedOutcome, setSelectedOutcome] = useState<Side | null>(initialOutcome);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { yesLabel, noLabel } = useMarketLabels(market);
@@ -66,7 +87,7 @@ const BuySharesLayout = ({ marketId, market, token, onTransactionSuccess, initia
   const outcomeLabel = selectedOutcome === 'NO' ? noLabel : yesLabel;
   const canSubmit = Boolean(selectedOutcome) && amount > 0 && !submitting;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedOutcome) {
       setError('Choose an outcome first.');

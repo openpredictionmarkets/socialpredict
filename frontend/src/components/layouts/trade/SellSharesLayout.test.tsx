@@ -55,6 +55,7 @@ describe('SaleQuotePanel', () => {
         expect(within(alert).getByText(primaryMessage)).not.toBeNull();
         const moreInfo = within(alert).getByText('More info').closest('details');
         expect(moreInfo).not.toBeNull();
-        expect(within(moreInfo).getByText(moreInfoMessage)).not.toBeNull();
+        // Asserted non-null on the line above.
+        expect(within(moreInfo!).getByText(moreInfoMessage)).not.toBeNull();
     });
 });

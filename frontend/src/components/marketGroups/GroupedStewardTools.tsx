@@ -5,8 +5,28 @@ import { InlineAlert } from '../trade/TradeFields';
 import MarketGroupAnswerAdditionReviewQueue from './MarketGroupAnswerAdditionReviewQueue';
 import { proposeMarketGroupAnswerAddition, updateMarketGroupAnswerAdditionSettings } from '../../api/marketsApi';
 import { proposeMarketDescriptionAmendment } from '../../api/marketDescriptionAmendmentsApi';
+import type { FormEvent, ReactNode } from 'react';
 
-export const ToolSection = ({ title, children, defaultOpen = false }) => (
+type Id = string | number;
+type Token = string | null | undefined;
+
+interface AnswerReviewProps {
+  groupId: Id;
+  token: Token;
+  initialAutoApprove?: boolean;
+  onChanged?: () => void;
+}
+
+interface AddAnswerFormProps {
+  groupId: Id;
+  token: Token;
+  canManage: boolean;
+  autoApprove?: boolean;
+  cost: number;
+  onAdded?: () => void;
+}
+
+export const ToolSection = ({ title, children, defaultOpen = false }: { title: ReactNode; children?: ReactNode; defaultOpen?: boolean }) => (
   <details className='group rounded-2xl border border-border-subtle' open={defaultOpen}>
     <summary className='flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-body-sm font-semibold text-fg [&::-webkit-details-marker]:hidden'>
       {title}
@@ -16,7 +36,7 @@ export const ToolSection = ({ title, children, defaultOpen = false }) => (
   </details>
 );
 
-const Switch = ({ checked, onChange, disabled, label }) => (
+const Switch = ({ checked, onChange, disabled, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label: string }) => (
   <button
     type='button'
     role='switch'
@@ -32,7 +52,7 @@ const Switch = ({ checked, onChange, disabled, label }) => (
   </button>
 );
 
-export const AnswerReview = ({ groupId, token, initialAutoApprove, onChanged }) => {
+export const AnswerReview = ({ groupId, token, initialAutoApprove, onChanged }: AnswerReviewProps) => {
   const [autoApprove, setAutoApprove] = useState(Boolean(initialAutoApprove));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -54,7 +74,7 @@ export const AnswerReview = ({ groupId, token, initialAutoApprove, onChanged }) 
       onChanged?.();
     } catch (err) {
       setAutoApprove(!next);
-      setError(err.message || 'Unable to update answer option policy.');
+      setError((err as Error).message || 'Unable to update answer option policy.');
     } finally {
       setSaving(false);
     }
@@ -79,13 +99,13 @@ export const AnswerReview = ({ groupId, token, initialAutoApprove, onChanged }) 
   );
 };
 
-export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, onAdded }) => {
+export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, onAdded }: AddAnswerFormProps) => {
   const [label, setLabel] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = label.trim();
     if (!value) return;
@@ -100,7 +120,7 @@ export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, on
       setMessage(status === 'approved' ? `“${name}” added and published.` : `“${name}” submitted for steward review.`);
       if (status === 'approved' || canManage) onAdded?.();
     } catch (err) {
-      setError(err.message || 'Unable to propose answer option.');
+      setError((err as Error).message || 'Unable to propose answer option.');
     } finally {
       setSubmitting(false);
     }
@@ -136,14 +156,14 @@ export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, on
   );
 };
 
-export const GroupAmendmentForm = ({ token, answers }) => {
+export const GroupAmendmentForm = ({ token, answers }: { token: Token; answers: Array<{ marketId: Id }> }) => {
   const [body, setBody] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage('');
     setError('');
@@ -154,7 +174,7 @@ export const GroupAmendmentForm = ({ token, answers }) => {
       setReason('');
       setMessage('Amendment submitted. An admin will review it before it applies to every answer.');
     } catch (err) {
-      setError(err.message || 'Unable to submit the amendment.');
+      setError((err as Error).message || 'Unable to submit the amendment.');
     } finally {
       setSubmitting(false);
     }
