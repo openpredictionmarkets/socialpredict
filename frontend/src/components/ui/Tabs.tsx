@@ -10,7 +10,7 @@ export interface TabItem {
 
 interface TabsProps {
   tabs: TabItem[];
-  value: string;
+  value: string | undefined;
   onChange: (id: string) => void;
   label: string;
   className?: string;
