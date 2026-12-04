@@ -6,35 +6,36 @@ import {
   getResultCssClass,
   getResolvedText,
   hasValidLabels,
-  getFallbackLabels
+  getFallbackLabels,
+  type LabelSource,
 } from '../utils/labelMapping';
 
 /**
  * React hook for market label mapping
  * Provides easy access to label mapping utilities with memoization
- * @param {Object} market - Market object with label fields
- * @returns {Object} Object with label mapping functions and values
+ * @param market - Market object with label fields
+ * @returns Object with label mapping functions and values
  */
-export const useMarketLabels = (market) => {
+export const useMarketLabels = (market: LabelSource) => {
   const labels = useMemo(() => getFallbackLabels(market), [market]);
   
   const mapToDisplay = useMemo(
-    () => (internalValue) => mapInternalToDisplay(internalValue, market),
+    () => (internalValue: string | null | undefined) => mapInternalToDisplay(internalValue, market),
     [market]
   );
   
   const mapToInternal = useMemo(
-    () => (displayValue) => mapDisplayToInternal(displayValue, market),
+    () => (displayValue: string | null | undefined) => mapDisplayToInternal(displayValue, market),
     [market]
   );
   
   const getResultClass = useMemo(
-    () => (internalValue) => getResultCssClass(internalValue),
+    () => (internalValue: string | null | undefined) => getResultCssClass(internalValue),
     []
   );
   
   const getResolvedLabel = useMemo(
-    () => (internalValue) => getResolvedText(internalValue, market),
+    () => (internalValue: string | null | undefined) => getResolvedText(internalValue, market),
     [market]
   );
   

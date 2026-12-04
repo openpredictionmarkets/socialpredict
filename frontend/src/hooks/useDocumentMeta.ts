@@ -9,13 +9,20 @@ import { useEffect } from 'react';
  *
  * On unmount the values are reset to the site defaults.
  *
- * @param {Object} meta
- * @param {string} meta.title        - Page/tab title
- * @param {string} [meta.description] - og:description content
- * @param {string} [meta.url]         - og:url content (defaults to location.href)
- * @param {string} [meta.image]       - og:image and twitter:image content
+ * @param meta
+ * @param meta.title        - Page/tab title
+ * @param [meta.description] - og:description content
+ * @param [meta.url]         - og:url content (defaults to location.href)
+ * @param [meta.image]       - og:image and twitter:image content
  */
-export function useDocumentMeta({ title, description, url, image } = {}) {
+export interface DocumentMeta {
+  title?: string;
+  description?: string;
+  url?: string;
+  image?: string;
+}
+
+export function useDocumentMeta({ title, description, url, image }: DocumentMeta = {}) {
   useEffect(() => {
     const defaultTitle = 'SocialPredict';
     const defaultDescription = 'Prediction markets for the social web';
@@ -23,7 +30,7 @@ export function useDocumentMeta({ title, description, url, image } = {}) {
 
     const prevTitle = document.title;
 
-    function setMeta(property, content) {
+    function setMeta(property: string, content: string) {
       let el = document.querySelector(`meta[property="${property}"]`);
       if (!el) {
         el = document.createElement('meta');
@@ -42,7 +49,7 @@ export function useDocumentMeta({ title, description, url, image } = {}) {
     const ogImage = setMeta('og:image', image || defaultImage);
     const ogSiteName = setMeta('og:site_name', 'SocialPredict');
 
-    function setNameMeta(name, content) {
+    function setNameMeta(name: string, content: string) {
       let el = document.querySelector(`meta[name="${name}"]`);
       if (!el) {
         el = document.createElement('meta');

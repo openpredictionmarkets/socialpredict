@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { getJson } from '../api/queryFetch';
 import { queryKeys } from '../api/queryKeys';
+import type { FrontendSetup } from '../api/types';
 
-const defaultFrontendConfig = {
+const defaultFrontendConfig: FrontendSetup = {
   charts: { sigFigs: 2 },
   game: { mode: 'moderator' },
   marketGroups: {
@@ -14,7 +15,8 @@ const defaultFrontendConfig = {
   },
 };
 
-const withDefaults = (data) => ({
+// Partial: an older backend may leave out a section, and each one falls back to the defaults.
+const withDefaults = (data: Partial<FrontendSetup>): FrontendSetup => ({
   ...defaultFrontendConfig,
   ...data,
   charts: { ...defaultFrontendConfig.charts, ...(data.charts || {}) },
@@ -33,7 +35,7 @@ const withDefaults = (data) => ({
 const useFrontendConfig = () => {
   const query = useQuery({
     queryKey: queryKeys.frontendConfig(),
-    queryFn: ({ signal }) => getJson('/v0/setup/frontend', { signal, fallbackMessage: 'Unable to load frontend config.' }).then(withDefaults),
+    queryFn: ({ signal }) => getJson<Partial<FrontendSetup>>('/v0/setup/frontend', { signal, fallbackMessage: 'Unable to load frontend config.' }).then(withDefaults),
     staleTime: Infinity,
   });
 

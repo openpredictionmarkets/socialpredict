@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { portfolioQuery } from '../api/userQueries';
 import { useAuth } from '../helpers/AuthContent';
 
-const EMPTY_PORTFOLIO = { portfolioItems: [] };
+import type { Portfolio } from '../api/types';
 
-const usePortfolio = (username) => {
+const EMPTY_PORTFOLIO: Partial<Portfolio> & Pick<Portfolio, 'portfolioItems'> = { portfolioItems: [] };
+
+const usePortfolio = (username: string | null | undefined) => {
   const { token } = useAuth();
   const query = useQuery(portfolioQuery(username, token));
 

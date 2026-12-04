@@ -1,10 +1,33 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { apiRequest } from '../api/httpClient';
 import { authStorage } from '../api/authStorage';
 import { useQueryClient } from '@tanstack/react-query';
 import { privateProfileQuery } from '../api/userQueries';
+import type { LoginResponse } from '../api/types';
 
-const decodeJwtPayload = (token) => {
+interface AuthState {
+    isLoggedIn: boolean;
+    token: string | null;
+    username: string | null;
+    usertype: string | null;
+    moderatorStatus: string | null;
+    changePasswordNeeded: boolean | null;
+}
+
+export interface LoginResult {
+    success: boolean;
+    mustChangePassword: boolean;
+}
+
+// The default value (used only outside the provider) has no token and no-op actions.
+export interface AuthContextValue extends Omit<AuthState, 'token'> {
+    token?: string | null;
+    setUsername?: (username: string) => void;
+    login: (username: string, password: string) => Promise<LoginResult> | void;
+    logout: () => void;
+}
+
+const decodeJwtPayload = (token: string | null): { username?: string } | null => {
     if (!token) return null;
 
     try {
@@ -20,7 +43,7 @@ const decodeJwtPayload = (token) => {
     }
 };
 
-const getStoredAuthState = () => {
+const getStoredAuthState = (): AuthState => {
     const token = authStorage.getToken();
     const tokenPayload = decodeJwtPayload(token);
     const storedUsername = authStorage.getUsername();
@@ -38,7 +61,7 @@ const getStoredAuthState = () => {
     };
 };
 
-const AuthContext = createContext({
+const AuthContext = createContext<AuthContextValue>({
     username: null,
     setUsername: () => {},
     isLoggedIn: false,
@@ -53,11 +76,11 @@ const useAuth = () => useContext(
     AuthContext
 );
 
-const AuthProvider = ({ children }) => {
+const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [authState, setAuthState] = useState(getStoredAuthState);
     const queryClient = useQueryClient();
 
-    const loginReasonMessages = {
+    const loginReasonMessages: Record<string, string> = {
         AUTHORIZATION_DENIED: 'Invalid username or password.',
         VALIDATION_FAILED: 'Username must use lowercase letters and numbers, and password cannot be empty.',
         INVALID_REQUEST: 'Invalid login request.',
@@ -116,9 +139,9 @@ const AuthProvider = ({ children }) => {
         }
     }, []);
 
-    const login = async (username, password) => {
+    const login = async (username: string, password: string): Promise<LoginResult> => {
         try {
-            const authData = await apiRequest('/v0/login', {
+            const authData = await apiRequest<LoginResponse>('/v0/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

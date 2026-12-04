@@ -1,13 +1,135 @@
 import { useCallback, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getJson } from '../api/queryFetch';
 import { queryKeys } from '../api/queryKeys';
 import { useAuth } from '../helpers/AuthContent';
+import type {
+  Creator,
+  Freshness,
+  MarketDescriptionAmendment,
+  MarketGroupLink,
+  MarketTag,
+  ProbabilityChange,
+  PublicMarket,
+} from '../api/types';
 
 const DEFAULT_CREATOR_EMOJI = '👤';
 
-const toNumber = (value, fallback = 0) => {
+// The normalizers accept the camelCase payload and the PascalCase Go field names older endpoints sent,
+// with any field missing or null. Each one checks for an object at runtime before reading it.
+type Loose<T> = { [K in keyof T]?: T[K] | null } & { [K in keyof T as Capitalize<K & string>]?: T[K] | null };
+
+export interface NormalizedProbabilityChange {
+  probability: number;
+  timestamp: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  txId: string | number | null | undefined;
+}
+
+export interface NormalizedMarketTag {
+  id: number | null;
+  slug: string;
+  displayName: string;
+  description: string;
+  colorKey: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface NormalizedMarketGroupLink {
+  id: number | null;
+  questionTitle: string;
+  groupType: string;
+  lifecycleStatus: string;
+  status: string;
+  answerLabel: string;
+  answerCount: number;
+}
+
+export interface NormalizedDescriptionAmendment {
+  id: number | null;
+  marketId: number | null;
+  version: number;
+  body: string;
+  bodyFormat: string;
+  status: string;
+  createdBy: string;
+  createdAt: string | null;
+  approvedBy: string;
+  approvedAt: string | null;
+  rejectionReason: string;
+  submitReason: string;
+}
+
+export interface NormalizedFreshness {
+  generatedAt: string | null;
+  source: string;
+  targetFreshnessSeconds: number;
+  transactionSafeRead: boolean;
+  isStale: boolean;
+  staleReason: string;
+  markedStaleAt: string | null;
+}
+
+export interface NormalizedMarket {
+  id: number | null;
+  questionTitle: string;
+  description: string;
+  outcomeType: string;
+  resolutionDateTime: string | null;
+  creatorUsername: string;
+  stewardUsername: string;
+  yesLabel: string;
+  noLabel: string;
+  status: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  initialProbability: number;
+  isResolved: boolean;
+  resolutionResult: string | null;
+  tags: NormalizedMarketTag[];
+  marketGroup: NormalizedMarketGroupLink | null;
+}
+
+export interface NormalizedCreator {
+  username: string;
+  personalEmoji: string;
+  displayName?: string | null;
+}
+
+export interface NormalizedMarketDetails {
+  market: NormalizedMarket;
+  creator: NormalizedCreator;
+  probabilityChanges: NormalizedProbabilityChange[];
+  numUsers: number;
+  totalVolume: number;
+  marketDust: number;
+  lastProbability: number;
+  descriptionAmendments: NormalizedDescriptionAmendment[];
+  freshness: NormalizedFreshness | null;
+}
+
+type RawProbabilityChange = Loose<ProbabilityChange & { createdAt: string; updatedAt: string; txId: string | number }>;
+type RawMarketTag = Loose<MarketTag> & { ID?: number | null };
+type RawMarketGroupLink = Loose<MarketGroupLink> & { ID?: number | null };
+type RawDescriptionAmendment = Loose<MarketDescriptionAmendment> & { ID?: number | null; MarketID?: number | null };
+type RawMarket = Loose<PublicMarket & { status: string; updatedAt: string }> & { ID?: number | null };
+type RawCreator = Loose<Creator & { displayName: string }>;
+type RawMarketDetails = Loose<{
+  market: unknown;
+  creator: unknown;
+  probabilityChanges: unknown;
+  numUsers: number;
+  totalVolume: number;
+  marketDust: number;
+  lastProbability: number;
+  descriptionAmendments: unknown;
+  freshness: unknown;
+}>;
+
+const toNumber = (value: unknown, fallback = 0) => {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : fallback;
   }
@@ -18,10 +140,11 @@ const toNumber = (value, fallback = 0) => {
   return fallback;
 };
 
-const normalizeProbabilityChange = (change) => {
-  if (!change || typeof change !== 'object') {
+const normalizeProbabilityChange = (raw: unknown): NormalizedProbabilityChange | null => {
+  if (!raw || typeof raw !== 'object') {
     return null;
   }
+  const change = raw as RawProbabilityChange;
 
   return {
     probability: toNumber(change.probability ?? change.Probability),
@@ -32,24 +155,26 @@ const normalizeProbabilityChange = (change) => {
   };
 };
 
-const normalizeProbabilityChanges = (raw) => {
+const normalizeProbabilityChanges = (raw: unknown): NormalizedProbabilityChange[] => {
   if (!Array.isArray(raw)) {
     return [];
   }
 
   return raw
     .map(normalizeProbabilityChange)
-    .filter((item) => item !== null);
+    .filter((item): item is NormalizedProbabilityChange => item !== null);
 };
 
-const unwrapApiEnvelope = (data) => (
-  data?.result && typeof data.result === 'object' ? data.result : data
-);
+const unwrapApiEnvelope = (data: unknown): unknown => {
+  const result = (data as { result?: unknown } | null | undefined)?.result;
+  return result && typeof result === 'object' ? result : data;
+};
 
-const normalizeMarketTag = (tag) => {
-  if (!tag || typeof tag !== 'object') {
+const normalizeMarketTag = (raw: unknown): NormalizedMarketTag | null => {
+  if (!raw || typeof raw !== 'object') {
     return null;
   }
+  const tag = raw as RawMarketTag;
 
   return {
     id: tag.id ?? tag.ID ?? null,
@@ -62,20 +187,21 @@ const normalizeMarketTag = (tag) => {
   };
 };
 
-const normalizeMarketTags = (raw) => {
+const normalizeMarketTags = (raw: unknown): NormalizedMarketTag[] => {
   if (!Array.isArray(raw)) {
     return [];
   }
 
   return raw
     .map(normalizeMarketTag)
-    .filter((tag) => tag !== null);
+    .filter((tag): tag is NormalizedMarketTag => tag !== null);
 };
 
-const normalizeMarketGroupLink = (raw) => {
-  if (!raw || typeof raw !== 'object') {
+const normalizeMarketGroupLink = (input: unknown): NormalizedMarketGroupLink | null => {
+  if (!input || typeof input !== 'object') {
     return null;
   }
+  const raw = input as RawMarketGroupLink;
 
   return {
     id: raw.id ?? raw.ID ?? null,
@@ -88,10 +214,11 @@ const normalizeMarketGroupLink = (raw) => {
   };
 };
 
-const normalizeDescriptionAmendment = (amendment) => {
-  if (!amendment || typeof amendment !== 'object') {
+const normalizeDescriptionAmendment = (raw: unknown): NormalizedDescriptionAmendment | null => {
+  if (!raw || typeof raw !== 'object') {
     return null;
   }
+  const amendment = raw as RawDescriptionAmendment;
 
   return {
     id: amendment.id ?? amendment.ID ?? null,
@@ -109,20 +236,21 @@ const normalizeDescriptionAmendment = (amendment) => {
   };
 };
 
-const normalizeDescriptionAmendments = (raw) => {
+const normalizeDescriptionAmendments = (raw: unknown): NormalizedDescriptionAmendment[] => {
   if (!Array.isArray(raw)) {
     return [];
   }
 
   return raw
     .map(normalizeDescriptionAmendment)
-    .filter((amendment) => amendment !== null);
+    .filter((amendment): amendment is NormalizedDescriptionAmendment => amendment !== null);
 };
 
-const normalizeFreshness = (raw) => {
-  if (!raw || typeof raw !== 'object') {
+const normalizeFreshness = (input: unknown): NormalizedFreshness | null => {
+  if (!input || typeof input !== 'object') {
     return null;
   }
+  const raw = input as Loose<Freshness>;
 
   return {
     generatedAt: raw.generatedAt ?? raw.GeneratedAt ?? null,
@@ -135,8 +263,8 @@ const normalizeFreshness = (raw) => {
   };
 };
 
-const normalizeMarket = (market) => {
-  if (!market || typeof market !== 'object') {
+const normalizeMarket = (raw: unknown): NormalizedMarket => {
+  if (!raw || typeof raw !== 'object') {
     return {
       id: null,
       questionTitle: 'Untitled market',
@@ -157,6 +285,7 @@ const normalizeMarket = (market) => {
       marketGroup: null,
     };
   }
+  const market = raw as RawMarket;
 
   return {
     id: market.id ?? market.ID ?? null,
@@ -179,13 +308,14 @@ const normalizeMarket = (market) => {
   };
 };
 
-const normalizeCreator = (creator, fallbackUsername) => {
-  if (!creator || typeof creator !== 'object') {
+const normalizeCreator = (raw: unknown, fallbackUsername: string | null | undefined): NormalizedCreator => {
+  if (!raw || typeof raw !== 'object') {
     return {
       username: fallbackUsername ?? 'unknown',
       personalEmoji: DEFAULT_CREATOR_EMOJI,
     };
   }
+  const creator = raw as RawCreator;
 
   return {
     username: creator.username ?? creator.Username ?? fallbackUsername ?? 'unknown',
@@ -194,10 +324,11 @@ const normalizeCreator = (creator, fallbackUsername) => {
   };
 };
 
-const normalizeMarketDetails = (raw) => {
-  if (!raw || typeof raw !== 'object') {
+const normalizeMarketDetails = (input: unknown): NormalizedMarketDetails | null => {
+  if (!input || typeof input !== 'object') {
     return null;
   }
+  const raw = input as RawMarketDetails;
 
   const normalizedMarket = normalizeMarket(raw.market ?? raw.Market);
   const normalizedCreator = normalizeCreator(raw.creator ?? raw.Creator, normalizedMarket.creatorUsername);
@@ -215,7 +346,7 @@ const normalizeMarketDetails = (raw) => {
   };
 };
 
-const calculateCurrentProbability = (details) => {
+const calculateCurrentProbability = (details: NormalizedMarketDetails | null) => {
   if (!details) return 0;
 
   const changes = Array.isArray(details.probabilityChanges)
@@ -235,7 +366,10 @@ const calculateCurrentProbability = (details) => {
   return parseFloat(baseProbability.toFixed(2));
 };
 
-export const mergeMarketDetailsWithSummary = (details, summary) => {
+export const mergeMarketDetailsWithSummary = (
+  details: NormalizedMarketDetails | null,
+  summary: NormalizedMarketDetails | null,
+): NormalizedMarketDetails | null => {
   if (!details || !summary || summary.freshness?.isStale === true) {
     return details;
   }
@@ -253,7 +387,7 @@ export const mergeMarketDetailsWithSummary = (details, summary) => {
 };
 
 // Details plus the read-model summary, merged; the summary is optional and never fails the page.
-export const fetchMarketDetails = async (marketId, signal) => {
+export const fetchMarketDetails = async (marketId: string | number, signal?: AbortSignal) => {
   const [data, summary] = await Promise.all([
     getJson(`/v0/markets/${marketId}`, { signal, fallbackMessage: 'Failed to fetch market data' }),
     getJson(`/v0/read/markets/${marketId}/summary`, { signal }).catch(() => null),
@@ -262,14 +396,14 @@ export const fetchMarketDetails = async (marketId, signal) => {
   return summary ? mergeMarketDetailsWithSummary(normalized, normalizeMarketDetails(unwrapApiEnvelope(summary))) : normalized;
 };
 
-export const marketDetailsQuery = (marketId) => ({
+export const marketDetailsQuery = (marketId: string) => queryOptions({
   queryKey: queryKeys.marketDetails(marketId),
   queryFn: ({ signal }) => fetchMarketDetails(marketId, signal),
   enabled: Boolean(marketId),
 });
 
 export const useMarketDetails = () => {
-  const { marketId } = useParams();
+  const { marketId } = useParams<{ marketId: string }>();
   const { token } = useAuth();
   const query = useQuery(marketDetailsQuery(marketId));
   const details = query.data ?? null;

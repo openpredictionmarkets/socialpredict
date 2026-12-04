@@ -3,15 +3,18 @@ import { getJson } from '../api/queryFetch';
 import { queryKeys } from '../api/queryKeys';
 import { privateProfileQuery } from '../api/userQueries';
 import { useAuth } from '../helpers/AuthContent';
+import type { PrivateProfile, UserInfo } from '../api/types';
 
-const useUserData = (username, usePrivateProfile = false) => {
+const useUserData = (username: string | null | undefined, usePrivateProfile = false) => {
   const { token } = useAuth();
-  const query = useQuery({
+  // Only the key and fetcher are taken from the shared options: their full type is tied to PrivateProfile alone.
+  const privateProfile = privateProfileQuery(username, token);
+  const query = useQuery<PrivateProfile | UserInfo>({
     ...(usePrivateProfile
-      ? privateProfileQuery(username, token)
+      ? { queryKey: privateProfile.queryKey, queryFn: privateProfile.queryFn }
       : {
           queryKey: queryKeys.userInfo(username),
-          queryFn: ({ signal }) => getJson(`/v0/userinfo/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user data' }),
+          queryFn: ({ signal }) => getJson<UserInfo>(`/v0/userinfo/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user data' }),
         }),
     enabled: Boolean(token) && Boolean(username || usePrivateProfile),
   });
