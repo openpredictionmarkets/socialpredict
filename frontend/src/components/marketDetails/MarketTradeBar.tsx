@@ -4,6 +4,24 @@ import TradeTabs from '../tabs/TradeTabs';
 import { openLogin } from '../modals/login/LoginModal';
 import { pct } from '../markets/MarketKit';
 import { TradeBarShell } from './DetailKit';
+import type { ComponentProps, ReactNode } from 'react';
+
+type Side = 'YES' | 'NO';
+
+interface MarketTradeBarProps {
+  isLoggedIn: boolean;
+  yesLabel: ReactNode;
+  noLabel: ReactNode;
+  probability: number;
+  onPick: (side: Side) => void;
+}
+
+type TradeSheetProps = Omit<ComponentProps<typeof TradeTabs>, 'initialOutcome'> & {
+  open: boolean;
+  outcome?: Side | null;
+  onClose: () => void;
+  title?: ReactNode;
+};
 
 export { TradeBarShell };
 
@@ -15,7 +33,7 @@ export const LoginToTrade = ({ className = 'w-full' }) => (
 
 const BAR_BUTTON = 'inline-flex h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 text-[0.9375rem] font-semibold transition-colors';
 
-export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onPick }) => (
+export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onPick }: MarketTradeBarProps) => (
   <TradeBarShell>
     {isLoggedIn ? (
       <div className='grid grid-cols-2 gap-2.5'>
@@ -34,7 +52,7 @@ export const MarketTradeBar = ({ isLoggedIn, yesLabel, noLabel, probability, onP
   </TradeBarShell>
 );
 
-export const TradeSheet = ({ open, outcome, onClose, title, ...tradeProps }) => (
+export const TradeSheet = ({ open, outcome, onClose, title, ...tradeProps }: TradeSheetProps) => (
   <Dialog open={open} onClose={onClose} title='Trade' description={title} variant='sheet' size='sm'>
     <TradeTabs key={outcome || 'none'} initialOutcome={outcome} {...tradeProps} />
   </Dialog>

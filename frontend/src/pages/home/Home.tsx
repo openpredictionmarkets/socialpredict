@@ -9,10 +9,14 @@ import { RailList } from '../../components/markets/FeaturedHero';
 import { useMarketFeed } from '../../components/markets/useMarketFeed';
 import { TopicTile, pct } from '../../components/markets/MarketKit';
 import { formatRelative } from '../../utils/format';
+import type { QueryFunctionContext } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { HomeContent } from '../../api/types';
+import type { Topic } from '../../components/markets/topics';
 
 export const homeContentQuery = {
   queryKey: queryKeys.homeContent(),
-  queryFn: ({ signal }) => getJson('/v0/content/home', { signal, fallbackMessage: 'Failed to load homepage content.' }),
+  queryFn: ({ signal }: QueryFunctionContext) => getJson<HomeContent>('/v0/content/home', { signal, fallbackMessage: 'Failed to load homepage content.' }),
   staleTime: 5 * 60_000,
 };
 
@@ -22,7 +26,7 @@ const useHomeContent = () => {
   return { loading: isPending && !isError, html: data?.html || '' };
 };
 
-const SectionHead = ({ id, title, to, linkLabel }) => (
+const SectionHead = ({ id, title, to, linkLabel }: { id: string; title: ReactNode; to?: string; linkLabel?: ReactNode }) => (
   <div className='mb-4 flex items-end justify-between gap-4'>
     <h2 id={id} className='text-[1.375rem] font-bold tracking-[-0.02em] text-fg'>{title}</h2>
     {to && (
@@ -40,11 +44,12 @@ function Home() {
   const open = useMemo(() => feed.cards.filter((c) => isOpen(c.market)), [feed.cards]);
   const trending = useMemo(() => [...open].sort((a, b) => b.volume - a.volume), [open]);
   const closing = useMemo(
-    () => open.filter((c) => c.closes).sort((a, b) => new Date(a.closes) - new Date(b.closes)).slice(0, 4).map((card) => ({ card, value: formatRelative(card.closes) })),
+    // The filter keeps only cards with a close date.
+    () => open.filter((c) => c.closes).sort((a, b) => new Date(a.closes!).getTime() - new Date(b.closes!).getTime()).slice(0, 4).map((card) => ({ card, value: formatRelative(card.closes!) })),
     [open]
   );
   const topics = useMemo(() => {
-    const counts = new Map();
+    const counts = new Map<string, { topic: Topic; count: number }>();
     open.forEach((c) => {
       if (!c.topic.slug) return;
       const entry = counts.get(c.topic.slug) || { topic: c.topic, count: 0 };

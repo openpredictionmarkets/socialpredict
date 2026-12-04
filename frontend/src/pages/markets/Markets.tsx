@@ -10,6 +10,14 @@ import { FeaturedHero, RailList, cardFromPin, useMovers } from '../../components
 import { useMarketFeed } from '../../components/markets/useMarketFeed';
 import { formatRelative } from '../../utils/format';
 import { attachTagsToPins, defaultDiscoveryLayout, normalizeDiscoveryLayout, slugTitle, sortBySortOrder } from './discovery';
+import type { QueryFunctionContext } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { DiscoveryLayout, MarketTag, MarketTagsResponse } from '../../api/types';
+import type { MarketCard as Card } from '../../components/markets/useMarketFeed';
+
+// The sort select's options are the SORTS keys.
+type SortKey = 'newest' | 'volume' | 'closing';
+type TopicLink = { slug: string; label: string };
 
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Open' },
@@ -18,32 +26,33 @@ const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
 ];
 
-const SORTS = {
-  newest: { label: 'Newest', fn: (a, b) => new Date(b.createdAt) - new Date(a.createdAt) },
+// A card without createdAt sorts as an invalid date, as it did before typing.
+const SORTS: Record<SortKey, { label: string; fn: (a: Card, b: Card) => number }> = {
+  newest: { label: 'Newest', fn: (a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime() },
   volume: { label: 'Most traded', fn: (a, b) => b.volume - a.volume },
-  closing: { label: 'Closing soon', fn: (a, b) => new Date(a.closes || 8.64e15) - new Date(b.closes || 8.64e15) },
+  closing: { label: 'Closing soon', fn: (a, b) => new Date(a.closes || 8.64e15).getTime() - new Date(b.closes || 8.64e15).getTime() },
 };
 
-const NO_TAGS = {};
-const tagsToMap = (r) => Object.fromEntries((r.tags || []).filter((t) => t.slug).map((t) => [t.slug, t]));
+const NO_TAGS: Record<string, MarketTag> = {};
+const tagsToMap = (r: MarketTagsResponse) => Object.fromEntries((r.tags || []).filter((t) => t.slug).map((t) => [t.slug, t]));
 
 const useTagsBySlug = () => {
   const { data } = useQuery({ queryKey: queryKeys.marketTags(), queryFn: () => listMarketTags(), select: tagsToMap, staleTime: 5 * 60_000 });
   return data ?? NO_TAGS;
 };
 
-const layoutQuery = (slug, enabled = true) => ({
+const layoutQuery = (slug: string, enabled = true) => ({
   queryKey: queryKeys.discoveryLayout(slug),
-  queryFn: ({ signal }) => getJson(`/v0/content/market-discovery/${slug}`, { signal, fallbackMessage: 'Failed to load market discovery layout' }),
+  queryFn: ({ signal }: QueryFunctionContext) => getJson<DiscoveryLayout>(`/v0/content/market-discovery/${slug}`, { signal, fallbackMessage: 'Failed to load market discovery layout' }),
   staleTime: 5 * 60_000,
   enabled,
 });
 
-const NO_TOPICS = [];
+const NO_TOPICS: ReturnType<typeof attachTagsToPins<MarketTag>> = [];
 
 // Until the CMS copy arrives (or if it fails) the page uses the topic's fallback, never the previous topic's copy.
 // The topic tabs come from the top-level layout, so they stay put while a topic's own layout loads.
-const useDiscoveryLayout = (topicSlug, tagsBySlug) => {
+const useDiscoveryLayout = (topicSlug: string, tagsBySlug: Record<string, MarketTag>) => {
   const page = useQuery(layoutQuery(topicSlug || 'markets'));
   const top = useQuery(layoutQuery('markets', Boolean(topicSlug)));
   const nav = topicSlug ? top : page;
@@ -65,8 +74,8 @@ const useDiscoveryLayout = (topicSlug, tagsBySlug) => {
   return useMemo(() => ({ layout, topics }), [layout, topics]);
 };
 
-const TopicTabs = ({ topics, current }) => {
-  const tab = (active) =>
+const TopicTabs = ({ topics, current }: { topics: TopicLink[]; current: string }) => {
+  const tab = (active: boolean) =>
     `relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-3 text-[0.9375rem] font-medium transition-colors duration-fast ${
       active ? 'text-fg after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-fg' : 'text-fg-muted hover:text-fg'
     }`;
@@ -91,7 +100,7 @@ const TopicTabs = ({ topics, current }) => {
   );
 };
 
-const StatusTabs = ({ value, onChange }) => (
+const StatusTabs = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
   <div role='group' aria-label='Market status' className='inline-flex rounded-full bg-surface-2 p-1'>
     {STATUS_OPTIONS.map((o) => (
       <button
@@ -107,31 +116,32 @@ const StatusTabs = ({ value, onChange }) => (
   </div>
 );
 
-const Grid = ({ children }) => <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>{children}</div>;
+const Grid = ({ children }: { children?: ReactNode }) => <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>{children}</div>;
 
 function Markets() {
-  const { slug: topicSlug = '' } = useParams();
+  const { slug: topicSlug = '' } = useParams<{ slug?: string }>();
   const location = useLocation();
   const history = useHistory();
   const query = new URLSearchParams(location.search).get('q') || '';
   const tagsBySlug = useTagsBySlug();
   const { layout, topics: topicPins } = useDiscoveryLayout(topicSlug, tagsBySlug);
   const [status, setStatus] = useState('active');
-  const [sort, setSort] = useState('newest');
+  const [sort, setSort] = useState<SortKey>('newest');
   const tagScope = topicSlug || (layout.searchScope === 'tag' ? layout.primaryTagSlug : '');
   const feed = useMarketFeed({ status, tagSlug: tagScope, discoverySlug: topicSlug || 'markets', query });
-  const sentinelRef = useRef(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   const cards = useMemo(() => [...feed.cards].sort(SORTS[sort].fn), [feed.cards, sort]);
 
   // Topic tabs come from the admin's pinned discovery pages; without any, from the tags in view.
   const topics = useMemo(() => {
     if (topicPins.length) {
-      const pinned = topicPins.map((p) => ({ slug: p.targetPageSlug, label: p.label || p.tag?.displayName || slugTitle(p.targetPageSlug) }));
+      // Topic pins are filtered to those with a target page.
+      const pinned: TopicLink[] = topicPins.map((p) => ({ slug: p.targetPageSlug!, label: p.label || p.tag?.displayName || slugTitle(p.targetPageSlug) }));
       if (topicSlug && !pinned.some((t) => t.slug === topicSlug)) pinned.push({ slug: topicSlug, label: tagsBySlug[topicSlug]?.displayName || slugTitle(topicSlug) });
       return pinned;
     }
-    const seen = new Map();
+    const seen = new Map<string, TopicLink>();
     feed.cards.forEach((c) => c.topic.slug && !seen.has(c.topic.slug) && seen.set(c.topic.slug, { slug: c.topic.slug, label: c.topic.label }));
     if (topicSlug && !seen.has(topicSlug)) seen.set(topicSlug, { slug: topicSlug, label: tagsBySlug[topicSlug]?.displayName || slugTitle(topicSlug) });
     return [...seen.values()];
@@ -141,7 +151,8 @@ function Markets() {
   const pinnedCards = useMemo(() => {
     if (!layout.featuredMarketsEnabled) return [];
     const byKey = new Map(feed.cards.map((c) => [c.key, c]));
-    return feed.pinned.map(cardFromPin).filter(Boolean).map((c) => byKey.get(c.key) || c);
+    // The filter drops pins whose details carry no market.
+    return (feed.pinned.map(cardFromPin).filter(Boolean) as Card[]).map((c) => byKey.get(c.key) || c);
   }, [feed.pinned, feed.cards, layout.featuredMarketsEnabled]);
   const featured = useMemo(() => {
     if (pinnedCards.length) return pinnedCards;
@@ -149,7 +160,8 @@ function Markets() {
   }, [pinnedCards, feed.cards]);
   const movers = useMovers(feed.cards);
   const closing = useMemo(
-    () => feed.cards.filter((c) => isOpen(c.market) && c.closes).sort(SORTS.closing.fn).slice(0, 3).map((card) => ({ card, value: formatRelative(card.closes) })),
+    // The filter keeps only cards with a close date.
+    () => feed.cards.filter((c) => isOpen(c.market) && c.closes).sort(SORTS.closing.fn).slice(0, 3).map((card) => ({ card, value: formatRelative(card.closes!) })),
     [feed.cards],
   );
 
@@ -161,10 +173,11 @@ function Markets() {
     return () => io.disconnect();
   }, [feed.hasMore, feed.loadMore, cards.length]);
 
-  const setQuery = (q) => history.replace(q.trim() ? `${location.pathname}?q=${encodeURIComponent(q)}` : location.pathname);
+  const setQuery = (q: string) => history.replace(q.trim() ? `${location.pathname}?q=${encodeURIComponent(q)}` : location.pathname);
   const showHero = !query && status === 'active' && featured.length > 0;
   const cmsTitle = layout.title && layout.title !== defaultDiscoveryLayout.title ? layout.title : '';
-  const statusTitle = status === 'active' ? 'All markets' : `${STATUS_OPTIONS.find((o) => o.value === status).label} markets`;
+  // status is always one of STATUS_OPTIONS.
+  const statusTitle = status === 'active' ? 'All markets' : `${STATUS_OPTIONS.find((o) => o.value === status)!.label} markets`;
   const title = query ? `Results for “${query}”` : topicSlug ? layout.title || slugTitle(topicSlug) : status === 'active' && cmsTitle ? cmsTitle : statusTitle;
 
   return (
@@ -203,7 +216,7 @@ function Markets() {
             {!feed.loading && (
               <p className='text-body-sm text-fg-muted' aria-live='polite'>
                 {query && cards.length === 0 && feed.fallback.length
-                  ? `No ${status === 'all' ? '' : `${STATUS_OPTIONS.find((o) => o.value === status).label.toLowerCase()} `}markets match`
+                  ? `No ${status === 'all' ? '' : `${STATUS_OPTIONS.find((o) => o.value === status)!.label.toLowerCase()} `}markets match`
                   : cards.length === 1 ? '1 market' : `${cards.length}${feed.hasMore ? '+' : ''} markets`}
               </p>
             )}
@@ -214,7 +227,7 @@ function Markets() {
               <span className='sr-only'>Sort by</span>
               <select
                 value={sort}
-                onChange={(e) => setSort(e.target.value)}
+                onChange={(e) => setSort(e.target.value as SortKey)}
                 className='h-10 appearance-none rounded-full border border-border-subtle bg-surface-1 pl-4 pr-9 text-body-sm font-semibold text-fg hover:border-border-strong focus:outline-none'
               >
                 {Object.entries(SORTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}

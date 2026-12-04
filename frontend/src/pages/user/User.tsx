@@ -11,15 +11,16 @@ import UserInfoTabContent from '../../components/layouts/profile/public/UserInfo
 import PortfolioTabContent from '../../components/layouts/profile/public/PortfolioTabContent';
 import UserFinancialStatementsLayout from '../../components/layouts/profile/public/UserFinancialStatementsLayout';
 import OwnedMarketsTabContent from '../../components/layouts/profile/public/OwnedMarketsTabContent';
+import type { UserInfo } from '../../api/types';
 
 const User = () => {
-  const [userData, setUserData] = useState(null);
+  const [userData, setUserData] = useState<UserInfo | null>(null);
   const [failed, setFailed] = useState(false);
-  const { username } = useParams();
+  const { username } = useParams<{ username: string }>();
   const { isLoggedIn, username: loggedInUsername, token } = useAuth();
 
   useEffect(() => {
-    const headers = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : {};
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : {};
     setUserData(null);
     setFailed(false);
     fetch(`${API_URL}/v0/userinfo/${username}`, { headers })
