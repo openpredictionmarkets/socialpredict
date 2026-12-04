@@ -110,7 +110,7 @@ export const historyFromDetails = (details: LooseDetails): ChartPoint[] => {
   return series.length > 1 ? [...series, { t: Date.now(), p: series[series.length - 1].p }] : series;
 };
 
-const historyQuery = (marketId: string, enabled: boolean) => ({
+export const historyQuery = (marketId: string, enabled: boolean) => ({
   queryKey: queryKeys.marketHistory(marketId),
   queryFn: ({ signal }: QueryFunctionContext) => backgroundJson<DetailsBody | null>(`${API_URL}/v0/markets/${marketId}`, { signal }).then((body) => historyFromDetails(body?.result ?? body)),
   enabled,

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import Icon from '../ui/Icon';
 import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
 import { formatNumber, formatRelative } from '../../utils/format';
-import { PointChange, TopicTile, changeOver, noText, pct, useHistories, yesText } from './MarketKit';
+import { PointChange, TopicTile, changeOver, historyQuery, noText, pct, useHistories, yesText } from './MarketKit';
 import { cardFromRow, useGroupCard } from './useMarketFeed';
 import { isOpen } from './MarketCard';
 import useMediaQuery from '../../hooks/useMediaQuery';
@@ -41,6 +42,8 @@ const Slide = ({ card }: { card: MarketCard }) => {
   // Binary cards always carry their market id.
   const histories = useHistories(card.kind === 'binary' ? [card.marketId!] : []);
   const history = card.kind === 'binary' ? histories[card.marketId!] : null;
+  // Same key as useHistories, which drops failed entries; this read only adds the error state.
+  const { isError: historyFailed } = useQuery(historyQuery(card.kind === 'binary' ? String(card.marketId) : '', card.kind === 'binary'));
   const answers = group?.answers || [];
   const series = card.kind === 'group'
     ? answers.slice(0, 4).map((a) => ({ label: a.label, history: a.history })).filter((s) => s.history.length > 1)
@@ -103,7 +106,9 @@ const Slide = ({ card }: { card: MarketCard }) => {
       <div className='min-w-0'>
         {series.length > 0 ? (
           <ProbabilityChart series={series} height={wide ? 300 : 200} rangeClass='justify-end' />
-        ) : groupFailed ? null : (
+        ) : groupFailed ? null : historyFailed ? (
+          <p className='flex items-center justify-center rounded-md bg-surface-2 px-4 text-center text-body-sm text-fg-secondary' style={{ height: wide ? 300 : 200 }}>The price history could not be loaded.</p>
+        ) : (
           <div className='animate-pulse rounded-md bg-surface-2' style={{ height: wide ? 300 : 200 }} aria-hidden='true' />
         )}
       </div>
