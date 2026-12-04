@@ -5,8 +5,7 @@ const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import Icon from '../ui/Icon';
 import { useTheme } from '../ui/ThemeProvider';
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react';
-import type { EmojiClickData, Theme } from 'emoji-picker-react';
-import type { CategoryConfig } from 'emoji-picker-react/dist/config/categoryConfig';
+import type { CategoryConfig, EmojiClickData, Theme } from 'emoji-picker-react';
 
 // A real change event, or the minimal one built after an emoji is inserted.
 export interface EmojiInputChange {
