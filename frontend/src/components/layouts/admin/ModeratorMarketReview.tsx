@@ -38,6 +38,65 @@ import {
   emptyPendingAdminReviewCounts,
   getPendingAdminReviewCounts,
 } from '../../../api/adminReviewCountsApi';
+import type { FormEvent, ReactNode } from 'react';
+import type { LifecycleRow } from '../profile/MarketLifecycleTable';
+import type { PendingAdminReviewCounts } from '../../../api/adminReviewCountsApi';
+import type {
+  AdminMarketDescriptionAmendment,
+  AdminMarketGroupAnswerAddition,
+  AdminMarketTag,
+  AdminUser,
+  ApiError,
+  LifecycleMarket,
+  MarketGovernanceSettings,
+  MarketGroupReview,
+} from '../../../api/types';
+
+type GovernanceToggleKey = 'autoApproveDescriptionAmendments' | 'autoApproveMarketProposals' | 'autoApproveMarketGroupAnswers';
+
+// The settings before the first load carry no audit fields.
+type GovernanceSettingsState = Omit<MarketGovernanceSettings, 'updatedAt'> & { updatedAt?: string };
+
+interface StewardForm {
+  stewardUsername?: string;
+  reason?: string;
+}
+
+interface ReviewSearchBoxProps {
+  id: string;
+  label: ReactNode;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  loading?: boolean;
+}
+
+interface ReviewPaginationControlsProps {
+  page: number;
+  visibleCount: number;
+  totalCount: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+  loading?: boolean;
+}
+
+interface GovernanceAutoApprovalSettingProps {
+  settingKey: GovernanceToggleKey;
+  title: ReactNode;
+  description: ReactNode;
+  savedMessage: string;
+}
+
+interface ReviewShortcutCardProps {
+  eyebrow: ReactNode;
+  title: ReactNode;
+  description: ReactNode;
+  count: number | null;
+  active: boolean;
+  onClick: () => void;
+}
 
 const reviewTabs = [
   { label: 'Pending Review', status: 'proposed' },
@@ -82,27 +141,28 @@ const reviewPaginationButtonClass = 'btn btn-sm btn-secondary';
 
 const adminReviewRetryDelayMs = 1200;
 
-const isRateLimitError = (err) => err?.status === 429 || err?.reason === 'RATE_LIMITED';
+const isRateLimitError = (err: ApiError | null | undefined) => err?.status === 429 || err?.reason === 'RATE_LIMITED';
 
-const wait = (ms) => new Promise((resolve) => {
+const wait = (ms: number) => new Promise((resolve) => {
   window.setTimeout(resolve, ms);
 });
 
-const withAdminReviewRateLimitRetry = async (request, retries = 1) => {
+const withAdminReviewRateLimitRetry = async <T,>(request: () => Promise<T>, retries = 1): Promise<T> => {
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
       return await request();
     } catch (err) {
-      if (!isRateLimitError(err) || attempt === retries) {
+      if (!isRateLimitError(err as ApiError) || attempt === retries) {
         throw err;
       }
       await wait(adminReviewRetryDelayMs);
     }
   }
-  return null;
+  // Unreachable: the last attempt returns or throws.
+  return null as never;
 };
 
-const formatBadgeCount = (count) => {
+const formatBadgeCount = (count: number | undefined) => {
   const numericCount = Number(count || 0);
   if (numericCount <= 0) return '';
   return numericCount > 99 ? '99+' : String(numericCount);
@@ -115,7 +175,7 @@ const ReviewSearchBox = ({
   onChange,
   placeholder,
   loading = false,
-}) => (
+}: ReviewSearchBoxProps) => (
   <div className="grid gap-1.5">
     <label htmlFor={id} className="text-body-sm font-medium text-fg">
       {label}
@@ -145,7 +205,7 @@ const ReviewPaginationControls = ({
   onPrevious,
   onNext,
   loading = false,
-}) => {
+}: ReviewPaginationControlsProps) => {
   const start = totalCount > 0 ? page * reviewPageSize + 1 : 0;
   const end = totalCount > 0 ? page * reviewPageSize + visibleCount : 0;
   return (
@@ -178,20 +238,20 @@ const ReviewPaginationControls = ({
   );
 };
 
-const isActiveModerator = (user) => (
+const isActiveModerator = (user: AdminUser | null | undefined) => (
   user?.usertype === 'MODERATOR' && (user.moderatorStatus || 'active') === 'active'
 );
 
-const marketTagSlugs = (market) => (market.tags || [])
+const marketTagSlugs = (market: LifecycleRow) => (market.tags || [])
   .map((tag) => tag.slug)
   .filter(Boolean)
   .sort();
 
-const sameTagSlugs = (left, right) => (
+const sameTagSlugs = (left: string[], right: string[]) => (
   JSON.stringify([...left].sort()) === JSON.stringify([...right].sort())
 );
 
-const normalizeAnswerAdditionApprovalPolicy = (value, legacyAutoApprove = false) => {
+const normalizeAnswerAdditionApprovalPolicy = (value: string | undefined, legacyAutoApprove = false) => {
   const normalized = String(value || '').trim().toLowerCase();
   if (normalized === 'auto' || normalized === 'admin' || normalized === 'moderator') {
     return normalized;
@@ -199,11 +259,12 @@ const normalizeAnswerAdditionApprovalPolicy = (value, legacyAutoApprove = false)
   return legacyAutoApprove ? 'auto' : 'moderator';
 };
 
-const reviewRowKey = (market) => (
-  market?.rowKey || (market?.isMarketGroup ? `group:${market.marketGroup.id}` : `market:${market.id}`)
+// Group rows always carry their group link.
+const reviewRowKey = (market: LifecycleRow) => (
+  market?.rowKey || (market?.isMarketGroup ? `group:${market.marketGroup!.id}` : `market:${market.id}`)
 );
 
-const reviewMarketTagTargetIds = (market) => {
+const reviewMarketTagTargetIds = (market: LifecycleRow) => {
   if (market?.isMarketGroup) {
     return Array.from(new Set(
       (market.childMarkets || [])
@@ -214,9 +275,10 @@ const reviewMarketTagTargetIds = (market) => {
   return market?.id ? [market.id] : [];
 };
 
-const amendmentRowKey = (amendment) => (
+// Group amendments always carry their group link.
+const amendmentRowKey = (amendment: AdminMarketDescriptionAmendment) => (
   amendment?.rowKey || (amendment?.isMarketGroupAmendment
-    ? `group:${amendment.marketGroup.id}:${amendment.body}:${amendment.createdBy}:${amendment.submitReason || ''}:${amendment.status}`
+    ? `group:${amendment.marketGroup!.id}:${amendment.body}:${amendment.createdBy}:${amendment.submitReason || ''}:${amendment.status}`
     : `amendment:${amendment.id}`)
 );
 
@@ -262,9 +324,9 @@ const GovernanceAutoApprovalSetting = ({
   title,
   description,
   savedMessage,
-}) => {
+}: GovernanceAutoApprovalSettingProps) => {
   const { token } = useAuth();
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<GovernanceSettingsState>({
     autoApproveDescriptionAmendments: false,
     autoApproveMarketProposals: false,
     autoApproveMarketGroupAnswers: false,
@@ -297,7 +359,7 @@ const GovernanceAutoApprovalSetting = ({
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load governance settings.');
+          setError((err as Error).message || 'Unable to load governance settings.');
         }
       } finally {
         if (!ignore) {
@@ -344,7 +406,7 @@ const GovernanceAutoApprovalSetting = ({
       setDraft(Boolean(saved[settingKey]));
       setMessage(savedMessage);
     } catch (err) {
-      setError(err.message || 'Unable to save governance settings.');
+      setError((err as Error).message || 'Unable to save governance settings.');
     } finally {
       setSaving(false);
     }
@@ -386,7 +448,7 @@ const GovernanceAutoApprovalSetting = ({
 
 const AnswerAdditionApprovalPolicySetting = () => {
   const { token } = useAuth();
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<GovernanceSettingsState>({
     autoApproveDescriptionAmendments: false,
     autoApproveMarketProposals: false,
     autoApproveMarketGroupAnswers: false,
@@ -420,7 +482,7 @@ const AnswerAdditionApprovalPolicySetting = () => {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load answer option approval settings.');
+          setError((err as Error).message || 'Unable to load answer option approval settings.');
         }
       } finally {
         if (!ignore) {
@@ -458,7 +520,7 @@ const AnswerAdditionApprovalPolicySetting = () => {
       setDraft(policy);
       setMessage('Answer option approval policy saved.');
     } catch (err) {
-      setError(err.message || 'Unable to save answer option approval policy.');
+      setError((err as Error).message || 'Unable to save answer option approval policy.');
     } finally {
       setSaving(false);
     }
@@ -520,23 +582,23 @@ const AnswerAdditionApprovalPolicySetting = () => {
   );
 };
 
-const AdminMarketQueue = ({ status }) => {
+const AdminMarketQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [markets, setMarkets] = useState([]);
-  const [activeTags, setActiveTags] = useState([]);
+  const [markets, setMarkets] = useState<LifecycleMarket[]>([]);
+  const [activeTags, setActiveTags] = useState<AdminMarketTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [rejectionReasons, setRejectionReasons] = useState({});
-  const [tagForms, setTagForms] = useState({});
-  const [busyMarketId, setBusyMarketId] = useState(null);
+  const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
+  const [tagForms, setTagForms] = useState<Record<string, string[]>>({});
+  const [busyMarketId, setBusyMarketId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [totalMarkets, setTotalMarkets] = useState(0);
 
   const tagEditingEnabled = status === 'proposed' || status === 'published';
 
-  const loadMarkets = async ({ query = searchQuery, pageNumber = page } = {}) => {
+  const loadMarkets = async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
     setLoading(true);
     setError('');
     try {
@@ -550,7 +612,7 @@ const AdminMarketQueue = ({ status }) => {
       setMarkets(data.markets || []);
       setTotalMarkets(Number(data.total || 0));
     } catch (err) {
-      setError(err.message || 'Unable to load market queue.');
+      setError((err as Error).message || 'Unable to load market queue.');
       setMarkets([]);
       setTotalMarkets(0);
     } finally {
@@ -587,7 +649,7 @@ const AdminMarketQueue = ({ status }) => {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load active market tags.');
+          setError((err as Error).message || 'Unable to load active market tags.');
         }
       }
     };
@@ -599,26 +661,27 @@ const AdminMarketQueue = ({ status }) => {
     };
   }, [token, tagEditingEnabled]);
 
-  const approveMarket = async (market) => {
+  const approveMarket = async (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     setBusyMarketId(key);
     setError('');
     setSuccessMessage('');
     try {
       if (market?.isMarketGroup) {
-        await approveProposedMarketGroup({ groupId: market.marketGroup.id, token });
+        // Group rows always carry their group link.
+        await approveProposedMarketGroup({ groupId: market.marketGroup!.id, token });
       } else {
         await approveProposedMarket({ marketId: market.id, token });
       }
       await loadMarkets({ query: searchQuery, pageNumber: page });
     } catch (err) {
-      setError(err.message || 'Unable to approve market.');
+      setError((err as Error).message || 'Unable to approve market.');
     } finally {
       setBusyMarketId(null);
     }
   };
 
-  const rejectMarket = async (market) => {
+  const rejectMarket = async (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     const reason = rejectionReasons[key];
     setBusyMarketId(key);
@@ -626,28 +689,29 @@ const AdminMarketQueue = ({ status }) => {
     setSuccessMessage('');
     try {
       if (market?.isMarketGroup) {
-        await rejectProposedMarketGroup({ groupId: market.marketGroup.id, token, reason });
+        // Group rows always carry their group link.
+        await rejectProposedMarketGroup({ groupId: market.marketGroup!.id, token, reason });
       } else {
         await rejectProposedMarket({ marketId: market.id, token, reason });
       }
       setRejectionReasons((current) => ({ ...current, [key]: '' }));
       await loadMarkets({ query: searchQuery, pageNumber: page });
     } catch (err) {
-      setError(err.message || 'Unable to reject market.');
+      setError((err as Error).message || 'Unable to reject market.');
     } finally {
       setBusyMarketId(null);
     }
   };
 
-  const updateMarketInQueue = (updatedMarket) => {
+  const updateMarketInQueue = (updatedMarket: LifecycleMarket) => {
     setMarkets((current) => current.map((market) => (
       market.id === updatedMarket.id ? { ...market, ...updatedMarket } : market
     )));
   };
 
-  const tagSlugsForForm = (market) => tagForms[reviewRowKey(market)] || marketTagSlugs(market);
+  const tagSlugsForForm = (market: LifecycleRow) => tagForms[reviewRowKey(market)] || marketTagSlugs(market);
 
-  const toggleMarketTag = (market, slug) => {
+  const toggleMarketTag = (market: LifecycleRow, slug: string) => {
     const key = reviewRowKey(market);
     setTagForms((current) => {
       const selected = current[key] || marketTagSlugs(market);
@@ -658,7 +722,7 @@ const AdminMarketQueue = ({ status }) => {
     });
   };
 
-  const saveMarketTags = async (market) => {
+  const saveMarketTags = async (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     const targetIds = reviewMarketTagTargetIds(market);
     const tagSlugs = tagSlugsForForm(market);
@@ -695,13 +759,13 @@ const AdminMarketQueue = ({ status }) => {
           : `Updated tags for market ${market.id}.`,
       );
     } catch (err) {
-      setError(err.message || 'Unable to update market tags.');
+      setError((err as Error).message || 'Unable to update market tags.');
     } finally {
       setBusyMarketId(null);
     }
   };
 
-  const renderTagEditor = (market) => {
+  const renderTagEditor = (market: LifecycleRow) => {
     if (!tagEditingEnabled) {
       return null;
     }
@@ -769,7 +833,7 @@ const AdminMarketQueue = ({ status }) => {
     );
   };
 
-  const renderActions = (market) => {
+  const renderActions = (market: LifecycleRow) => {
     if (!tagEditingEnabled) {
       return null;
     }
@@ -866,20 +930,20 @@ const AdminMarketQueue = ({ status }) => {
   );
 };
 
-const DescriptionAmendmentStatusQueue = ({ status }) => {
+const DescriptionAmendmentStatusQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [amendments, setAmendments] = useState([]);
+  const [amendments, setAmendments] = useState<AdminMarketDescriptionAmendment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [busyAmendmentId, setBusyAmendmentId] = useState(null);
-  const [reasonById, setReasonById] = useState({});
+  const [busyAmendmentId, setBusyAmendmentId] = useState<string | null>(null);
+  const [reasonById, setReasonById] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [totalAmendments, setTotalAmendments] = useState(0);
   const canReview = status === 'pending';
 
-  const loadAmendments = async ({ query = searchQuery, pageNumber = page } = {}) => {
+  const loadAmendments = async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
     setLoading(true);
     setError('');
     try {
@@ -893,7 +957,7 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
       setAmendments(data.amendments || []);
       setTotalAmendments(Number(data.total || 0));
     } catch (err) {
-      setError(err.message || 'Unable to load description amendments.');
+      setError((err as Error).message || 'Unable to load description amendments.');
       setAmendments([]);
       setTotalAmendments(0);
     } finally {
@@ -916,14 +980,14 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
     setPage(0);
   }, [status, searchQuery]);
 
-  const setReason = (amendmentKey, reason) => {
+  const setReason = (amendmentKey: string, reason: string) => {
     setReasonById((current) => ({
       ...current,
       [amendmentKey]: reason,
     }));
   };
 
-  const reviewAmendment = async (amendment, nextStatus) => {
+  const reviewAmendment = async (amendment: AdminMarketDescriptionAmendment, nextStatus: string) => {
     const key = amendmentRowKey(amendment);
     const reason = String(reasonById[key] || '').trim();
     const childAmendments = amendment.isMarketGroupAmendment
@@ -952,7 +1016,7 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
       setSuccessMessage(`${amendment.isMarketGroupAmendment ? 'Grouped amendment' : `Amendment v${amendment.version}`} ${nextStatus}.`);
       await loadAmendments({ query: searchQuery, pageNumber: page });
     } catch (err) {
-      setError(err.message || 'Unable to review description amendment.');
+      setError((err as Error).message || 'Unable to review description amendment.');
     } finally {
       setBusyAmendmentId(null);
     }
@@ -1013,7 +1077,8 @@ const DescriptionAmendmentStatusQueue = ({ status }) => {
             <div className="grid grid-cols-1 gap-2">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted">
                 <span className="chip chip-neutral">
-                  {amendment.isMarketGroupAmendment ? `Group #${amendment.marketGroup.id}` : `Market #${amendment.marketId}`}
+                  {// Group amendments always carry their group link.
+                  amendment.isMarketGroupAmendment ? `Group #${amendment.marketGroup!.id}` : `Market #${amendment.marketId}`}
                 </span>
                 <span className="chip chip-warning">
                   {amendment.isMarketGroupAmendment ? 'Grouped amendment' : `Amendment ${amendment.version}`}
@@ -1131,20 +1196,20 @@ const DescriptionAmendmentQueue = () => {
   );
 };
 
-const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
+const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [additions, setAdditions] = useState([]);
+  const [additions, setAdditions] = useState<AdminMarketGroupAnswerAddition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [busyAdditionId, setBusyAdditionId] = useState(null);
-  const [reasonById, setReasonById] = useState({});
+  const [busyAdditionId, setBusyAdditionId] = useState<number | null>(null);
+  const [reasonById, setReasonById] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [totalAdditions, setTotalAdditions] = useState(0);
   const canReview = status === 'pending';
 
-  const loadAdditions = async ({ query = searchQuery, pageNumber = page } = {}) => {
+  const loadAdditions = async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
     setLoading(true);
     setError('');
     try {
@@ -1158,7 +1223,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
       setAdditions(data.additions || []);
       setTotalAdditions(Number(data.total || 0));
     } catch (err) {
-      setError(err.message || 'Unable to load grouped answer additions.');
+      setError((err as Error).message || 'Unable to load grouped answer additions.');
       setAdditions([]);
       setTotalAdditions(0);
     } finally {
@@ -1181,14 +1246,14 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
     setPage(0);
   }, [status, searchQuery]);
 
-  const updateReason = (additionId, reason) => {
+  const updateReason = (additionId: number, reason: string) => {
     setReasonById((current) => ({
       ...current,
       [additionId]: reason,
     }));
   };
 
-  const reviewAddition = async (addition, nextStatus) => {
+  const reviewAddition = async (addition: AdminMarketGroupAnswerAddition, nextStatus: string) => {
     const reason = String(reasonById[addition.id] || '').trim();
     if (nextStatus === 'rejected' && !reason) {
       setError('A rejection reason is required.');
@@ -1209,7 +1274,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
       setSuccessMessage(`Answer option "${addition.answerLabel}" ${nextStatus}.`);
       await loadAdditions({ query: searchQuery, pageNumber: page });
     } catch (err) {
-      setError(err.message || 'Unable to review grouped answer addition.');
+      setError((err as Error).message || 'Unable to review grouped answer addition.');
     } finally {
       setBusyAdditionId(null);
     }
@@ -1255,7 +1320,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }) => {
         </div>
       )}
       {additions.map((addition) => {
-        const group = addition.marketGroup || {};
+        const group: Partial<MarketGroupReview> = addition.marketGroup || {};
         const marketHref = addition.marketId
           ? `/markets/${addition.marketId}`
           : (group.id ? `/markets/group/${group.id}` : '#');
@@ -1348,14 +1413,14 @@ const MarketGroupAnswerAdditionQueue = () => {
 
 const MarketStewardshipQueue = () => {
   const { token } = useAuth();
-  const [markets, setMarkets] = useState([]);
-  const [moderators, setModerators] = useState([]);
+  const [markets, setMarkets] = useState<LifecycleMarket[]>([]);
+  const [moderators, setModerators] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [moderatorsLoading, setModeratorsLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [busyMarketId, setBusyMarketId] = useState(null);
-  const [stewardForms, setStewardForms] = useState({});
+  const [busyMarketId, setBusyMarketId] = useState<string | null>(null);
+  const [stewardForms, setStewardForms] = useState<Record<string, StewardForm>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
   const [totalMarkets, setTotalMarkets] = useState(0);
@@ -1380,7 +1445,7 @@ const MarketStewardshipQueue = () => {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load active moderators.');
+          setError((err as Error).message || 'Unable to load active moderators.');
         }
       } finally {
         if (!ignore) {
@@ -1420,7 +1485,7 @@ const MarketStewardshipQueue = () => {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load stewardship markets.');
+          setError((err as Error).message || 'Unable to load stewardship markets.');
           setMarkets([]);
           setTotalMarkets(0);
         }
@@ -1437,7 +1502,7 @@ const MarketStewardshipQueue = () => {
     };
   }, [token, searchQuery, page]);
 
-  const updateStewardForm = (marketKey, updates) => {
+  const updateStewardForm = (marketKey: string, updates: StewardForm) => {
     setStewardForms((current) => ({
       ...current,
       [marketKey]: {
@@ -1447,7 +1512,7 @@ const MarketStewardshipQueue = () => {
     }));
   };
 
-  const stewardFormFor = (market) => {
+  const stewardFormFor = (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     const currentSteward = market.stewardUsername || market.creatorUsername || '';
     return {
@@ -1457,7 +1522,7 @@ const MarketStewardshipQueue = () => {
     };
   };
 
-  const updateMarketInQueues = (updatedMarket, originalMarket) => {
+  const updateMarketInQueues = (updatedMarket: LifecycleMarket | MarketGroupReview, originalMarket: LifecycleRow) => {
     if (originalMarket?.isMarketGroup) {
       const groupID = originalMarket.marketGroup?.id || updatedMarket.id;
       setMarkets((current) => current.map((market) => (
@@ -1480,7 +1545,7 @@ const MarketStewardshipQueue = () => {
     )));
   };
 
-  const reassignSteward = async (market) => {
+  const reassignSteward = async (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     const form = stewardFormFor(market);
     setBusyMarketId(key);
@@ -1489,7 +1554,8 @@ const MarketStewardshipQueue = () => {
     try {
       const updatedMarket = market.isMarketGroup
         ? await reassignMarketGroupSteward({
-          groupId: market.marketGroup.id,
+          // Group rows always carry their group link.
+          groupId: market.marketGroup!.id,
           token,
           stewardUsername: form.stewardUsername,
           reason: form.reason,
@@ -1510,13 +1576,13 @@ const MarketStewardshipQueue = () => {
       }));
       setSuccessMessage(`${market.isMarketGroup ? 'Market group' : 'Market'} ${updatedMarket.id} steward reassigned to ${updatedMarket.stewardUsername}.`);
     } catch (err) {
-      setError(err.message || 'Unable to reassign market steward.');
+      setError((err as Error).message || 'Unable to reassign market steward.');
     } finally {
       setBusyMarketId(null);
     }
   };
 
-  const renderStewardshipActions = (market) => {
+  const renderStewardshipActions = (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     const form = stewardFormFor(market);
     const currentSteward = market.stewardUsername || market.creatorUsername || '';
@@ -1647,18 +1713,18 @@ const emptyTagForm = {
   sortOrder: 0,
 };
 
-const ColorKeyPicker = ({ value, onChange }) => {
+const ColorKeyPicker = ({ value, onChange }: { value: string; onChange: (colorKey: string) => void }) => {
   const [open, setOpen] = useState(false);
   const selectedOption = MARKET_TAG_COLOR_OPTIONS.find((option) => option.key === value)
     || MARKET_TAG_COLOR_OPTIONS[0];
-  const previewTag = (option) => ({
+  const previewTag = (option: (typeof MARKET_TAG_COLOR_OPTIONS)[number]) => ({
     slug: option.key,
     displayName: option.label,
     colorKey: option.key,
     description: option.label,
   });
 
-  const chooseColor = (colorKey) => {
+  const chooseColor = (colorKey: string) => {
     onChange(colorKey);
     setOpen(false);
   };
@@ -1713,7 +1779,7 @@ const MarketTaxonomyAdmin = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.marketTags() });
     queryClient.invalidateQueries({ queryKey: queryKeys.admin('market-tags') });
   };
-  const [tags, setTags] = useState([]);
+  const [tags, setTags] = useState<AdminMarketTag[]>([]);
   const [form, setForm] = useState(emptyTagForm);
   const [loading, setLoading] = useState(true);
   const [busySlug, setBusySlug] = useState('');
@@ -1730,7 +1796,7 @@ const MarketTaxonomyAdmin = () => {
       const result = await listAdminMarketTags({ token, includeInactive: true });
       setTags(result.tags || []);
     } catch (err) {
-      setError(err.message || 'Unable to load market tags.');
+      setError((err as Error).message || 'Unable to load market tags.');
     } finally {
       setLoading(false);
     }
@@ -1741,11 +1807,11 @@ const MarketTaxonomyAdmin = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  const updateForm = (updates) => {
+  const updateForm = (updates: Partial<typeof emptyTagForm>) => {
     setForm((current) => ({ ...current, ...updates }));
   };
 
-  const createTag = async (event) => {
+  const createTag = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSuccessMessage('');
@@ -1758,11 +1824,11 @@ const MarketTaxonomyAdmin = () => {
       afterTagChange();
       setSuccessMessage(`Created tag ${created.displayName}.`);
     } catch (err) {
-      setError(err.message || 'Unable to create market tag.');
+      setError((err as Error).message || 'Unable to create market tag.');
     }
   };
 
-  const setTagActive = async (tag, isActive) => {
+  const setTagActive = async (tag: AdminMarketTag, isActive: boolean) => {
     if (!isActive) {
       const confirmed = window.confirm(
         `Deactivate "${tag.displayName}"?\n\nIt will stay visible on markets and existing layouts, but moderators/admins cannot newly assign it until reactivated.`,
@@ -1792,7 +1858,7 @@ const MarketTaxonomyAdmin = () => {
       afterTagChange();
       setSuccessMessage(`${updated.displayName} is now ${updated.isActive ? 'active' : 'inactive'}.`);
     } catch (err) {
-      setError(err.message || 'Unable to update market tag.');
+      setError((err as Error).message || 'Unable to update market tag.');
     } finally {
       setBusySlug('');
     }
@@ -1913,7 +1979,7 @@ const MarketTaxonomyAdmin = () => {
   );
 };
 
-const ReviewShortcutCard = ({ eyebrow, title, description, count, active, onClick }) => (
+const ReviewShortcutCard = ({ eyebrow, title, description, count, active, onClick }: ReviewShortcutCardProps) => (
   <button
     type="button"
     onClick={onClick}
@@ -1937,7 +2003,7 @@ const ReviewShortcutCard = ({ eyebrow, title, description, count, active, onClic
   </button>
 );
 
-const ReviewQueueShortcuts = ({ activeTab, counts, onSelect }) => {
+const ReviewQueueShortcuts = ({ activeTab, counts, onSelect }: { activeTab: string; counts: PendingAdminReviewCounts; onSelect: (tab: string) => void }) => {
   const cards = [
     {
       tab: 'Pending Review',
@@ -1983,7 +2049,7 @@ const ReviewQueueShortcuts = ({ activeTab, counts, onSelect }) => {
   );
 };
 
-function ModeratorMarketReview({ defaultTab = 'Pending Review' }) {
+function ModeratorMarketReview({ defaultTab = 'Pending Review' }: { defaultTab?: string }) {
   const counts = useReviewWorkCounts();
   const [activeTab, setActiveTab] = useState(defaultTab);
 
@@ -1991,7 +2057,7 @@ function ModeratorMarketReview({ defaultTab = 'Pending Review' }) {
     setActiveTab(defaultTab || 'Pending Review');
   }, [defaultTab]);
 
-  const badgeForTab = (label) => {
+  const badgeForTab = (label: string) => {
     if (label === 'Pending Review') return formatBadgeCount(counts.pendingMarkets);
     if (label === 'Description Amendments') return formatBadgeCount(counts.pendingAmendments);
     if (label === 'Answer Additions') return formatBadgeCount(counts.pendingAnswers);
