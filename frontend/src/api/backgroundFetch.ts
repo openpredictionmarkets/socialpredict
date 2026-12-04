@@ -17,9 +17,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const abortError = () => new DOMException('The request was cancelled.', 'AbortError');
 
 const pump = () => {
-  while (inFlight < MAX_IN_FLIGHT) {
-    const job = queue.shift();
-    if (!job) break;
+  while (inFlight < MAX_IN_FLIGHT && queue.length) {
+    // The loop condition guarantees a job.
+    const job = queue.shift()!;
     inFlight += 1;
     job.run().finally(() => {
       inFlight -= 1;

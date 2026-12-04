@@ -9,6 +9,8 @@ import { authStorage } from './authStorage';
 import type { ApiError } from './types';
 
 type HeaderMap = Record<string, string>;
+// The error fields read from a failed response; the body may be any JSON value.
+type FailureBody = { reason?: string; details?: Record<string, unknown> } | null | undefined;
 
 export interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
   headers?: HeaderMap;
@@ -79,12 +81,11 @@ export const apiRequest = async <T = unknown>(
     const data = parseApiResponseText(text);
 
     if (!response.ok) {
-      const failure = (data || {}) as { reason?: string; details?: Record<string, unknown> };
       const error: ApiError = new Error(getApiErrorMessage(response, data, fallbackMessage, reasonMessages));
       error.status = response.status;
       error.retryAfter = Number(response.headers.get('Retry-After')) || 0;
-      error.reason = failure.reason || '';
-      error.details = failure.details || null;
+      error.reason = (data as FailureBody)?.reason || '';
+      error.details = (data as FailureBody)?.details || null;
       error.payload = data;
       throw error;
     }
@@ -97,9 +98,8 @@ export const apiRequest = async <T = unknown>(
   }
 
   const key = requestDedupeKey({ url, token, headers: mergedHeaders });
-  const inflight = inflightGetRequests.get(key);
-  if (inflight) {
-    return inflight as Promise<T>;
+  if (inflightGetRequests.has(key)) {
+    return inflightGetRequests.get(key) as Promise<T>;
   }
 
   const promise = runRequest().finally(() => {

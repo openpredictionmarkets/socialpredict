@@ -13,10 +13,8 @@ export const isRateLimited = (error: ApiError | null | undefined) => error?.stat
 // Only rate limits and dropped connections are worth retrying; a 4xx/5xx will fail the same way again.
 const shouldRetry = (failureCount: number, error: ApiError) => failureCount < 2 && (isRateLimited(error) || error instanceof TypeError);
 
-const retryDelay = (attempt: number, error: ApiError) => {
-  const retryAfter = error?.retryAfter ?? 0;
-  return retryAfter > 0 ? retryAfter * 1000 : 1200 * (attempt + 1);
-};
+// A missing retryAfter compares false, so the ! only lets the comparison typecheck.
+const retryDelay = (attempt: number, error: ApiError) => (error?.retryAfter! > 0 ? error.retryAfter! * 1000 : 1200 * (attempt + 1));
 
 export const createQueryClient = (overrides: DefaultOptions = {}) =>
   new QueryClient({
