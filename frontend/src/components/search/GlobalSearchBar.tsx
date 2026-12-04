@@ -2,11 +2,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import { searchMarkets } from '../../api/marketsApi';
 import Icon from '../ui/Icon';
 import LoadingSpinner from '../loaders/LoadingSpinner';
+import type { SearchMarketsResponse } from '../../api/types';
 
-const GlobalSearchBar = ({ onSearchResults, currentStatus, setIsSearching, tagSlug = '', className = '' }) => {
+export type SearchOutcome = SearchMarketsResponse | { error: string } | null;
+
+interface GlobalSearchBarProps {
+  onSearchResults: (results: SearchOutcome) => void;
+  currentStatus: string;
+  setIsSearching: (searching: boolean) => void;
+  tagSlug?: string;
+  className?: string;
+}
+
+const GlobalSearchBar = ({ onSearchResults, currentStatus, setIsSearching, tagSlug = '', className = '' }: GlobalSearchBarProps) => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const timeoutId = setTimeout(async () => {

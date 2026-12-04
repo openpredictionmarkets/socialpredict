@@ -1,6 +1,21 @@
 import React, { useEffect, useId, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import Icon from './Icon';
+import type { ReactNode, RefObject } from 'react';
+
+interface DialogProps {
+  open: boolean;
+  onClose?: () => void;
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  footer?: ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  variant?: 'dialog' | 'sheet';
+  initialFocusRef?: RefObject<HTMLElement | null>;
+  hideTitle?: boolean;
+  className?: string;
+}
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -24,8 +39,8 @@ const Dialog = ({
   initialFocusRef,
   hideTitle = false,
   className = '',
-}) => {
-  const panelRef = useRef(null);
+}: DialogProps) => {
+  const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const onCloseRef = useRef(onClose);
@@ -33,26 +48,26 @@ const Dialog = ({
 
   useEffect(() => {
     if (!open) return undefined;
-    const trigger = document.activeElement;
+    const trigger = document.activeElement as HTMLElement | null;
     const app = document.getElementById('root');
     app?.setAttribute('inert', '');
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
 
     const focusFirst = () => {
-      const target = initialFocusRef?.current || panelRef.current?.querySelector(FOCUSABLE) || panelRef.current;
+      const target = initialFocusRef?.current || panelRef.current?.querySelector<HTMLElement>(FOCUSABLE) || panelRef.current;
       target?.focus({ preventScroll: true });
     };
     const frame = requestAnimationFrame(focusFirst);
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current?.();
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
-      const nodes = [...panelRef.current.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null);
+      const nodes = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null);
       if (nodes.length === 0) {
         event.preventDefault();
         return;

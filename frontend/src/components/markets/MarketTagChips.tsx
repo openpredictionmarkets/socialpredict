@@ -1,6 +1,13 @@
 import React from 'react';
 import { TOPIC_TILE_CLASS } from './topics';
 
+export interface ChipTag {
+  slug?: string;
+  displayName?: string;
+  description?: string;
+  colorKey?: string;
+}
+
 
 export const MARKET_TAG_COLOR_OPTIONS = [
   { key: 'slate', label: 'Slate' },
@@ -15,12 +22,12 @@ export const MARKET_TAG_COLOR_OPTIONS = [
   { key: 'violet', label: 'Violet' },
 ];
 
-export const marketTagChipClassFor = (tag) => {
+export const marketTagChipClassFor = (tag: ChipTag | null | undefined) => {
   const key = String(tag?.colorKey || 'slate').toLowerCase();
   return TOPIC_TILE_CLASS[key] || TOPIC_TILE_CLASS.slate;
 };
 
-const MarketTagChips = ({ tags = [], className = '' }) => {
+const MarketTagChips = ({ tags = [], className = '' }: { tags?: ChipTag[] | null; className?: string }) => {
   const visibleTags = (tags || []).filter((tag) => tag?.slug || tag?.displayName);
   if (!visibleTags.length) {
     return null;

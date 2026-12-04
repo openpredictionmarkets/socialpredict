@@ -1,5 +1,6 @@
 import React from 'react';
 import Icon from '../../components/ui/Icon';
+import type { ReactNode } from 'react';
 
 const REPO = 'https://github.com/openpredictionmarkets/socialpredict';
 
@@ -9,7 +10,7 @@ const LINKS = [
   { href: `${REPO}/blob/main/README.md`, icon: 'layers', title: 'Run your own instance', detail: 'Deploy SocialPredict for your community.' },
 ];
 
-const Section = ({ title, children }) => (
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className='grid gap-2 border-t border-border-subtle pt-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-8'>
     <h2 className='text-body font-bold text-fg'>{title}</h2>
     <div className='space-y-3'>{children}</div>

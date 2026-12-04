@@ -2,27 +2,35 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
 
+export type ToastTone = 'success' | 'error' | 'info';
+
+interface ToastItem {
+  message: string;
+  tone: ToastTone;
+  id: string;
+}
+
 const TOAST_EVENT = 'socialpredict:toast';
 const DURATION_MS = 6000;
 
 // Page-level confirmations. Rendered outside #root so they stay readable while a dialog makes #root inert.
-export const toast = (message, { tone = 'success' } = {}) => {
+export const toast = (message: string, { tone = 'success' }: { tone?: ToastTone } = {}) => {
   window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { message, tone, id: `${Date.now()}-${Math.random()}` } }));
 };
 
-const TONES = {
+const TONES: Record<string, { icon: string; className: string }> = {
   success: { icon: 'check', className: 'text-yes' },
   error: { icon: 'alert', className: 'text-no' },
   info: { icon: 'info', className: 'text-info' },
 };
 
 export const ToastHost = () => {
-  const [items, setItems] = useState([]);
-  const dismiss = useCallback((id) => setItems((list) => list.filter((t) => t.id !== id)), []);
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const dismiss = useCallback((id: string) => setItems((list) => list.filter((t) => t.id !== id)), []);
 
   useEffect(() => {
-    const onToast = (event) => {
-      const item = event.detail;
+    const onToast = (event: Event) => {
+      const item = (event as CustomEvent<ToastItem>).detail;
       setItems((list) => [...list.slice(-2), item]);
       window.setTimeout(() => dismiss(item.id), DURATION_MS);
     };

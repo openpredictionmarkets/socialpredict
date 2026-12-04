@@ -4,6 +4,28 @@ import React, { Suspense, lazy, useState, useRef, useEffect } from 'react';
 const EmojiPicker = lazy(() => import('emoji-picker-react'));
 import Icon from '../ui/Icon';
 import { useTheme } from '../ui/ThemeProvider';
+import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react';
+import type { EmojiClickData, Theme } from 'emoji-picker-react';
+import type { CategoryConfig } from 'emoji-picker-react/dist/config/categoryConfig';
+
+// A real change event, or the minimal one built after an emoji is inserted.
+export interface EmojiInputChange {
+  target: { value: string; selectionStart?: number | null };
+}
+
+interface EmojiPickerInputProps {
+  value: string;
+  onChange: (event: EmojiInputChange) => void;
+  placeholder?: string;
+  className?: string;
+  type?: string;
+  maxLength?: number;
+  replaceValueOnEmojiSelect?: boolean;
+  id?: string;
+  'aria-describedby'?: string;
+}
+
+type TextField = HTMLInputElement | HTMLTextAreaElement;
 
 const EmojiPickerInput = ({ 
   value, 
@@ -14,20 +36,21 @@ const EmojiPickerInput = ({
   maxLength,
   replaceValueOnEmojiSelect = false,
   ...props 
-}) => {
+}: EmojiPickerInputProps) => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [cursorPosition, setCursorPosition] = useState(0);
-  const inputRef = useRef(null);
-  const pickerRef = useRef(null);
+  // One ref serves whichever of input or textarea renders; both have the selection API used here.
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const { theme } = useTheme() || {};
 
   // Handle clicking outside to close emoji picker
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const handleClickOutside = (event: globalThis.MouseEvent) => {
       if (
         pickerRef.current && 
-        !pickerRef.current.contains(event.target) &&
-        !event.target.closest('.emoji-picker-button')
+        !pickerRef.current.contains(event.target as Node) &&
+        !(event.target as HTMLElement).closest('.emoji-picker-button')
       ) {
         setShowEmojiPicker(false);
       }
@@ -42,22 +65,22 @@ const EmojiPickerInput = ({
     };
   }, [showEmojiPicker]);
 
-  // Track cursor position
-  const handleInputChange = (e) => {
-    setCursorPosition(e.target.selectionStart);
+  // Track cursor position. selectionStart is null only for input types without a caret, which are not used here.
+  const handleInputChange = (e: ChangeEvent<TextField>) => {
+    setCursorPosition(e.target.selectionStart as number);
     onChange(e);
   };
 
-  const handleInputClick = (e) => {
-    setCursorPosition(e.target.selectionStart);
+  const handleInputClick = (e: MouseEvent<TextField>) => {
+    setCursorPosition((e.target as TextField).selectionStart as number);
   };
 
-  const handleInputKeyUp = (e) => {
-    setCursorPosition(e.target.selectionStart);
+  const handleInputKeyUp = (e: KeyboardEvent<TextField>) => {
+    setCursorPosition((e.target as TextField).selectionStart as number);
   };
 
   // Handle emoji selection
-  const onEmojiClick = (emojiData) => {
+  const onEmojiClick = (emojiData: EmojiClickData) => {
     const emoji = emojiData.emoji;
     const safeValue = value || '';
     const newValue = replaceValueOnEmojiSelect
@@ -160,7 +183,7 @@ const EmojiPickerInput = ({
             onEmojiClick={onEmojiClick}
             width="min(320px, calc(100vw - 2rem))"
             height={400}
-            theme={theme === 'light' ? 'light' : 'dark'}
+            theme={(theme === 'light' ? 'light' : 'dark') as Theme}
             previewConfig={{
               showPreview: false
             }}
@@ -175,7 +198,8 @@ const EmojiPickerInput = ({
               'objects',
               'symbols',
               'flags'
-            ]}
+              // The picker merges category names (its UserCategoryConfig), but its props type only CategoryConfig objects.
+            ] as unknown as CategoryConfig[]}
           />
           </Suspense>
         </div>

@@ -2,21 +2,29 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../ui/Icon';
 import LoadingSpinner from '../loaders/LoadingSpinner';
+import type { ReactNode } from 'react';
+import type { Freshness } from '../../api/types';
 
-export const UserLink = ({ username, className = '' }) => (
+export interface ActivityColumn {
+  key: string;
+  label: ReactNode;
+  className?: string;
+}
+
+export const UserLink = ({ username, className = '' }: { username: string; className?: string }) => (
   <Link to={`/user/${username}`} className={`block truncate rounded-sm font-medium text-fg underline-offset-2 hover:underline ${className}`}>
     @{username}
   </Link>
 );
 
-export const OutcomeChip = ({ outcome, label }) => {
+export const OutcomeChip = ({ outcome, label }: { outcome?: string | null; label?: ReactNode }) => {
   const value = String(outcome || '').toUpperCase();
   const tone = value === 'YES' ? 'chip chip-yes' : value === 'NO' ? 'chip chip-no' : 'chip chip-neutral';
   return <span className={`${tone} max-w-full`}><span className='truncate'>{label || value || '—'}</span></span>;
 };
 
 // Plain semantic table; columns drop out at breakpoints via per-cell classes, so nothing scrolls sideways.
-export const ActivityTable = ({ caption, columns, children }) => (
+export const ActivityTable = ({ caption, columns, children }: { caption: ReactNode; columns: ActivityColumn[]; children?: ReactNode }) => (
   <table className='w-full table-fixed border-collapse text-body-sm'>
     <caption className='sr-only'>{caption}</caption>
     <thead>
@@ -32,9 +40,9 @@ export const ActivityTable = ({ caption, columns, children }) => (
   </table>
 );
 
-export const Cell = ({ className = '', children }) => <td className={`py-2.5 pr-3 align-middle last:pr-0 ${className}`}>{children}</td>;
+export const Cell = ({ className = '', children }: { className?: string; children?: ReactNode }) => <td className={`py-2.5 pr-3 align-middle last:pr-0 ${className}`}>{children}</td>;
 
-export const Pager = ({ page, hasNext, onPage, label }) =>
+export const Pager = ({ page, hasNext, onPage, label }: { page: number; hasNext: boolean; onPage: (page: number) => void; label: string }) =>
   page > 0 || hasNext ? (
     <nav aria-label={`${label} pages`} className='flex items-center justify-between gap-3 pt-3'>
       <span className='text-caption text-fg-muted tabular'>Page {page + 1}</span>
@@ -51,14 +59,22 @@ export const Pager = ({ page, hasNext, onPage, label }) =>
     </nav>
   ) : null;
 
-export const ActivityState = ({ loading, error, empty, emptyText, children }) => {
+interface ActivityStateProps {
+  loading?: boolean;
+  error?: ReactNode;
+  empty?: boolean;
+  emptyText?: ReactNode;
+  children?: ReactNode;
+}
+
+export const ActivityState = ({ loading, error, empty, emptyText, children }: ActivityStateProps) => {
   if (loading) return <LoadingSpinner label='Loading activity' />;
   if (error) return <p role='alert' className='py-8 text-center text-body-sm text-no'>{error}</p>;
   if (empty) return <p className='py-8 text-center text-body-sm text-fg-muted'>{emptyText}</p>;
   return children;
 };
 
-export const FreshnessNote = ({ freshness, what }) => {
+export const FreshnessNote = ({ freshness, what }: { freshness?: Pick<Freshness, 'generatedAt'> | null; what: ReactNode }) => {
   const at = freshness?.generatedAt ? new Date(freshness.generatedAt) : null;
   if (!at || Number.isNaN(at.getTime())) return null;
   return (

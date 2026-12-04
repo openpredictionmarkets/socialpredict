@@ -3,9 +3,40 @@ import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Too
 import Segmented from '../ui/Segmented';
 import { tokenColor, useTheme } from '../ui/ThemeProvider';
 import { formatDateTime, formatProbability } from '../../utils/format';
+import type { ChartPoint } from './ProbabilityChart';
+
+export interface ProbabilitySample {
+  timestamp: string | number | Date;
+  probability: number;
+}
+
+interface DataPoint {
+  x: Date;
+  y: number;
+}
+
+// Only the fields read here from what recharts passes to a custom tooltip.
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: ChartPoint }>;
+  sideLabel: string;
+}
+
+interface MarketChartProps {
+  data?: ProbabilitySample[] | null;
+  currentProbability?: number | null;
+  title?: string;
+  className?: string;
+  closeDateTime?: string | null;
+  yesLabel?: string;
+  noLabel?: string;
+  showHeader?: boolean;
+  compact?: boolean;
+  height?: number;
+}
 
 export const DAY = 24 * 60 * 60 * 1000;
-export const RANGES = [
+export const RANGES: Array<{ value: string; label: string; ms?: number }> = [
   { value: '1d', label: '1D', ms: DAY },
   { value: '1w', label: '1W', ms: 7 * DAY },
   { value: '1m', label: '1M', ms: 30 * DAY },
@@ -13,13 +44,19 @@ export const RANGES = [
 ];
 
 // Closed markets stop at the close date; open markets extend to now with the current probability.
-export const generateDataPoints = (data, currentProbability, closeDateTime, isInverse = false, now = new Date()) => {
-  let dataPoints = [];
+export const generateDataPoints = (
+  data: ProbabilitySample[] | null | undefined,
+  currentProbability: number | null | undefined,
+  closeDateTime: string | null | undefined,
+  isInverse = false,
+  now = new Date(),
+) => {
+  let dataPoints: DataPoint[] = [];
   const closeDate = closeDateTime ? new Date(closeDateTime) : null;
   const isMarketClosed = closeDate && closeDate <= now;
 
   if (data && Array.isArray(data)) {
-    const filteredData = isMarketClosed ? data.filter((item) => new Date(item.timestamp) <= closeDate) : data;
+    const filteredData = isMarketClosed ? data.filter((item) => new Date(item.timestamp) <= closeDate!) : data;
     dataPoints = filteredData.map((item) => ({
       x: new Date(item.timestamp),
       y: isInverse ? 1 - item.probability : item.probability,
@@ -42,7 +79,7 @@ export const generateDataPoints = (data, currentProbability, closeDateTime, isIn
 };
 
 // Clips points to a trailing window, carrying the last earlier value to the window start so the step line is continuous.
-export const clipToRange = (points, ms) => {
+export const clipToRange = (points: ChartPoint[], ms: number | undefined) => {
   if (!ms || points.length === 0) return points;
   const end = points[points.length - 1].t;
   const start = end - ms;
@@ -52,13 +89,13 @@ export const clipToRange = (points, ms) => {
   return [{ t: start, p: before[before.length - 1].p }, ...inside];
 };
 
-export const tickFormatter = (span) => {
-  const opts = span <= 2 * DAY ? { hour: '2-digit', minute: '2-digit' } : span <= 300 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' };
+export const tickFormatter = (span: number) => {
+  const opts: Intl.DateTimeFormatOptions = span <= 2 * DAY ? { hour: '2-digit', minute: '2-digit' } : span <= 300 * DAY ? { day: 'numeric', month: 'short' } : { month: 'short', year: '2-digit' };
   const fmt = new Intl.DateTimeFormat('en-GB', opts);
-  return (t) => fmt.format(new Date(t));
+  return (t: number) => fmt.format(new Date(t));
 };
 
-const ChartTooltip = ({ active, payload, sideLabel }) => {
+const ChartTooltip = ({ active, payload, sideLabel }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null;
   const { t, p } = payload[0].payload;
   return (
@@ -82,7 +119,7 @@ const MarketChart = ({
   showHeader = true,
   compact = false,
   height,
-}) => {
+}: MarketChartProps) => {
   const { theme } = useTheme();
   const [side, setSide] = useState('YES');
   const [range, setRange] = useState('all');

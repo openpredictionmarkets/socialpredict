@@ -13,6 +13,7 @@ import {
   sampleToPoint,
   toNumber,
 } from '../../pages/markets/discovery';
+import type { DiscoveryPin, MarketDetails, MarketDiscoveryReadModel, MarketGroupDetails, PinnedMarket } from '../../api/types';
 
 const W = 480;
 const H = 120;
@@ -28,7 +29,7 @@ const Gridlines = () => (
   </>
 );
 
-const SingleSparkline = ({ details }) => {
+const SingleSparkline = ({ details }: { details: MarketDetails }) => {
   const samples = chartSamplesFromDetails(details);
   const minTime = Math.min(...samples.map((s) => s.timestamp));
   const maxTime = Math.max(Math.max(...samples.map((s) => s.timestamp)), Date.now(), minTime + 1);
@@ -45,7 +46,7 @@ const SingleSparkline = ({ details }) => {
   );
 };
 
-const GroupSparkline = ({ groupDetails }) => {
+const GroupSparkline = ({ groupDetails }: { groupDetails?: MarketGroupDetails }) => {
   const answers = (groupDetails?.answers || []).slice(0, SERIES.length);
   const all = answers.flatMap(chartSamplesFromAnswer);
   const now = Date.now();
@@ -68,8 +69,8 @@ const GroupSparkline = ({ groupDetails }) => {
   );
 };
 
-const PinCard = ({ pin, details, groupDetails }) => {
-  const market = details.market || {};
+const PinCard = ({ pin, details, groupDetails }: PinnedMarket) => {
+  const market: Partial<MarketDetails['market']> = details.market || {};
   const marketId = market.id || pin.marketId;
   const group = market.marketGroup || null;
   const answers = group?.id ? (groupDetails?.answers || []).slice(0, SERIES.length) : [];
@@ -115,19 +116,19 @@ const PinCard = ({ pin, details, groupDetails }) => {
 
 // The pinned read model ships an empty probability history, which would show the
 // initial probability instead of the current one, so fill it from market details.
-const withProbabilityHistory = async ({ pin, details, groupDetails }) => {
+const withProbabilityHistory = async ({ pin, details, groupDetails }: PinnedMarket): Promise<PinnedMarket> => {
   const id = details.market?.id;
   if (groupDetails || !id || details.probabilityChanges?.length) return { pin, details, groupDetails };
   try {
-    const full = await apiRequest(`/v0/markets/${id}`, { fallbackMessage: 'Failed to load market' });
+    const full = await apiRequest<MarketDetails>(`/v0/markets/${id}`, { fallbackMessage: 'Failed to load market' });
     return { pin, details: { ...details, probabilityChanges: full?.probabilityChanges || [] }, groupDetails };
   } catch {
     return { pin, details, groupDetails };
   }
 };
 
-const FeaturedMarketPins = ({ marketPins = [], discoverySlug = 'markets' }) => {
-  const [pinned, setPinned] = useState([]);
+const FeaturedMarketPins = ({ marketPins = [], discoverySlug = 'markets' }: { marketPins?: DiscoveryPin[]; discoverySlug?: string }) => {
+  const [pinned, setPinned] = useState<PinnedMarket[]>([]);
   const pinKey = marketPins.map((p) => `${p.id || ''}:${p.marketId || ''}:${p.sortOrder || ''}`).join('|');
 
   useEffect(() => {
@@ -138,7 +139,7 @@ const FeaturedMarketPins = ({ marketPins = [], discoverySlug = 'markets' }) => {
         ignore = true;
       };
     }
-    apiRequest(`/v0/read/market-discovery/${encodeURIComponent(discoverySlug || 'markets')}?limit=1&offset=0`, {
+    apiRequest<MarketDiscoveryReadModel>(`/v0/read/market-discovery/${encodeURIComponent(discoverySlug || 'markets')}?limit=1&offset=0`, {
       fallbackMessage: 'Failed to load pinned market read model',
     })
       .then((data) => {

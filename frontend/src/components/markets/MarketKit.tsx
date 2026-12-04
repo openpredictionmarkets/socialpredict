@@ -7,14 +7,23 @@ import { backgroundJson } from '../../api/backgroundFetch';
 import { queryKeys } from '../../api/queryKeys';
 import { normalizeProbabilityChanges } from '../../pages/markets/discovery';
 import { TOPIC_TILE_CLASS } from './topics';
+import type { RefObject } from 'react';
+import type { QueryFunctionContext, UseQueryResult } from '@tanstack/react-query';
+import type { LabelSource } from '../../utils/labelMapping';
+import type { LooseDetails } from '../../pages/markets/discovery';
+import type { ChartPoint } from '../charts/ProbabilityChart';
+import type { Topic } from './topics';
 
-export const pct = (p) => `${Math.round((Number(p) || 0) * 100)}%`;
+// GET /v0/markets/:id, enveloped or bare.
+type DetailsBody = NonNullable<LooseDetails> & { result?: LooseDetails };
+
+export const pct = (p: unknown) => `${Math.round((Number(p) || 0) * 100)}%`;
 
 // User-entered outcome labels sometimes carry pictographs ("BULL 🚀"); buttons show the words only.
-export const yesText = (market) => getMarketLabels(market).yes;
-export const noText = (market) => getMarketLabels(market).no;
+export const yesText = (market: LabelSource) => getMarketLabels(market).yes;
+export const noText = (market: LabelSource) => getMarketLabels(market).no;
 
-export const TopicTile = ({ topic, size = 40, className = '' }) => (
+export const TopicTile = ({ topic, size = 40, className = '' }: { topic: Pick<Topic, 'hue' | 'icon'>; size?: number; className?: string }) => (
   <span
     className={`inline-flex shrink-0 items-center justify-center ${size >= 56 ? 'rounded-2xl' : size >= 40 ? 'rounded-md' : 'rounded-sm'} ${TOPIC_TILE_CLASS[topic.hue] || TOPIC_TILE_CLASS.slate} ${className}`}
     style={{ width: size, height: size }}
@@ -25,7 +34,7 @@ export const TopicTile = ({ topic, size = 40, className = '' }) => (
 );
 
 // Semicircle gauge; the number sits on the arc's baseline and the label below it.
-export const ChanceGauge = ({ p, label = 'chance' }) => {
+export const ChanceGauge = ({ p, label = 'chance' }: { p: number; label?: string }) => {
   const len = Math.PI * 26;
   const tone = p >= 0.5 ? 'rgb(var(--yes))' : 'rgb(var(--no))';
   return (
@@ -40,7 +49,7 @@ export const ChanceGauge = ({ p, label = 'chance' }) => {
   );
 };
 
-export const PointChange = ({ value, suffix = '', className = '' }) => {
+export const PointChange = ({ value, suffix = '', className = '' }: { value: number | null | undefined; suffix?: string; className?: string }) => {
   if (value === null || value === undefined || Number.isNaN(value)) return null;
   if (value === 0) return <span className={`text-[13px] font-semibold tabular-nums text-fg-muted ${className}`}>0{suffix}</span>;
   const up = value > 0;
@@ -54,7 +63,14 @@ export const PointChange = ({ value, suffix = '', className = '' }) => {
   );
 };
 
-export const Sparkline = ({ history, height = 40, color = 'rgb(var(--yes))', className = '' }) => {
+interface SparklineProps {
+  history?: ChartPoint[] | null;
+  height?: number;
+  color?: string;
+  className?: string;
+}
+
+export const Sparkline = ({ history, height = 40, color = 'rgb(var(--yes))', className = '' }: SparklineProps) => {
   const id = useId().replace(/:/g, '');
   const d = useMemo(() => {
     if (!history || history.length < 2) return null;
@@ -84,9 +100,9 @@ export const Sparkline = ({ history, height = 40, color = 'rgb(var(--yes))', cla
 // The market list carries no history, so each sparkline needs the market's detail request.
 // One cached query per market, made once a card is on screen; a trade on the market invalidates it.
 
-export const historyFromDetails = (details) => {
+export const historyFromDetails = (details: LooseDetails): ChartPoint[] => {
   const changes = normalizeProbabilityChanges(details?.probabilityChanges ?? details?.ProbabilityChanges)
-    .map((c) => ({ t: new Date(c.timestamp).getTime(), p: Number(c.probability) }))
+    .map((c) => ({ t: new Date(c.timestamp!).getTime(), p: Number(c.probability) }))
     .filter((c) => Number.isFinite(c.t) && Number.isFinite(c.p));
   const created = new Date(details?.market?.createdAt || Date.now()).getTime();
   const initial = Number(details?.market?.initialProbability ?? 0.5);
@@ -94,16 +110,16 @@ export const historyFromDetails = (details) => {
   return series.length > 1 ? [...series, { t: Date.now(), p: series[series.length - 1].p }] : series;
 };
 
-const historyQuery = (marketId, enabled) => ({
+const historyQuery = (marketId: string, enabled: boolean) => ({
   queryKey: queryKeys.marketHistory(marketId),
-  queryFn: ({ signal }) => backgroundJson(`${API_URL}/v0/markets/${marketId}`, { signal }).then((body) => historyFromDetails(body?.result ?? body)),
+  queryFn: ({ signal }: QueryFunctionContext) => backgroundJson<DetailsBody | null>(`${API_URL}/v0/markets/${marketId}`, { signal }).then((body) => historyFromDetails(body?.result ?? body)),
   enabled,
   staleTime: 60_000,
   retry: false,
 });
 
-export const useInView = (rootMargin = '200px') => {
-  const ref = useRef(null);
+export const useInView = <T extends Element = HTMLDivElement>(rootMargin = '200px'): [RefObject<T>, boolean] => {
+  const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const node = ref.current;
@@ -120,18 +136,18 @@ export const useInView = (rootMargin = '200px') => {
 };
 
 // { [marketId]: history } for the ids whose history has loaded.
-export const useHistories = (ids, enabled = true) => {
+export const useHistories = (ids: Array<string | number> | null | undefined, enabled = true) => {
   const key = (ids || []).join(',');
   const list = useMemo(() => (key ? key.split(',') : []), [key]);
   const combine = useCallback(
-    (results) => Object.fromEntries(results.flatMap((r, i) => (r.data ? [[list[i], r.data]] : []))),
+    (results: UseQueryResult<ChartPoint[]>[]): Record<string, ChartPoint[]> => Object.fromEntries(results.flatMap((r, i) => (r.data ? [[list[i], r.data]] : []))),
     [list]
   );
   return useQueries({ queries: list.map((id) => historyQuery(id, enabled)), combine });
 };
 
 // Points moved over the window (default 7 days), from a {t,p} history.
-export const changeOver = (history, ms = 7 * 86400000) => {
+export const changeOver = (history: ChartPoint[] | null | undefined, ms = 7 * 86400000) => {
   if (!history || history.length < 2) return null;
   const now = history[history.length - 1];
   const cutoff = now.t - ms;

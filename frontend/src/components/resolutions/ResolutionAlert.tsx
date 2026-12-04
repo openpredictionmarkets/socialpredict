@@ -1,6 +1,13 @@
 import React from 'react';
 import Icon from '../ui/Icon';
 import { getResolvedText } from '../../utils/labelMapping';
+import type { LabelSource } from '../../utils/labelMapping';
+
+interface ResolutionAlertProps {
+  isResolved?: boolean;
+  resolutionResult?: string | null;
+  market?: LabelSource;
+}
 
 const TONES = {
   YES: 'border-yes/40 bg-yes-subtle',
@@ -8,7 +15,7 @@ const TONES = {
   NA: 'border-border-subtle bg-surface-2',
 };
 
-const ResolutionAlert = ({ isResolved, resolutionResult, market }) => {
+const ResolutionAlert = ({ isResolved, resolutionResult, market }: ResolutionAlertProps) => {
   if (!isResolved) return null;
   const result = String(resolutionResult || '').toUpperCase();
   const tone = result === 'YES' ? 'YES' : result === 'NO' ? 'NO' : 'NA';

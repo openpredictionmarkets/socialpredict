@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { QueryKey } from '@tanstack/react-query';
 import { invalidateAfterTrade, queryKeys } from '../api/queryKeys';
 import { createTestQueryClient } from './queryWrapper';
 
@@ -19,7 +20,7 @@ describe('invalidateAfterTrade', () => {
 
     await invalidateAfterTrade(client, { marketId: 7, groupId: 1, username: 'alice' });
 
-    const stale = (key) => client.getQueryState(key).isInvalidated;
+    const stale = (key: QueryKey) => client.getQueryState(key)!.isInvalidated;
     expect([keys.details, keys.history, keys.bets, keys.group, keys.credit, keys.feed].map(stale)).toEqual([true, true, true, true, true, true]);
     expect(stale(keys.otherMarket)).toBe(false);
     expect(stale(keys.otherUser)).toBe(false);
