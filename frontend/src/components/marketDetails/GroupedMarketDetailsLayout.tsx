@@ -28,7 +28,6 @@ import { topicForMarket } from '../markets/topics';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import { openLogin } from '../modals/login/LoginModal';
 import { resolveMarketGroup } from '../modals/resolution/ResolveUtils';
-import { getJson } from '../../api/queryFetch';
 import { invalidateAfterResolve, queryKeys } from '../../api/queryKeys';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
 import {
@@ -38,6 +37,7 @@ import {
   selectGroup,
   toNumber,
 } from './grouped/groupAnswers';
+import { groupDataQuery } from './grouped/groupDataQuery';
 import { GroupedResolutionAlert } from './grouped/GroupedResolutionAlert';
 import { GroupedTradePanel } from './grouped/GroupedTradePanel';
 import { GroupedAboutPanel } from './grouped/GroupedAboutPanel';
@@ -48,7 +48,7 @@ import type { ComponentProps } from 'react';
 import type { Creator, MarketGroup } from '../../api/types';
 import type { AnswerResolution, GroupResolveMode } from '../marketGroups/GroupedResolveDialog';
 import type { NormalizedCreator, NormalizedMarket, NormalizedMarketGroupLink } from '../../hooks/useMarketDetails';
-import type { GroupDetailsBody, Side } from './grouped/groupAnswers';
+import type { Side } from './grouped/groupAnswers';
 
 type DetailStatus = ComponentProps<typeof ClosedTicket>['status'];
 
@@ -66,17 +66,7 @@ interface GroupedMarketDetailsLayoutProps {
 export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket, creator, isLoggedIn, token, username, usertype, moderatorStatus }: GroupedMarketDetailsLayoutProps) {
   const { frontendConfig } = useFrontendConfig();
   const queryClient = useQueryClient();
-  const groupQuery = useQuery({
-    queryKey: queryKeys.groupData(marketGroup?.id),
-    queryFn: ({ signal }) =>
-      getJson<GroupDetailsBody>(`/v0/market-groups/${marketGroup.id}`, {
-        signal,
-        reasonMessages: { RATE_LIMITED: 'Grouped market details are loading. Wait a moment and try again.' },
-        fallbackMessage: 'Failed to fetch market group details.',
-      }),
-    select: selectGroup,
-    enabled: Boolean(marketGroup?.id),
-  });
+  const groupQuery = useQuery({ ...groupDataQuery(marketGroup?.id), select: selectGroup });
   const groupData = groupQuery.data ?? null;
   const answers = groupQuery.data?.answers ?? EMPTY_ANSWERS;
   const loading = groupQuery.isPending;

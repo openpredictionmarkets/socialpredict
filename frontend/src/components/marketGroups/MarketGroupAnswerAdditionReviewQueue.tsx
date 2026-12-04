@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { invalidateAfterReview, queryKeys } from '../../api/queryKeys';
 import { Link } from 'react-router';
 import LoadingSpinner from '../loaders/LoadingSpinner';
 import { CHIP_CLASS } from '../ui/Market';
@@ -7,7 +9,7 @@ import {
   listMarketGroupAnswerAdditionsForReview,
   reviewMarketGroupAnswerAdditionForSteward,
 } from '../../api/marketsApi';
-import type { ApiError, MarketGroup, MarketGroupAnswerAddition } from '../../api/types';
+import type { MarketGroup, MarketGroupAnswerAddition } from '../../api/types';
 
 interface ReviewQueueProps {
   token?: string | null;
@@ -18,22 +20,6 @@ interface ReviewQueueProps {
 }
 
 const statusLabel = (status: string | null | undefined) => String(status || 'pending').toLowerCase();
-const rateLimitRetryDelayMs = 1200;
-const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-const isRateLimitError = (err: ApiError | null | undefined) => err?.status === 429 || err?.reason === 'RATE_LIMITED';
-
-const withRateLimitRetry = async <T,>(request: () => Promise<T>): Promise<T> => {
-  try {
-    return await request();
-  } catch (err) {
-    if (!isRateLimitError(err as ApiError)) {
-      throw err;
-    }
-    await wait(rateLimitRetryDelayMs);
-    return request();
-  }
-};
-
 export default function MarketGroupAnswerAdditionReviewQueue({
   token,
   groupId = '',
@@ -41,43 +27,24 @@ export default function MarketGroupAnswerAdditionReviewQueue({
   emptyMessage = '',
   onReviewed,
 }: ReviewQueueProps) {
-  const [additions, setAdditions] = useState<MarketGroupAnswerAddition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [busyAdditionId, setBusyAdditionId] = useState<number | null>(null);
   const [reasonById, setReasonById] = useState<Record<number, string>>({});
   const normalizedStatus = statusLabel(status);
   const canReview = normalizedStatus === 'pending';
 
-  const loadAdditions = async () => {
-    if (!token) {
-      setAdditions([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const data = await withRateLimitRetry(() => listMarketGroupAnswerAdditionsForReview({
-        groupId,
-        token,
-        status: normalizedStatus,
-        limit: 100,
-      }));
-      setAdditions(data.additions || []);
-    } catch (err) {
-      setError((err as Error).message || 'Unable to load grouped answer options.');
-      setAdditions([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadAdditions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupId, normalizedStatus, token]);
+  // Loaded fresh on each visit; rate limits are retried by the query client.
+  const query = useQuery({
+    queryKey: queryKeys.stewardAnswerAdditions(groupId, normalizedStatus),
+    queryFn: () => listMarketGroupAnswerAdditionsForReview({ groupId, token, status: normalizedStatus, limit: 100 }),
+    enabled: Boolean(token),
+    staleTime: 0,
+  });
+  const additions = (!query.isError && query.data?.additions) || [];
+  const loading = query.isFetching;
+  const error = actionError || (query.isError ? query.error.message || 'Unable to load grouped answer options.' : '');
 
   const updateReason = (additionId: number, reason: string) => {
     setReasonById((current) => ({
@@ -89,12 +56,12 @@ export default function MarketGroupAnswerAdditionReviewQueue({
   const reviewAddition = async (addition: MarketGroupAnswerAddition, nextStatus: 'approved' | 'rejected') => {
     const reason = String(reasonById[addition.id] || '').trim();
     if (nextStatus === 'rejected' && !reason) {
-      setError('A rejection reason is required.');
+      setActionError('A rejection reason is required.');
       return;
     }
 
     setBusyAdditionId(addition.id);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       await reviewMarketGroupAnswerAdditionForSteward({
@@ -106,12 +73,14 @@ export default function MarketGroupAnswerAdditionReviewQueue({
       });
       updateReason(addition.id, '');
       setSuccessMessage(`Answer option "${addition.answerLabel}" ${nextStatus}.`);
-      await loadAdditions();
+      // This queue, the admin queues and profile lists; onReviewed refreshes the group itself.
+      await invalidateAfterReview(queryClient, { usernames: [addition.proposedBy] });
+      if (nextStatus === 'approved') queryClient.invalidateQueries({ queryKey: queryKeys.feeds(), refetchType: 'none' });
       if (onReviewed) {
         onReviewed();
       }
     } catch (err) {
-      setError((err as Error).message || 'Unable to review grouped answer option.');
+      setActionError((err as Error).message || 'Unable to review grouped answer option.');
     } finally {
       setBusyAdditionId(null);
     }

@@ -1,54 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { CHIP_CLASS } from '../../components/ui/Market';
 import { InlineAlert } from '../../components/trade/TradeFields';
 import { EmptyState } from '../../components/markets/MarketList';
-import { getMarketGroupDetails } from '../../api/marketsApi';
-import type { MarketGroup, MarketGroupDetails as GroupDetails } from '../../api/types';
+import { groupDataQuery } from '../../components/marketDetails/grouped/groupDataQuery';
+import type { MarketGroup } from '../../api/types';
 
 function MarketGroupDetails() {
   // Only mounted on /markets/group/:groupId, so the param is always present (v7 types it string | undefined).
   const { groupId } = useParams() as { groupId: string };
   const { search } = useLocation();
-  const [groupData, setGroupData] = useState<GroupDetails | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const groupQuery = useQuery(groupDataQuery(groupId));
+  const groupData = groupQuery.data ?? null;
 
-  useEffect(() => {
-    let ignore = false;
-
-    const loadGroup = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const data = await getMarketGroupDetails(groupId);
-        if (!ignore) {
-          setGroupData(data);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Failed to load market group.');
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadGroup();
-    return () => {
-      ignore = true;
-    };
-  }, [groupId]);
-
-  if (loading) {
+  if (groupQuery.isPending) {
     return <LoadingSpinner label='Loading market' />;
   }
 
-  if (error) {
-    return <InlineAlert>{error}</InlineAlert>;
+  if (groupQuery.isError && !groupData) {
+    return <InlineAlert>{groupQuery.error.message || 'Failed to load market group.'}</InlineAlert>;
   }
 
   const group: Partial<MarketGroup> = groupData?.group || {};

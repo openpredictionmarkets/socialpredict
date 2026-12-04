@@ -117,19 +117,6 @@ export const createMarketGroup = async (marketGroupData: CreateMarketGroupReques
     });
 };
 
-export const getMarketGroupDetails = async (groupId: Id) => {
-    if (!groupId) {
-        throw new Error('Market group ID is required');
-    }
-
-    return apiRequest<MarketGroupDetails>(`/v0/market-groups/${groupId}`, {
-        reasonMessages: {
-            RATE_LIMITED: 'Grouped market details are loading. Wait a moment and try again.',
-        },
-        fallbackMessage: 'Failed to fetch market group details.',
-    });
-};
-
 export const proposeMarketGroupAnswerAddition = async ({ groupId, token, answerLabel }: { groupId: Id; token?: string | null; answerLabel: string }) => {
     const normalizedAnswerLabel = String(answerLabel || '').trim();
     if (!groupId) {
