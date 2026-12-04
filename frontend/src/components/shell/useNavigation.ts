@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../helpers/AuthContent';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
-import { getPendingAdminReviewCounts, totalPendingReviewCount } from '../../api/adminReviewCountsApi';
-import type { PendingAdminReviewCounts } from '../../api/adminReviewCountsApi';
+import { reviewCountsQuery, totalPendingReviewCount } from '../../api/adminReviewCountsApi';
 import type { AuthContextValue } from '../../helpers/AuthContent';
 
 export interface NavItem {
@@ -17,42 +16,14 @@ export interface NavItem {
 
 type ReviewCountInput = Pick<AuthContextValue, 'isLoggedIn' | 'usertype' | 'token' | 'changePasswordNeeded'>;
 
+// The review page polls the counts itself; elsewhere the nav does. Both read the same cached query.
 const usePendingReviewCount = ({ isLoggedIn, usertype, token, changePasswordNeeded }: ReviewCountInput) => {
   const location = useLocation();
-  const [count, setCount] = useState(0);
+  const isAdmin = isLoggedIn && usertype === 'ADMIN' && !changePasswordNeeded;
   const reviewPageOwnsCounts =
     usertype === 'ADMIN' && (location.pathname === '/admin' || location.pathname.startsWith('/admin/markets'));
-
-  useEffect(() => {
-    const onCounts = (event: Event) => setCount(totalPendingReviewCount((event as CustomEvent<PendingAdminReviewCounts>).detail));
-    window.addEventListener('socialpredict:admin-review-counts', onCounts);
-    return () => window.removeEventListener('socialpredict:admin-review-counts', onCounts);
-  }, []);
-
-  useEffect(() => {
-    if (reviewPageOwnsCounts) return undefined;
-    if (!isLoggedIn || usertype !== 'ADMIN' || !token || changePasswordNeeded) {
-      setCount(0);
-      return undefined;
-    }
-    let ignore = false;
-    const load = async () => {
-      try {
-        const counts = await getPendingAdminReviewCounts({ token });
-        if (!ignore) setCount(totalPendingReviewCount(counts));
-      } catch {
-        if (!ignore) setCount(0);
-      }
-    };
-    load();
-    const id = window.setInterval(load, 60000);
-    return () => {
-      ignore = true;
-      window.clearInterval(id);
-    };
-  }, [isLoggedIn, usertype, token, changePasswordNeeded, reviewPageOwnsCounts]);
-
-  return count;
+  const query = useQuery(reviewCountsQuery(token, isAdmin && !reviewPageOwnsCounts));
+  return isAdmin && token && !query.isError ? totalPendingReviewCount(query.data) : 0;
 };
 
 /**

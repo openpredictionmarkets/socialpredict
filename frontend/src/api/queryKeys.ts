@@ -35,8 +35,18 @@ export const queryKeys = {
   financial: (username: Username): QueryKey => ['user', username, 'financial'],
   ownedMarkets: (username: Username, page: number): QueryKey => ['user', username, 'owned', page],
 
+  // The governance lists a moderator sees on their own profile.
+  profileLifecycle: (username: Username, params: object): QueryKey => ['user', username, 'lifecycle', params],
+  profileChanges: (username: Username, params: object): QueryKey => ['user', username, 'changes', params],
+  stewardAnswerAdditions: (groupId: Id, status: string): QueryKey => ['answer-additions', String(groupId), status],
+
   stats: (): QueryKey => ['stats'],
   admin: (...parts: string[]): QueryKey => ['admin', ...parts],
+  // Every admin review queue and the pending counts sit under ['admin', 'review'].
+  reviewCounts: (): QueryKey => ['admin', 'review', 'counts'],
+  reviewQueue: (resource: string, params: object): QueryKey => ['admin', 'review', resource, params],
+  governanceSettings: (): QueryKey => ['admin', 'governance'],
+  adminUsers: (params: object): QueryKey => ['admin', 'users', params],
 };
 
 // After a buy or sell: the market (and its group), the trader's balances, and any list showing prices.
@@ -68,4 +78,26 @@ export const invalidateAfterCreate = (client: QueryClient, { username }: Invalid
   Promise.all([
     username && client.invalidateQueries({ queryKey: queryKeys.user(username) }),
     client.invalidateQueries({ queryKey: queryKeys.feeds() }),
+  ]);
+
+interface ReviewTarget {
+  marketIds?: Array<Id | null | undefined>;
+  groupId?: Id | null;
+  usernames?: Array<string | null | undefined>;
+  feeds?: boolean;
+}
+
+const isGovernanceList = (key: QueryKey) => key[2] === 'lifecycle' || key[2] === 'changes';
+
+// After a review decision: every review queue and pending count, the profile and steward governance lists,
+// and the public views of whatever the decision changed.
+export const invalidateAfterReview = (client: QueryClient, { marketIds = [], groupId, usernames = [], feeds = false }: ReviewTarget) =>
+  Promise.all([
+    client.invalidateQueries({ queryKey: ['admin', 'review'] }),
+    client.invalidateQueries({ queryKey: ['answer-additions'] }),
+    client.invalidateQueries({ queryKey: ['user'], predicate: (query) => isGovernanceList(query.queryKey) }),
+    ...marketIds.filter((id) => id != null).map((id) => client.invalidateQueries({ queryKey: queryKeys.market(id!) })),
+    groupId != null && client.invalidateQueries({ queryKey: queryKeys.group(groupId) }),
+    ...usernames.filter(Boolean).map((username) => client.invalidateQueries({ queryKey: queryKeys.user(username) })),
+    feeds && client.invalidateQueries({ queryKey: queryKeys.feeds() }),
   ]);

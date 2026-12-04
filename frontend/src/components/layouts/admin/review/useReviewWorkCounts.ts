@@ -1,40 +1,19 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../../../helpers/AuthContent';
-import { emptyPendingAdminReviewCounts, getPendingAdminReviewCounts } from '../../../../api/adminReviewCountsApi';
+import { emptyPendingAdminReviewCounts, reviewCountsQuery } from '../../../../api/adminReviewCountsApi';
 
+// The counts wait 1.5 s so the open queue's own requests go first.
 export const useReviewWorkCounts = () => {
   const { token } = useAuth();
-  const [counts, setCounts] = useState(emptyPendingAdminReviewCounts);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!token) {
-      setCounts(emptyPendingAdminReviewCounts);
-      return undefined;
-    }
+    const timeoutId = window.setTimeout(() => setReady(true), 1500);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
-    let ignore = false;
-    const loadCounts = async () => {
-      try {
-        const nextCounts = await getPendingAdminReviewCounts({ token });
-        if (ignore) return;
-        setCounts(nextCounts);
-        window.dispatchEvent(new CustomEvent('socialpredict:admin-review-counts', { detail: nextCounts }));
-      } catch {
-        if (!ignore) {
-          setCounts(emptyPendingAdminReviewCounts);
-          window.dispatchEvent(new CustomEvent('socialpredict:admin-review-counts', { detail: emptyPendingAdminReviewCounts }));
-        }
-      }
-    };
-
-    const initialTimeoutId = window.setTimeout(loadCounts, 1500);
-    const intervalId = window.setInterval(loadCounts, 60000);
-    return () => {
-      ignore = true;
-      window.clearTimeout(initialTimeoutId);
-      window.clearInterval(intervalId);
-    };
-  }, [token]);
-
-  return counts;
+  const query = useQuery(reviewCountsQuery(token, ready));
+  if (!token || query.isError) return emptyPendingAdminReviewCounts;
+  return query.data ?? emptyPendingAdminReviewCounts;
 };

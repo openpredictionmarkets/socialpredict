@@ -1,6 +1,8 @@
+import { queryOptions } from '@tanstack/react-query';
 import { listAdminLifecycleMarkets } from './lifecycleMarketsApi';
 import { listAdminMarketDescriptionAmendments } from './marketDescriptionAmendmentsApi';
 import { listAdminMarketGroupAnswerAdditions } from './moderationApi';
+import { queryKeys } from './queryKeys';
 
 export interface PendingAdminReviewCounts {
   pendingMarkets: number;
@@ -20,50 +22,22 @@ export const totalPendingReviewCount = (counts: PendingAdminReviewCounts | null 
   Number(counts?.pendingAnswers || 0)
 );
 
-const countCacheTTL = 10000;
-let cachedToken = '';
-let cachedAt = 0;
-let cachedCounts = emptyPendingAdminReviewCounts;
-let inflightCountsRequest: Promise<PendingAdminReviewCounts> | null = null;
+const fetchPendingAdminReviewCounts = (token: string | null | undefined) => Promise.all([
+  listAdminLifecycleMarkets({ token, status: 'proposed', limit: 1, offset: 0 }),
+  listAdminMarketDescriptionAmendments({ token, status: 'pending', limit: 1, offset: 0 }),
+  listAdminMarketGroupAnswerAdditions({ token, status: 'pending', limit: 1, offset: 0 }),
+]).then(([marketsResult, amendmentsResult, answersResult]) => ({
+  pendingMarkets: Number(marketsResult.total ?? marketsResult.markets?.length ?? 0),
+  pendingAmendments: Number(amendmentsResult.total ?? amendmentsResult.amendments?.length ?? 0),
+  pendingAnswers: Number(answersResult.total ?? answersResult.additions?.length ?? 0),
+}));
 
-export const clearPendingAdminReviewCountsCache = () => {
-  cachedToken = '';
-  cachedAt = 0;
-  cachedCounts = emptyPendingAdminReviewCounts;
-  inflightCountsRequest = null;
-};
-
-export const getPendingAdminReviewCounts = async ({ token, force = false }: { token: string | null | undefined; force?: boolean }) => {
-  if (!token) {
-    return emptyPendingAdminReviewCounts;
-  }
-
-  const now = Date.now();
-  if (!force && cachedToken === token && now - cachedAt < countCacheTTL) {
-    return cachedCounts;
-  }
-
-  if (!force && inflightCountsRequest) {
-    return inflightCountsRequest;
-  }
-
-  inflightCountsRequest = Promise.all([
-    listAdminLifecycleMarkets({ token, status: 'proposed', limit: 1, offset: 0 }),
-    listAdminMarketDescriptionAmendments({ token, status: 'pending', limit: 1, offset: 0 }),
-    listAdminMarketGroupAnswerAdditions({ token, status: 'pending', limit: 1, offset: 0 }),
-  ]).then(([marketsResult, amendmentsResult, answersResult]) => {
-    const nextCounts = {
-      pendingMarkets: Number(marketsResult.total ?? marketsResult.markets?.length ?? 0),
-      pendingAmendments: Number(amendmentsResult.total ?? amendmentsResult.amendments?.length ?? 0),
-      pendingAnswers: Number(answersResult.total ?? answersResult.additions?.length ?? 0),
-    };
-    cachedToken = token;
-    cachedAt = Date.now();
-    cachedCounts = nextCounts;
-    return nextCounts;
-  }).finally(() => {
-    inflightCountsRequest = null;
-  });
-
-  return inflightCountsRequest;
-};
+// Shared by the nav badge and the review page tabs. Polls once a minute; a failure shows zero until the next poll.
+export const reviewCountsQuery = (token: string | null | undefined, enabled: boolean) => queryOptions({
+  queryKey: queryKeys.reviewCounts(),
+  queryFn: () => fetchPendingAdminReviewCounts(token),
+  enabled: Boolean(token) && enabled,
+  staleTime: 10_000,
+  refetchInterval: 60_000,
+  retry: false,
+});
