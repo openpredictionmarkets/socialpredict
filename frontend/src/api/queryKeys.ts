@@ -79,6 +79,8 @@ export const invalidateAfterCreate = (client: QueryClient, { username }: Invalid
   Promise.all([
     username && client.invalidateQueries({ queryKey: queryKeys.user(username) }),
     client.invalidateQueries({ queryKey: queryKeys.feeds() }),
+    // A moderator's proposal waits in the admin queue; the admin loads it on the next visit.
+    client.invalidateQueries({ queryKey: ['admin', 'review'], refetchType: 'none' }),
   ]);
 
 interface ReviewTarget {
@@ -92,6 +94,15 @@ const isGovernanceList = (key: QueryKey) => key[2] === 'lifecycle' || key[2] ===
 
 // After a review decision: every review queue and pending count, the profile and steward governance lists,
 // and the public views of whatever the decision changed.
+// A new proposal (answer option or amendment) waits in the review queues, the badge counts and the proposer's profile.
+// Marked stale only: the page that submitted it shows none of them, and the next visit loads them fresh.
+export const markProposalQueuesStale = (client: QueryClient) =>
+  Promise.all([
+    client.invalidateQueries({ queryKey: ['admin', 'review'], refetchType: 'none' }),
+    client.invalidateQueries({ queryKey: ['answer-additions'], refetchType: 'none' }),
+    client.invalidateQueries({ queryKey: ['user'], predicate: (query) => isGovernanceList(query.queryKey), refetchType: 'none' }),
+  ]);
+
 export const invalidateAfterReview = (client: QueryClient, { marketIds = [], groupId, usernames = [], feeds = false }: ReviewTarget) =>
   Promise.all([
     client.invalidateQueries({ queryKey: ['admin', 'review'] }),

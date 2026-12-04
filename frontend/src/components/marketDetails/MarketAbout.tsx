@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import MarkdownLite from '../markdown/MarkdownLite';
 import Icon from '../ui/Icon';
 import { InlineAlert } from '../trade/TradeFields';
+import { useQueryClient } from '@tanstack/react-query';
+import { markProposalQueuesStale } from '../../api/queryKeys';
 import { proposeMarketDescriptionAmendment } from '../../api/marketDescriptionAmendmentsApi';
 import { formatDateTime } from '../../utils/format';
 import type { FormEvent } from 'react';
@@ -26,6 +28,7 @@ const AmendmentForm = ({ token, marketId }: { token: Token; marketId: string | n
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const queryClient = useQueryClient();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -34,6 +37,7 @@ const AmendmentForm = ({ token, marketId }: { token: Token; marketId: string | n
     setSubmitting(true);
     try {
       await proposeMarketDescriptionAmendment({ token, marketId, body, submitReason: reason });
+      markProposalQueuesStale(queryClient);
       setBody('');
       setReason('');
       setMessage('Amendment submitted. An admin will review it before it becomes part of the contract.');

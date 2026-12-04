@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import MarkdownLite from '../markdown/MarkdownLite';
 import Icon from '../ui/Icon';
+import { useQueryClient } from '@tanstack/react-query';
+import { markProposalQueuesStale } from '../../api/queryKeys';
 import { InlineAlert } from '../trade/TradeFields';
 import MarketGroupAnswerAdditionReviewQueue from './MarketGroupAnswerAdditionReviewQueue';
 import { proposeMarketGroupAnswerAddition, updateMarketGroupAnswerAdditionSettings } from '../../api/marketsApi';
@@ -100,6 +102,7 @@ export const AnswerReview = ({ groupId, token, initialAutoApprove, onChanged }: 
 };
 
 export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, onAdded }: AddAnswerFormProps) => {
+  const queryClient = useQueryClient();
   const [label, setLabel] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -115,6 +118,7 @@ export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, on
     try {
       const addition = await proposeMarketGroupAnswerAddition({ groupId, token, answerLabel: value });
       setLabel('');
+      markProposalQueuesStale(queryClient);
       const status = String(addition?.status || '').toLowerCase();
       const name = addition?.answerLabel || value;
       setMessage(status === 'approved' ? `“${name}” added and published.` : `“${name}” submitted for steward review.`);
@@ -157,6 +161,7 @@ export const AddAnswerForm = ({ groupId, token, canManage, autoApprove, cost, on
 };
 
 export const GroupAmendmentForm = ({ token, answers }: { token: Token; answers: Array<{ marketId: Id }> }) => {
+  const queryClient = useQueryClient();
   const [body, setBody] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -170,6 +175,7 @@ export const GroupAmendmentForm = ({ token, answers }: { token: Token; answers: 
     setSubmitting(true);
     try {
       await Promise.all(answers.map((answer) => proposeMarketDescriptionAmendment({ token, marketId: answer.marketId, body, submitReason: reason })));
+      markProposalQueuesStale(queryClient);
       setBody('');
       setReason('');
       setMessage('Amendment submitted. An admin will review it before it applies to every answer.');
