@@ -2,13 +2,19 @@ import { listAdminLifecycleMarkets } from './lifecycleMarketsApi';
 import { listAdminMarketDescriptionAmendments } from './marketDescriptionAmendmentsApi';
 import { listAdminMarketGroupAnswerAdditions } from './moderationApi';
 
-export const emptyPendingAdminReviewCounts = {
+export interface PendingAdminReviewCounts {
+  pendingMarkets: number;
+  pendingAmendments: number;
+  pendingAnswers: number;
+}
+
+export const emptyPendingAdminReviewCounts: PendingAdminReviewCounts = {
   pendingMarkets: 0,
   pendingAmendments: 0,
   pendingAnswers: 0,
 };
 
-export const totalPendingReviewCount = (counts) => (
+export const totalPendingReviewCount = (counts: PendingAdminReviewCounts | null | undefined) => (
   Number(counts?.pendingMarkets || 0) +
   Number(counts?.pendingAmendments || 0) +
   Number(counts?.pendingAnswers || 0)
@@ -18,7 +24,7 @@ const countCacheTTL = 10000;
 let cachedToken = '';
 let cachedAt = 0;
 let cachedCounts = emptyPendingAdminReviewCounts;
-let inflightCountsRequest = null;
+let inflightCountsRequest: Promise<PendingAdminReviewCounts> | null = null;
 
 export const clearPendingAdminReviewCountsCache = () => {
   cachedToken = '';
@@ -27,7 +33,7 @@ export const clearPendingAdminReviewCountsCache = () => {
   inflightCountsRequest = null;
 };
 
-export const getPendingAdminReviewCounts = async ({ token, force = false }) => {
+export const getPendingAdminReviewCounts = async ({ token, force = false }: { token: string | null | undefined; force?: boolean }) => {
   if (!token) {
     return emptyPendingAdminReviewCounts;
   }

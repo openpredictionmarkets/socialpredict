@@ -1,4 +1,15 @@
 import { apiRequest, authenticatedApiRequest } from './httpClient';
+import type { PlaceBetResponse, SellQuote, SellResponse, Setup, UserPosition } from './types';
+
+type Id = string | number;
+
+export interface OrderInput {
+  token?: string | null;
+  marketId: Id;
+  // Raw form values: validateOrder rejects anything but YES/NO and amounts below 1 at runtime.
+  outcome: string;
+  amount: number | string;
+}
 
 export const NO_SELLABLE_SHARES_MESSAGE = [
   'No sellable shares yet.',
@@ -10,7 +21,7 @@ const jsonHeaders = {
   'Content-Type': 'application/json',
 };
 
-const validateOrder = ({ marketId, amount, outcome }, actionLabel) => {
+const validateOrder = ({ marketId, amount, outcome }: Omit<OrderInput, 'token'>, actionLabel: string) => {
   if (!marketId || !amount || !outcome) {
     throw new Error(`Missing required ${actionLabel} data (marketId, amount, outcome)`);
   }
@@ -22,13 +33,13 @@ const validateOrder = ({ marketId, amount, outcome }, actionLabel) => {
   }
 };
 
-export const placeBet = ({ token, marketId, outcome, amount }) => {
+export const placeBet = ({ token, marketId, outcome, amount }: OrderInput) => {
   if (!token) {
     throw new Error('Please log in to place a bet.');
   }
   validateOrder({ marketId, amount, outcome }, 'Bet');
 
-  return authenticatedApiRequest('/v0/bet', {
+  return authenticatedApiRequest<PlaceBetResponse>('/v0/bet', {
     method: 'POST',
     headers: jsonHeaders,
     authToken: token,
@@ -37,7 +48,7 @@ export const placeBet = ({ token, marketId, outcome, amount }) => {
   });
 };
 
-export const fetchUserPosition = ({ token, marketId }) => {
+export const fetchUserPosition = ({ token, marketId }: { token?: string | null; marketId: Id }) => {
   if (!token) {
     throw new Error('Please log in again to view your Position.');
   }
@@ -45,7 +56,7 @@ export const fetchUserPosition = ({ token, marketId }) => {
     throw new Error('Market ID is required.');
   }
 
-  return authenticatedApiRequest(`/v0/userposition/${marketId}`, {
+  return authenticatedApiRequest<UserPosition>(`/v0/userposition/${marketId}`, {
     authToken: token,
     reasonMessages: {
       INVALID_TOKEN: 'Please log in again to view your Position.',
@@ -57,13 +68,13 @@ export const fetchUserPosition = ({ token, marketId }) => {
   });
 };
 
-export const quoteSale = ({ token, marketId, outcome, amount }) => {
+export const quoteSale = ({ token, marketId, outcome, amount }: OrderInput) => {
   if (!token) {
     throw new Error('Please log in to sell shares.');
   }
   validateOrder({ marketId, amount, outcome }, 'Sale');
 
-  return authenticatedApiRequest('/v0/sell/quote', {
+  return authenticatedApiRequest<SellQuote>('/v0/sell/quote', {
     method: 'POST',
     headers: jsonHeaders,
     authToken: token,
@@ -76,13 +87,13 @@ export const quoteSale = ({ token, marketId, outcome, amount }) => {
   });
 };
 
-export const sellShares = ({ token, marketId, outcome, amount }) => {
+export const sellShares = ({ token, marketId, outcome, amount }: OrderInput) => {
   if (!token) {
     throw new Error('Please log in to sell shares.');
   }
   validateOrder({ marketId, amount, outcome }, 'Sale');
 
-  return authenticatedApiRequest('/v0/sell', {
+  return authenticatedApiRequest<SellResponse>('/v0/sell', {
     method: 'POST',
     headers: jsonHeaders,
     authToken: token,
@@ -91,8 +102,8 @@ export const sellShares = ({ token, marketId, outcome, amount }) => {
   });
 };
 
-export const fetchTradingFees = async ({ token, signal } = {}) => {
-  const setup = await apiRequest('/v0/setup', {
+export const fetchTradingFees = async ({ token, signal }: { token?: string | null; signal?: AbortSignal } = {}) => {
+  const setup = await apiRequest<Setup>('/v0/setup', {
     authenticated: Boolean(token),
     authToken: token,
     signal,

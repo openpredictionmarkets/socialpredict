@@ -1,4 +1,7 @@
 import { authenticatedApiRequest } from './httpClient';
+import type { AdminUser, AdminUsersResponse } from './types';
+
+type Token = string | null | undefined;
 
 const adminUserReasonMessages = {
   AUTHORIZATION_DENIED: 'Only admins can manage users.',
@@ -9,12 +12,12 @@ const adminUserReasonMessages = {
   RATE_LIMITED: 'Too many admin requests. Wait and try again.',
 };
 
-const adminRequest = async ({ path, token, method = 'GET', body }) => {
+const adminRequest = async <T>({ path, token, method = 'GET', body }: { path: string; token: Token; method?: string; body?: object }) => {
   if (!token) {
     throw new Error('Admin authentication token is missing. Please log in again.');
   }
 
-  return authenticatedApiRequest(path, {
+  return authenticatedApiRequest<T>(path, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -32,7 +35,7 @@ export const listAdminUsers = ({
   offset = 0,
   usertype = '',
   query = '',
-}) => {
+}: { token: Token; limit?: number; offset?: number; usertype?: string; query?: string }) => {
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -43,13 +46,13 @@ export const listAdminUsers = ({
   if (query) {
     params.set('query', query);
   }
-  return adminRequest({
+  return adminRequest<AdminUsersResponse>({
     path: `/v0/admin/users?${params.toString()}`,
     token,
   });
 };
 
-export const promoteUserToModerator = ({ token, username, reason }) => adminRequest({
+export const promoteUserToModerator = ({ token, username, reason }: { token: Token; username: string; reason?: string }) => adminRequest<AdminUser>({
   path: `/v0/admin/users/${encodeURIComponent(username)}/role`,
   token,
   method: 'PATCH',
@@ -59,7 +62,7 @@ export const promoteUserToModerator = ({ token, username, reason }) => adminRequ
   },
 });
 
-export const updateModeratorSuspension = ({ token, username, suspended, reason }) => adminRequest({
+export const updateModeratorSuspension = ({ token, username, suspended, reason }: { token: Token; username: string; suspended: boolean; reason?: string }) => adminRequest<AdminUser>({
   path: `/v0/admin/moderators/${encodeURIComponent(username)}/suspension`,
   token,
   method: 'PATCH',

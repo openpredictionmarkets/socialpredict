@@ -1,4 +1,13 @@
 import { authenticatedApiRequest } from './httpClient';
+import type {
+  AdminMarketDescriptionAmendment,
+  MarketDescriptionAmendment,
+  MarketDescriptionAmendmentsResponse,
+  MarketGovernanceSettings,
+} from './types';
+
+type Id = string | number;
+type Token = string | null | undefined;
 
 const amendmentReasonMessages = {
   AUTHORIZATION_DENIED: 'Only the active market steward can propose description amendments.',
@@ -15,12 +24,17 @@ const adminAmendmentReasonMessages = {
   AUTHORIZATION_DENIED: 'Only admins can review description amendments.',
 };
 
-export const proposeMarketDescriptionAmendment = ({ token, marketId, body, submitReason = '' }) => {
+export const proposeMarketDescriptionAmendment = ({
+  token,
+  marketId,
+  body,
+  submitReason = '',
+}: { token: Token; marketId: Id; body: string; submitReason?: string }) => {
   const normalizedBody = String(body || '').trim();
   if (!normalizedBody) {
     throw new Error('Amendment text is required.');
   }
-  return authenticatedApiRequest(`/v0/markets/${marketId}/description-amendments`, {
+  return authenticatedApiRequest<MarketDescriptionAmendment>(`/v0/markets/${marketId}/description-amendments`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -36,7 +50,14 @@ export const proposeMarketDescriptionAmendment = ({ token, marketId, body, submi
   });
 };
 
-export const listAdminMarketDescriptionAmendments = ({ token, status = 'pending', marketId = '', query = '', limit = 100, offset = 0 }) => {
+export const listAdminMarketDescriptionAmendments = ({
+  token,
+  status = 'pending',
+  marketId = '',
+  query = '',
+  limit = 100,
+  offset = 0,
+}: { token: Token; status?: string; marketId?: Id; query?: string; limit?: number; offset?: number }) => {
   const params = new URLSearchParams({
     status,
     limit: String(limit),
@@ -48,14 +69,20 @@ export const listAdminMarketDescriptionAmendments = ({ token, status = 'pending'
   if (String(query || '').trim()) {
     params.set('query', String(query).trim());
   }
-  return authenticatedApiRequest(`/v0/admin/market-description-amendments?${params.toString()}`, {
+  return authenticatedApiRequest<MarketDescriptionAmendmentsResponse>(`/v0/admin/market-description-amendments?${params.toString()}`, {
     authToken: token,
     reasonMessages: adminAmendmentReasonMessages,
     fallbackMessage: 'Unable to load description amendments.',
   });
 };
 
-export const listMyMarketDescriptionAmendments = ({ token, status = 'pending', marketId = '', limit = 100, offset = 0 }) => {
+export const listMyMarketDescriptionAmendments = ({
+  token,
+  status = 'pending',
+  marketId = '',
+  limit = 100,
+  offset = 0,
+}: { token: Token; status?: string; marketId?: Id; limit?: number; offset?: number }) => {
   const params = new URLSearchParams({
     status,
     limit: String(limit),
@@ -64,14 +91,14 @@ export const listMyMarketDescriptionAmendments = ({ token, status = 'pending', m
   if (marketId) {
     params.set('marketId', String(marketId));
   }
-  return authenticatedApiRequest(`/v0/profile/market-description-amendments?${params.toString()}`, {
+  return authenticatedApiRequest<MarketDescriptionAmendmentsResponse<MarketDescriptionAmendment>>(`/v0/profile/market-description-amendments?${params.toString()}`, {
     authToken: token,
     reasonMessages: amendmentReasonMessages,
     fallbackMessage: 'Unable to load your description amendments.',
   });
 };
 
-export const getMarketGovernanceSettings = ({ token }) => authenticatedApiRequest('/v0/admin/market-description-amendments/settings', {
+export const getMarketGovernanceSettings = ({ token }: { token: Token }) => authenticatedApiRequest<MarketGovernanceSettings>('/v0/admin/market-description-amendments/settings', {
   authToken: token,
   reasonMessages: adminAmendmentReasonMessages,
   fallbackMessage: 'Unable to load market governance settings.',
@@ -84,7 +111,14 @@ export const updateMarketGovernanceSettings = ({
   autoApproveMarketGroupAnswers,
   marketGroupAnswerAdditionApprovalPolicy,
   version = 0,
-}) => authenticatedApiRequest('/v0/admin/market-description-amendments/settings', {
+}: {
+  token: Token;
+  autoApproveDescriptionAmendments?: boolean;
+  autoApproveMarketProposals?: boolean;
+  autoApproveMarketGroupAnswers?: boolean;
+  marketGroupAnswerAdditionApprovalPolicy?: string;
+  version?: number;
+}) => authenticatedApiRequest<MarketGovernanceSettings>('/v0/admin/market-description-amendments/settings', {
   method: 'PUT',
   headers: {
     'Content-Type': 'application/json',
@@ -101,13 +135,13 @@ export const updateMarketGovernanceSettings = ({
   fallbackMessage: 'Unable to save market governance settings.',
 });
 
-export const reviewMarketDescriptionAmendment = ({ token, amendmentId, status, reason }) => {
+export const reviewMarketDescriptionAmendment = ({ token, amendmentId, status, reason }: { token: Token; amendmentId: Id; status: string; reason: string }) => {
   const normalizedStatus = String(status || '').trim();
   const normalizedReason = String(reason || '').trim();
   if (!normalizedStatus || !normalizedReason) {
     throw new Error('Review status and reason are required.');
   }
-  return authenticatedApiRequest(`/v0/admin/market-description-amendments/${amendmentId}`, {
+  return authenticatedApiRequest<AdminMarketDescriptionAmendment>(`/v0/admin/market-description-amendments/${amendmentId}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -119,7 +153,12 @@ export const reviewMarketDescriptionAmendment = ({ token, amendmentId, status, r
   });
 };
 
-export const reviewGroupedMarketDescriptionAmendments = ({ token, amendmentIds, status, reason }) => {
+export const reviewGroupedMarketDescriptionAmendments = ({
+  token,
+  amendmentIds,
+  status,
+  reason,
+}: { token: Token; amendmentIds: Id[]; status: string; reason: string }) => {
   const normalizedStatus = String(status || '').trim();
   const normalizedReason = String(reason || '').trim();
   const normalizedIds = Array.from(new Set((amendmentIds || [])
@@ -128,7 +167,7 @@ export const reviewGroupedMarketDescriptionAmendments = ({ token, amendmentIds, 
   if (!normalizedStatus || !normalizedReason || normalizedIds.length === 0) {
     throw new Error('Grouped review status, reason, and amendment IDs are required.');
   }
-  return authenticatedApiRequest('/v0/admin/market-description-amendments/grouped-review', {
+  return authenticatedApiRequest<MarketDescriptionAmendmentsResponse>('/v0/admin/market-description-amendments/grouped-review', {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',

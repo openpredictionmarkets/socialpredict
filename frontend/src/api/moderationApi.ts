@@ -1,4 +1,19 @@
 import { authenticatedApiRequest } from './httpClient';
+import type {
+  AdminMarketGroupAnswerAddition,
+  AdminMarketGroupAnswerAdditionsResponse,
+  LifecycleMarket,
+  MarketGroupReview,
+} from './types';
+
+type Id = string | number;
+type Token = string | null | undefined;
+
+interface ReviewArgs {
+  token: Token;
+  action: string;
+  body: object;
+}
 
 const marketReviewReasonMessages = {
   AUTHORIZATION_DENIED: 'Only admins can review proposed markets.',
@@ -9,7 +24,7 @@ const marketReviewReasonMessages = {
   VALIDATION_FAILED: 'Check the review fields and try again.',
 };
 
-const reviewMarket = async ({ marketId, token, action, body }) => {
+const reviewMarket = async ({ marketId, token, action, body }: ReviewArgs & { marketId: Id }) => {
   const normalizedMarketId = String(marketId || '').trim();
   if (!normalizedMarketId) {
     throw new Error('Market ID is required.');
@@ -18,7 +33,7 @@ const reviewMarket = async ({ marketId, token, action, body }) => {
     throw new Error('Admin authentication token is missing. Please log in again.');
   }
 
-  return authenticatedApiRequest(`/v0/admin/markets/${normalizedMarketId}/${action}`, {
+  return authenticatedApiRequest<LifecycleMarket>(`/v0/admin/markets/${normalizedMarketId}/${action}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -30,7 +45,7 @@ const reviewMarket = async ({ marketId, token, action, body }) => {
   });
 };
 
-const reviewMarketGroup = async ({ groupId, token, action, body }) => {
+const reviewMarketGroup = async ({ groupId, token, action, body }: ReviewArgs & { groupId: Id }) => {
   const normalizedGroupId = String(groupId || '').trim();
   if (!normalizedGroupId) {
     throw new Error('Market group ID is required.');
@@ -39,7 +54,7 @@ const reviewMarketGroup = async ({ groupId, token, action, body }) => {
     throw new Error('Admin authentication token is missing. Please log in again.');
   }
 
-  return authenticatedApiRequest(`/v0/admin/market-groups/${normalizedGroupId}/${action}`, {
+  return authenticatedApiRequest<MarketGroupReview>(`/v0/admin/market-groups/${normalizedGroupId}/${action}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -51,21 +66,21 @@ const reviewMarketGroup = async ({ groupId, token, action, body }) => {
   });
 };
 
-export const approveProposedMarket = ({ marketId, token }) => reviewMarket({
+export const approveProposedMarket = ({ marketId, token }: { marketId: Id; token: Token }) => reviewMarket({
   marketId,
   token,
   action: 'approve',
   body: { confirm: true },
 });
 
-export const approveProposedMarketGroup = ({ groupId, token }) => reviewMarketGroup({
+export const approveProposedMarketGroup = ({ groupId, token }: { groupId: Id; token: Token }) => reviewMarketGroup({
   groupId,
   token,
   action: 'approve',
   body: { confirm: true },
 });
 
-export const rejectProposedMarket = ({ marketId, token, reason }) => {
+export const rejectProposedMarket = ({ marketId, token, reason }: { marketId: Id; token: Token; reason?: string }) => {
   const normalizedReason = String(reason || '').trim();
   if (!normalizedReason) {
     throw new Error('A rejection reason is required.');
@@ -79,7 +94,7 @@ export const rejectProposedMarket = ({ marketId, token, reason }) => {
   });
 };
 
-export const rejectProposedMarketGroup = ({ groupId, token, reason }) => {
+export const rejectProposedMarketGroup = ({ groupId, token, reason }: { groupId: Id; token: Token; reason?: string }) => {
   const normalizedReason = String(reason || '').trim();
   if (!normalizedReason) {
     throw new Error('A rejection reason is required.');
@@ -93,7 +108,7 @@ export const rejectProposedMarketGroup = ({ groupId, token, reason }) => {
   });
 };
 
-export const reassignMarketSteward = ({ marketId, token, stewardUsername, reason }) => {
+export const reassignMarketSteward = ({ marketId, token, stewardUsername, reason }: { marketId: Id; token: Token; stewardUsername?: string; reason?: string }) => {
   const normalizedStewardUsername = String(stewardUsername || '').trim();
   const normalizedReason = String(reason || '').trim();
   if (!normalizedStewardUsername) {
@@ -114,7 +129,7 @@ export const reassignMarketSteward = ({ marketId, token, stewardUsername, reason
   });
 };
 
-export const reassignMarketGroupSteward = ({ groupId, token, stewardUsername, reason }) => {
+export const reassignMarketGroupSteward = ({ groupId, token, stewardUsername, reason }: { groupId: Id; token: Token; stewardUsername?: string; reason?: string }) => {
   const normalizedStewardUsername = String(stewardUsername || '').trim();
   const normalizedReason = String(reason || '').trim();
   if (!normalizedStewardUsername) {
@@ -135,7 +150,7 @@ export const reassignMarketGroupSteward = ({ groupId, token, stewardUsername, re
   });
 };
 
-export const updateMarketTags = ({ marketId, token, tagSlugs }) => {
+export const updateMarketTags = ({ marketId, token, tagSlugs }: { marketId: Id; token: Token; tagSlugs: string[] }) => {
   if (!Array.isArray(tagSlugs)) {
     throw new Error('Market tags must be provided as a list.');
   }
@@ -148,7 +163,7 @@ export const updateMarketTags = ({ marketId, token, tagSlugs }) => {
   });
 };
 
-export const updateMarketGroupTags = ({ groupId, token, tagSlugs }) => {
+export const updateMarketGroupTags = ({ groupId, token, tagSlugs }: { groupId: Id; token: Token; tagSlugs: string[] }) => {
   if (!Array.isArray(tagSlugs)) {
     throw new Error('Market tags must be provided as a list.');
   }
@@ -161,7 +176,14 @@ export const updateMarketGroupTags = ({ groupId, token, tagSlugs }) => {
   });
 };
 
-export const listAdminMarketGroupAnswerAdditions = ({ token, status = 'pending', groupId = '', query = '', limit = 100, offset = 0 }) => {
+export const listAdminMarketGroupAnswerAdditions = ({
+  token,
+  status = 'pending',
+  groupId = '',
+  query = '',
+  limit = 100,
+  offset = 0,
+}: { token: Token; status?: string; groupId?: Id; query?: string; limit?: number; offset?: number }) => {
   const params = new URLSearchParams({
     status,
     limit: String(limit),
@@ -173,20 +195,26 @@ export const listAdminMarketGroupAnswerAdditions = ({ token, status = 'pending',
   if (String(query || '').trim()) {
     params.set('query', String(query).trim());
   }
-  return authenticatedApiRequest(`/v0/admin/market-group-answer-additions?${params.toString()}`, {
+  return authenticatedApiRequest<AdminMarketGroupAnswerAdditionsResponse>(`/v0/admin/market-group-answer-additions?${params.toString()}`, {
     authToken: token,
     reasonMessages: marketReviewReasonMessages,
     fallbackMessage: 'Unable to load grouped answer additions.',
   });
 };
 
-export const reviewMarketGroupAnswerAddition = ({ additionId, token, status, reason = '', confirm = false }) => {
+export const reviewMarketGroupAnswerAddition = ({
+  additionId,
+  token,
+  status,
+  reason = '',
+  confirm = false,
+}: { additionId: Id; token: Token; status: string; reason?: string; confirm?: boolean }) => {
   const normalizedAdditionId = String(additionId || '').trim();
   const normalizedStatus = String(status || '').trim();
   if (!normalizedAdditionId || !normalizedStatus) {
     throw new Error('Answer addition ID and review status are required.');
   }
-  return authenticatedApiRequest(`/v0/admin/market-group-answer-additions/${normalizedAdditionId}`, {
+  return authenticatedApiRequest<AdminMarketGroupAnswerAddition>(`/v0/admin/market-group-answer-additions/${normalizedAdditionId}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',

@@ -1,14 +1,32 @@
 import { API_URL } from '../config';
 import { apiRequest, authenticatedApiRequest } from './httpClient';
+import type {
+    ApiError,
+    ListMarketsResponse,
+    MarketDetails,
+    MarketGroup,
+    MarketGroupAnswerAddition,
+    MarketGroupAnswerAdditionsResponse,
+    MarketGroupDetails,
+    MarketSummary,
+    SearchMarketsResponse,
+} from './types';
+
+type Id = string | number;
 
 /**
  * Search markets by query and status
- * @param {string} query - Search query
- * @param {string} status - Market status filter ('all', 'active', 'closed', 'resolved')
- * @param {number} limit - Maximum number of results (optional, defaults to 20)
- * @returns {Promise<Object>} Search results object
+ * @param query - Search query
+ * @param status - Market status filter ('all', 'active', 'closed', 'resolved')
+ * @param limit - Maximum number of results (optional, defaults to 20)
+ * @returns Search results object
  */
-export const searchMarkets = async (query, status = 'all', limit = 20, options = {}) => {
+export const searchMarkets = async (
+    query: string,
+    status = 'all',
+    limit = 20,
+    options: { tagSlug?: string; signal?: AbortSignal } = {},
+): Promise<SearchMarketsResponse> => {
     if (!query?.trim()) {
         throw new Error('Search query is required');
     }
@@ -26,7 +44,7 @@ export const searchMarkets = async (query, status = 'all', limit = 20, options =
 
     if (!response.ok) {
         const errorText = await response.text();
-        const error = new Error(`Search failed: ${response.status} ${errorText}`);
+        const error: ApiError = new Error(`Search failed: ${response.status} ${errorText}`);
         error.status = response.status;
         throw error;
     }
@@ -36,10 +54,10 @@ export const searchMarkets = async (query, status = 'all', limit = 20, options =
 
 /**
  * Get markets by status (existing endpoint)
- * @param {string} status - Market status ('active', 'closed', 'resolved', 'all')
- * @returns {Promise<Object>} Markets data
+ * @param status - Market status ('active', 'closed', 'resolved', 'all')
+ * @returns Markets data
  */
-export const getMarketsByStatus = async (status = 'all') => {
+export const getMarketsByStatus = async (status = 'all'): Promise<ListMarketsResponse> => {
     const endpoint = status === 'all'
         ? `${API_URL}/v0/markets`
         : `${API_URL}/v0/markets/${status}`;
@@ -55,10 +73,10 @@ export const getMarketsByStatus = async (status = 'all') => {
 
 /**
  * Get market details by ID
- * @param {string|number} marketId - Market ID
- * @returns {Promise<Object>} Market details
+ * @param marketId - Market ID
+ * @returns Market details
  */
-export const getMarketDetails = async (marketId) => {
+export const getMarketDetails = async (marketId: Id): Promise<MarketDetails> => {
     if (!marketId) {
         throw new Error('Market ID is required');
     }
@@ -72,8 +90,17 @@ export const getMarketDetails = async (marketId) => {
     return await response.json();
 };
 
-export const createMarketGroup = async (marketGroupData) => {
-    return authenticatedApiRequest('/v0/market-groups', {
+export interface CreateMarketGroupRequest {
+    questionTitle: string;
+    description: string;
+    resolutionDateTime: string;
+    answerLabels: string[];
+    tagSlugs: string[];
+    autoApproveAnswerAdditions: boolean;
+}
+
+export const createMarketGroup = async (marketGroupData: CreateMarketGroupRequest) => {
+    return authenticatedApiRequest<MarketGroupDetails>('/v0/market-groups', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -90,12 +117,12 @@ export const createMarketGroup = async (marketGroupData) => {
     });
 };
 
-export const getMarketGroupDetails = async (groupId) => {
+export const getMarketGroupDetails = async (groupId: Id) => {
     if (!groupId) {
         throw new Error('Market group ID is required');
     }
 
-    return apiRequest(`/v0/market-groups/${groupId}`, {
+    return apiRequest<MarketGroupDetails>(`/v0/market-groups/${groupId}`, {
         reasonMessages: {
             RATE_LIMITED: 'Grouped market details are loading. Wait a moment and try again.',
         },
@@ -103,7 +130,7 @@ export const getMarketGroupDetails = async (groupId) => {
     });
 };
 
-export const proposeMarketGroupAnswerAddition = async ({ groupId, token, answerLabel }) => {
+export const proposeMarketGroupAnswerAddition = async ({ groupId, token, answerLabel }: { groupId: Id; token?: string | null; answerLabel: string }) => {
     const normalizedAnswerLabel = String(answerLabel || '').trim();
     if (!groupId) {
         throw new Error('Market group ID is required.');
@@ -112,7 +139,7 @@ export const proposeMarketGroupAnswerAddition = async ({ groupId, token, answerL
         throw new Error('Answer label is required.');
     }
 
-    return authenticatedApiRequest(`/v0/market-groups/${groupId}/answers`, {
+    return authenticatedApiRequest<MarketGroupAnswerAddition>(`/v0/market-groups/${groupId}/answers`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -137,7 +164,7 @@ export const listMarketGroupAnswerAdditionsForReview = async ({
     status = 'pending',
     limit = 50,
     offset = 0,
-} = {}) => {
+}: { groupId?: Id; token?: string | null; status?: string; limit?: number; offset?: number } = {}) => {
     const params = new URLSearchParams({
         status,
         limit: String(limit),
@@ -147,7 +174,7 @@ export const listMarketGroupAnswerAdditionsForReview = async ({
         ? `/v0/market-groups/${groupId}/answer-additions?${params.toString()}`
         : `/v0/profile/market-group-answer-additions?${params.toString()}`;
 
-    return authenticatedApiRequest(path, {
+    return authenticatedApiRequest<MarketGroupAnswerAdditionsResponse>(path, {
         authToken: token,
         reasonMessages: {
             AUTHORIZATION_DENIED: 'Only the grouped market steward can review these answer options.',
@@ -163,14 +190,14 @@ export const reviewMarketGroupAnswerAdditionForSteward = async ({
     status,
     reason = '',
     confirm = false,
-}) => {
+}: { additionId: Id; token?: string | null; status: string; reason?: string; confirm?: boolean }) => {
     const normalizedAdditionId = String(additionId || '').trim();
     const normalizedStatus = String(status || '').trim();
     if (!normalizedAdditionId || !normalizedStatus) {
         throw new Error('Answer addition ID and review status are required.');
     }
 
-    return authenticatedApiRequest(`/v0/profile/market-group-answer-additions/${normalizedAdditionId}`, {
+    return authenticatedApiRequest<MarketGroupAnswerAddition>(`/v0/profile/market-group-answer-additions/${normalizedAdditionId}`, {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
@@ -195,12 +222,12 @@ export const updateMarketGroupAnswerAdditionSettings = async ({
     groupId,
     token,
     autoApproveAnswerAdditions,
-}) => {
+}: { groupId: Id; token?: string | null; autoApproveAnswerAdditions: boolean }) => {
     if (!groupId) {
         throw new Error('Market group ID is required.');
     }
 
-    return authenticatedApiRequest(`/v0/market-groups/${groupId}/answer-addition-settings`, {
+    return authenticatedApiRequest<MarketGroup>(`/v0/market-groups/${groupId}/answer-addition-settings`, {
         method: 'PATCH',
         headers: {
             'Content-Type': 'application/json',
@@ -218,12 +245,12 @@ export const updateMarketGroupAnswerAdditionSettings = async ({
     });
 };
 
-export const getMarketSummaryReadModel = async (marketId) => {
+export const getMarketSummaryReadModel = async (marketId: Id) => {
     if (!marketId) {
         throw new Error('Market ID is required');
     }
 
-    return apiRequest(`/v0/read/markets/${marketId}/summary`, {
+    return apiRequest<MarketSummary>(`/v0/read/markets/${marketId}/summary`, {
         fallbackMessage: 'Failed to fetch market summary.',
     });
 };

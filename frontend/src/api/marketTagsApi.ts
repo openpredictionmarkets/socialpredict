@@ -1,4 +1,8 @@
 import { apiRequest, authenticatedApiRequest } from './httpClient';
+import type { AdminMarketTag, AdminMarketTagsResponse, MarketTagsResponse } from './types';
+
+// The admin form's fields; the backend validates them.
+export type MarketTagInput = Partial<Pick<AdminMarketTag, 'slug' | 'displayName' | 'description' | 'colorKey' | 'sortOrder' | 'isActive'>>;
 
 const tagReasonMessages = {
   AUTHORIZATION_DENIED: 'Only admins can manage market tags.',
@@ -6,11 +10,11 @@ const tagReasonMessages = {
   VALIDATION_FAILED: 'Check the tag fields and try again.',
 };
 
-export const listMarketTags = () => apiRequest('/v0/market-tags', {
+export const listMarketTags = () => apiRequest<MarketTagsResponse>('/v0/market-tags', {
   fallbackMessage: 'Unable to load market tags.',
 });
 
-export const listAdminMarketTags = ({ token, includeInactive = true }) => authenticatedApiRequest(
+export const listAdminMarketTags = ({ token, includeInactive = true }: { token?: string | null; includeInactive?: boolean }) => authenticatedApiRequest<AdminMarketTagsResponse>(
   `/v0/admin/market-tags?includeInactive=${includeInactive ? 'true' : 'false'}`,
   {
     authToken: token,
@@ -19,7 +23,7 @@ export const listAdminMarketTags = ({ token, includeInactive = true }) => authen
   },
 );
 
-export const createAdminMarketTag = ({ token, tag }) => authenticatedApiRequest('/v0/admin/market-tags', {
+export const createAdminMarketTag = ({ token, tag }: { token?: string | null; tag: MarketTagInput }) => authenticatedApiRequest<AdminMarketTag>('/v0/admin/market-tags', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -30,7 +34,7 @@ export const createAdminMarketTag = ({ token, tag }) => authenticatedApiRequest(
   reasonMessages: tagReasonMessages,
 });
 
-export const updateAdminMarketTag = ({ token, slug, tag }) => authenticatedApiRequest(`/v0/admin/market-tags/${slug}`, {
+export const updateAdminMarketTag = ({ token, slug, tag }: { token?: string | null; slug: string; tag: MarketTagInput }) => authenticatedApiRequest<AdminMarketTag>(`/v0/admin/market-tags/${slug}`, {
   method: 'PATCH',
   headers: {
     'Content-Type': 'application/json',
