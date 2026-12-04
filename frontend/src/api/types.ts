@@ -390,6 +390,25 @@ export interface FrontendSetup {
 
 // --- Users ---------------------------------------------------------------------------------------
 
+// GET /v0/userinfo/:username, a user's public profile.
+export interface UserInfo {
+  username: string;
+  displayname: string;
+  usertype: string;
+  initialAccountBalance: number;
+  accountBalance: number;
+  personalEmoji: string;
+  description: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  username: string;
+  usertype: string;
+  moderatorStatus: string;
+  mustChangePassword: boolean;
+}
+
 export interface PrivateProfile {
   id: number;
   username: string;

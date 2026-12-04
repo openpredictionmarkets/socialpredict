@@ -1,40 +1,42 @@
-import type { QueryClient } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 type Id = string | number;
+// Keys built before the auth state has a username carry null or undefined, as at runtime.
+type Username = string | null | undefined;
 
 // Keys nest so one prefix invalidation reaches every view of the same thing:
 // ['market', id] covers its details, card history and activity tabs; ['user', name] covers credit, portfolio and financials.
 export const queryKeys = {
-  frontendConfig: () => ['setup', 'frontend'],
-  homeContent: () => ['content', 'home'],
-  discoveryLayout: (slug: string) => ['content', 'discovery', slug],
-  marketTags: () => ['market-tags'],
+  frontendConfig: (): QueryKey => ['setup', 'frontend'],
+  homeContent: (): QueryKey => ['content', 'home'],
+  discoveryLayout: (slug: string): QueryKey => ['content', 'discovery', slug],
+  marketTags: (): QueryKey => ['market-tags'],
 
-  market: (id: Id) => ['market', String(id)],
-  marketDetails: (id: Id) => ['market', String(id), 'details'],
-  marketHistory: (id: Id) => ['market', String(id), 'history'],
-  marketActivity: (id: Id, resource: string, page: number) => ['market', String(id), resource, page],
+  market: (id: Id): QueryKey => ['market', String(id)],
+  marketDetails: (id: Id): QueryKey => ['market', String(id), 'details'],
+  marketHistory: (id: Id): QueryKey => ['market', String(id), 'history'],
+  marketActivity: (id: Id, resource: string, page: number): QueryKey => ['market', String(id), resource, page],
 
-  group: (id: Id) => ['group', String(id)],
+  group: (id: Id): QueryKey => ['group', String(id)],
   // One cached body per group; the card and the group page each read it through their own `select`.
-  groupData: (id: Id) => ['group', String(id), 'data'],
-  groupActivity: (id: Id, resource: string, page: number) => ['group', String(id), resource, page],
+  groupData: (id: Id): QueryKey => ['group', String(id), 'data'],
+  groupActivity: (id: Id, resource: string, page: number): QueryKey => ['group', String(id), resource, page],
 
-  feeds: () => ['feed'],
-  feed: (params: object) => ['feed', 'pages', params],
-  feedSearch: (params: object) => ['feed', 'search', params],
-  related: (tagSlug: string) => ['feed', 'related', tagSlug],
+  feeds: (): QueryKey => ['feed'],
+  feed: (params: object): QueryKey => ['feed', 'pages', params],
+  feedSearch: (params: object): QueryKey => ['feed', 'search', params],
+  related: (tagSlug: string): QueryKey => ['feed', 'related', tagSlug],
 
-  user: (username: string) => ['user', username],
-  userInfo: (username: string) => ['user', username, 'info'],
-  privateProfile: (username: string) => ['user', username, 'private'],
-  userCredit: (username: string) => ['user', username, 'credit'],
-  portfolio: (username: string) => ['user', username, 'portfolio'],
-  financial: (username: string) => ['user', username, 'financial'],
-  ownedMarkets: (username: string, page: number) => ['user', username, 'owned', page],
+  user: (username: Username): QueryKey => ['user', username],
+  userInfo: (username: Username): QueryKey => ['user', username, 'info'],
+  privateProfile: (username: Username): QueryKey => ['user', username, 'private'],
+  userCredit: (username: Username): QueryKey => ['user', username, 'credit'],
+  portfolio: (username: Username): QueryKey => ['user', username, 'portfolio'],
+  financial: (username: Username): QueryKey => ['user', username, 'financial'],
+  ownedMarkets: (username: Username, page: number): QueryKey => ['user', username, 'owned', page],
 
-  stats: () => ['stats'],
-  admin: (...parts: string[]) => ['admin', ...parts],
+  stats: (): QueryKey => ['stats'],
+  admin: (...parts: string[]): QueryKey => ['admin', ...parts],
 };
 
 // After a buy or sell: the market (and its group), the trader's balances, and any list showing prices.
