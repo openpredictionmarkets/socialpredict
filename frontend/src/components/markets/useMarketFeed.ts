@@ -9,17 +9,59 @@ import { searchMarkets } from '../../api/marketsApi';
 import { groupMarketRows } from '../../helpers/marketGroups';
 import { topicForMarket } from './topics';
 import { historyFromDetails } from './MarketKit';
+import type { ChildResolution, LooseMarket, MarketRow } from '../../helpers/marketGroups';
+import type { DiscoveryPin, MarketDetails, MarketDiscoveryReadModel, MarketGroupDetails } from '../../api/types';
+import type { Topic } from './topics';
+
+interface CardBase {
+  market: LooseMarket;
+  topic: Topic;
+  closes?: string;
+  createdAt?: string;
+  volume: number;
+  traders: number;
+  creator?: string;
+  key: string;
+  href: string;
+  title?: string;
+}
+
+export interface GroupCard extends CardBase {
+  kind: 'group';
+  groupId: number;
+  answerCount: number;
+  resolvedChildren: Array<ChildResolution | null | undefined>;
+}
+
+export interface BinaryCard extends CardBase {
+  kind: 'binary';
+  marketId?: number;
+  p: number;
+}
+
+export type MarketCard = GroupCard | BinaryCard;
+
+export interface FeedPin {
+  pin: DiscoveryPin;
+  details: MarketDetails;
+}
+
+interface FeedParams {
+  status: string;
+  tagSlug: string;
+  discoverySlug: string;
+}
 
 // The backend caps a page at 100 rows (a larger limit silently falls back to 50); sorting applies to what is loaded.
 export const FEED_PAGE_SIZE = 100;
 
-const num = (v, fallback = 0) => {
+const num = <Fallback extends number | null = number>(v: unknown, fallback = 0 as Fallback): number | Fallback => {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 };
 
-export const cardFromRow = (row) => {
-  const market = row?.market || {};
+export const cardFromRow = (row: MarketRow): MarketCard => {
+  const market: LooseMarket = row?.market || {};
   const base = {
     market,
     topic: topicForMarket(market),
@@ -55,32 +97,33 @@ export const cardFromRow = (row) => {
 };
 
 // Prefer the server's total; without one, a full page suggests there may be more.
-const hasMoreAfter = (loaded, total, pageRows) => {
+const hasMoreAfter = (loaded: number, total: unknown, pageRows: number) => {
   const t = Number(total);
   return Number.isFinite(t) && t > 0 ? loaded < t : pageRows === FEED_PAGE_SIZE;
 };
 
-const rowsToCards = (rows) => groupMarketRows(rows.filter((r) => r?.market)).map(cardFromRow);
+const rowsToCards = (rows: Array<MarketRow | null | undefined>) => groupMarketRows(rows.filter((r) => r?.market)).map(cardFromRow);
 
-const unwrap = (body) => (body?.result && typeof body.result === 'object' ? body.result : body);
+// Some responses arrive wrapped in a `result` envelope.
+const unwrap = <T>(body: T & { result?: T }): T => (body?.result && typeof body.result === 'object' ? body.result : body);
 
-const rowsOf = (page) => (Array.isArray(page?.markets) ? page.markets : []);
+const rowsOf = (page: Partial<MarketDiscoveryReadModel> | undefined) => (Array.isArray(page?.markets) ? page.markets : []);
 
-const fetchFeedPage = ({ status, tagSlug, discoverySlug }, offset, signal) => {
+const fetchFeedPage = ({ status, tagSlug, discoverySlug }: FeedParams, offset: number, signal: AbortSignal) => {
   const params = new URLSearchParams({ limit: String(FEED_PAGE_SIZE), offset: String(offset) });
   if (status && status !== 'all') params.set('status', status);
   if (tagSlug) params.set('tagSlug', tagSlug);
-  return getJson(`/v0/read/market-discovery/${encodeURIComponent(discoverySlug)}?${params}`, { signal, fallbackMessage: 'Markets could not be loaded' });
+  return getJson<MarketDiscoveryReadModel>(`/v0/read/market-discovery/${encodeURIComponent(discoverySlug)}?${params}`, { signal, fallbackMessage: 'Markets could not be loaded' });
 };
 
-const EMPTY_FEED = { cards: [], pinned: [], total: null };
+const EMPTY_FEED: { cards: MarketCard[]; pinned: FeedPin[]; total: number | null } = { cards: [], pinned: [], total: null };
 
 /**
  * Markets for a discovery page: paginated read-model rows, or search results when `query` is set.
  * Returns cards plus the admin-pinned markets for the page. Each filter combination is its own cached list,
  * so switching filters mid-load can never mix pages from two lists.
  */
-export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug = 'markets', query = '' }) => {
+export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug = 'markets', query = '' }: { status?: string; tagSlug?: string; discoverySlug?: string; query?: string }) => {
   const term = query.trim();
   const searchTerm = useDebouncedValue(term, 250);
   const searching = Boolean(term);
@@ -105,9 +148,9 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
 
   const feed = useMemo(() => {
     if (!pages.data) return EMPTY_FEED;
-    const seen = new Set();
+    const seen = new Set<string>();
     const cards = pages.data.pages.flatMap((page) => rowsToCards(rowsOf(page))).filter((c) => !seen.has(c.key) && seen.add(c.key));
-    const first = pages.data.pages[0] || {};
+    const first: Partial<MarketDiscoveryReadModel> = pages.data.pages[0] || {};
     return { cards, pinned: (first.pinnedMarkets || []).map((p) => ({ pin: p.pin, details: p.details })), total: num(first.total, null) };
   }, [pages.data]);
 
@@ -151,7 +194,7 @@ export const useMarketFeed = ({ status = 'active', tagSlug = '', discoverySlug =
 };
 
 // --- Market groups: one request returns every answer with its current chance and history. ---
-const groupCardFromBody = (body) => {
+const groupCardFromBody = (body: MarketGroupDetails) => {
   const data = unwrap(body);
   const answers = (data.answers || []).map((a) => {
     const changes = historyFromDetails({ probabilityChanges: a.probabilityChanges, market: { createdAt: data.group?.createdAt, initialProbability: a.probabilityChanges?.[0]?.probability } });
@@ -167,14 +210,14 @@ const groupCardFromBody = (body) => {
 };
 
 // The card preview of a group, fetched through the background queue. Callers read `isError` to stop showing skeletons.
-export const useGroupCard = (groupId, enabled = true) =>
+export const useGroupCard = (groupId: number | string | null | undefined, enabled = true) =>
   useQuery({
     queryKey: queryKeys.groupData(groupId),
-    queryFn: ({ signal }) => backgroundJson(`${API_URL}/v0/market-groups/${groupId}`, { signal }).then(unwrap),
+    queryFn: ({ signal }) => backgroundJson<MarketGroupDetails>(`${API_URL}/v0/market-groups/${groupId}`, { signal }).then(unwrap),
     select: groupCardFromBody,
     enabled: Boolean(enabled && groupId),
     staleTime: 60_000,
     retry: false,
   });
 
-export const useGroup = (groupId, enabled = true) => useGroupCard(groupId, enabled).data ?? null;
+export const useGroup = (groupId: number | string | null | undefined, enabled = true) => useGroupCard(groupId, enabled).data ?? null;

@@ -4,33 +4,57 @@ import Segmented from '../ui/Segmented';
 import { tokenColor, useTheme } from '../ui/ThemeProvider';
 import { RANGES, tickFormatter } from './MarketChart';
 import { formatDateTime, formatProbability } from '../../utils/format';
+import type { ChartPoint } from './ProbabilityChart';
+import type { ProbabilityChange } from '../../api/types';
+
+// The answer fields the chart reads: group answers, optionally merged with their read-model summary.
+export interface ChartAnswer {
+  answerLabel?: string;
+  displayOrder?: number;
+  probabilityChanges?: ProbabilityChange[] | null;
+  summary?: { lastProbability?: number; probabilityChanges?: ProbabilityChange[] | null } | null;
+  market?: {
+    lastProbability?: number;
+    market?: { marketGroup?: { answerLabel?: string }; initialProbability?: number; resolutionDateTime?: string } | null;
+  } | null;
+}
+
+interface Series {
+  key: string;
+  label: string;
+  current: number;
+  points: ChartPoint[];
+}
+
+// One merged row: the time plus each series' value by key.
+type Row = { t: number; [key: string]: number | null };
 
 // More than four categorical hues stop being distinguishable, so the chart shows the four leading answers.
 export const MAX_SERIES = 4;
 export const SERIES_CLASS = ['bg-series-1', 'bg-series-2', 'bg-series-3', 'bg-series-4'];
 
-const toNumber = (value, fallback = 0.5) => {
+const toNumber = (value: unknown, fallback = 0.5) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
-const toDate = (value) => {
+const toDate = (value: string | number | null | undefined) => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? date : null;
 };
 
-export const answerLabel = (answer, index) => answer?.answerLabel || answer?.market?.market?.marketGroup?.answerLabel || `Answer ${index + 1}`;
+export const answerLabel = (answer: ChartAnswer | null | undefined, index: number) => answer?.answerLabel || answer?.market?.market?.marketGroup?.answerLabel || `Answer ${index + 1}`;
 
-export const answerProbability = (answer) =>
+export const answerProbability = (answer: ChartAnswer | null | undefined) =>
   toNumber(
-    answer?.probabilityChanges?.[answer.probabilityChanges.length - 1]?.probability ??
+    answer?.probabilityChanges?.[answer.probabilityChanges!.length - 1]?.probability ??
       answer?.summary?.lastProbability ??
       answer?.market?.lastProbability ??
       answer?.market?.market?.initialProbability,
     0.5
   );
 
-const answerPoints = (answer) => {
+const answerPoints = (answer: ChartAnswer) => {
   const changes = Array.isArray(answer?.probabilityChanges)
     ? answer.probabilityChanges
     : Array.isArray(answer?.summary?.probabilityChanges)
@@ -39,10 +63,12 @@ const answerPoints = (answer) => {
   const now = new Date();
   const closeDate = toDate(answer?.market?.market?.resolutionDateTime);
   const isClosed = closeDate && closeDate <= now;
-  const filtered = isClosed ? changes.filter((point) => toDate(point.timestamp)?.getTime() <= closeDate.getTime()) : changes;
+  // An unparseable timestamp compares as false, so that point is dropped.
+  const filtered = isClosed ? changes.filter((point) => toDate(point.timestamp)?.getTime()! <= closeDate.getTime()) : changes;
   const points = filtered
     .map((point) => ({ t: toDate(point.timestamp)?.getTime(), p: toNumber(point.probability, answerProbability(answer)) }))
-    .filter((point) => point.t);
+    // Points without a parseable time are dropped here.
+    .filter((point) => point.t) as ChartPoint[];
   const finalT = (isClosed ? closeDate : now).getTime();
   const finalP = points[points.length - 1]?.p ?? answerProbability(answer);
   if (!points.length || points[points.length - 1].t < finalT) points.push({ t: finalT, p: finalP });
@@ -50,12 +76,12 @@ const answerPoints = (answer) => {
 };
 
 // One row per timestamp across all answers, each answer carried forward from its last change.
-const mergeSeries = (series) => {
+const mergeSeries = (series: Series[]) => {
   const times = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b);
   const cursors = series.map(() => 0);
   const last = series.map((s) => s.points[0]?.p ?? null);
   return times.map((t) => {
-    const row = { t };
+    const row: Row = { t };
     series.forEach((s, i) => {
       while (cursors[i] < s.points.length && s.points[cursors[i]].t <= t) {
         last[i] = s.points[cursors[i]].p;
@@ -67,19 +93,19 @@ const mergeSeries = (series) => {
   });
 };
 
-const clipRows = (rows, ms, keys) => {
+const clipRows = (rows: Row[], ms: number | undefined, keys: string[]) => {
   if (!ms || rows.length === 0) return rows;
   const start = rows[rows.length - 1].t - ms;
   if (rows[0].t >= start) return rows;
   const before = rows.filter((r) => r.t < start);
-  const carried = { t: start };
+  const carried: Row = { t: start };
   keys.forEach((k) => {
     carried[k] = before[before.length - 1][k];
   });
   return [carried, ...rows.filter((r) => r.t >= start)];
 };
 
-const GroupTooltip = ({ active, payload, series }) => {
+const GroupTooltip = ({ active, payload, series }: { active?: boolean; payload?: Array<{ payload: Row }>; series: Series[] }) => {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
@@ -98,7 +124,7 @@ const GroupTooltip = ({ active, payload, series }) => {
   );
 };
 
-export default function GroupedMarketChart({ answers = [], title = 'Chance over time' }) {
+export default function GroupedMarketChart({ answers = [], title = 'Chance over time' }: { answers?: ChartAnswer[]; title?: string }) {
   const { theme } = useTheme();
   const [range, setRange] = useState('all');
 

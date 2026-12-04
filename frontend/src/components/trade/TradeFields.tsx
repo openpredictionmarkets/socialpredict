@@ -1,6 +1,42 @@
 import React, { useId } from 'react';
 import { formatProbability } from '../../utils/format';
 import { Coin } from '../ui/Market';
+import type { HTMLAttributes, ReactNode } from 'react';
+
+type Side = 'YES' | 'NO';
+
+interface OutcomePickerProps {
+  legend?: ReactNode;
+  hideLegend?: boolean;
+  value: string;
+  onChange: (outcome: Side) => void;
+  yesLabel: ReactNode;
+  noLabel: ReactNode;
+  probability?: number | null;
+  disabledOutcomes?: string[];
+  extra?: Partial<Record<Side, ReactNode>>;
+}
+
+// A real change event, or the minimal one the quick-add buttons build.
+export interface AmountChange {
+  target: { value: string };
+}
+
+interface AmountFieldProps {
+  label?: ReactNode;
+  value: string | number;
+  onChange: (event: AmountChange) => void;
+  max?: number;
+  disabled?: boolean;
+  hint?: ReactNode;
+  quickAdds?: number[];
+  id?: string;
+}
+
+interface InlineAlertProps extends HTMLAttributes<HTMLDivElement> {
+  tone?: 'error' | 'warning' | 'success' | 'info';
+  children?: ReactNode;
+}
 
 const TONE = {
   YES: { on: 'border-yes bg-yes text-on-yes', off: 'border-transparent bg-yes/10 text-yes hover:bg-yes/20' },
@@ -8,9 +44,9 @@ const TONE = {
 };
 
 // Yes/No choice as native radios: arrow keys, labels and screen readers work without extra code.
-export const OutcomePicker = ({ legend = 'Outcome', hideLegend = false, value, onChange, yesLabel, noLabel, probability, disabledOutcomes = [], extra = {} }) => {
+export const OutcomePicker = ({ legend = 'Outcome', hideLegend = false, value, onChange, yesLabel, noLabel, probability, disabledOutcomes = [], extra = {} }: OutcomePickerProps) => {
   const name = useId();
-  const options = [
+  const options: Array<{ value: Side; label: ReactNode; p: number | null | undefined }> = [
     { value: 'YES', label: yesLabel, p: probability },
     { value: 'NO', label: noLabel, p: probability == null ? null : 1 - probability },
   ];
@@ -39,7 +75,7 @@ export const OutcomePicker = ({ legend = 'Outcome', hideLegend = false, value, o
   );
 };
 
-export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, hint, quickAdds = [1, 10, 25, 100], id }) => {
+export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, hint, quickAdds = [1, 10, 25, 100], id }: AmountFieldProps) => {
   const autoId = useId();
   const inputId = id || autoId;
   const hintId = `${inputId}-hint`;
@@ -79,7 +115,8 @@ export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, 
               +{n}
             </button>
           ))}
-          {max > 0 && (
+          {/* An unset max compares as false. */}
+          {max! > 0 && (
             <button type='button' disabled={disabled} onClick={() => onChange({ target: { value: String(max) } })} className={chip}>
               Max
             </button>
@@ -95,15 +132,15 @@ export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, 
   );
 };
 
-export const SummaryRow = ({ label, children, strong = false }) => (
+export const SummaryRow = ({ label, children, strong = false }: { label: ReactNode; children?: ReactNode; strong?: boolean }) => (
   <div className='flex items-baseline justify-between gap-3'>
     <dt className='text-fg-muted'>{label}</dt>
     <dd className={`tabular text-right ${strong ? 'font-semibold text-fg' : 'text-fg-secondary'}`}>{children}</dd>
   </div>
 );
 
-export const InlineAlert = ({ tone = 'error', children, ...rest }) => {
-  const tones = {
+export const InlineAlert = ({ tone = 'error', children, ...rest }: InlineAlertProps) => {
+  const tones: Record<string, string> = {
     error: 'border-no/40 bg-no-subtle text-fg',
     warning: 'border-warning/40 bg-warning-subtle text-fg',
     success: 'border-yes/40 bg-yes-subtle text-fg',

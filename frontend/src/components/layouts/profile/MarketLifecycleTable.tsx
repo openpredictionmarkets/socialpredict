@@ -2,27 +2,43 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MarketTagChips from '../../markets/MarketTagChips';
 import { CHIP_CLASS } from '../../ui/Market';
+import type { ReactNode } from 'react';
+import type { AdminMarketTag, LifecycleMarket, MarketGroupReviewLink, MarketStewardshipAudit } from '../../../api/types';
 
-const formatDate = (value) => {
+// The group link as sent, plus the audit and ordering fields the grouping falls back from when a payload carries them.
+type LifecycleGroup = MarketGroupReviewLink &
+  Partial<Pick<LifecycleMarket, 'approvedBy' | 'approvedAt' | 'rejectedBy' | 'rejectedAt' | 'rejectionReason' | 'createdAt' | 'updatedAt'>> & { displayOrder?: number };
+
+export type LifecycleRow = Omit<LifecycleMarket, 'marketGroup' | 'childMarkets'> & { marketGroup?: LifecycleGroup; childMarkets?: LifecycleRow[] };
+
+interface MarketLifecycleTableProps {
+  markets?: LifecycleRow[];
+  emptyMessage?: ReactNode;
+  showCreator?: boolean;
+  showSteward?: boolean;
+  actions?: (market: LifecycleRow) => ReactNode;
+}
+
+const formatDate = (value: string | undefined) => {
   if (!value) return 'n/a';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'n/a';
   return date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-const STATUS_CHIP = { published: CHIP_CLASS.yes, proposed: CHIP_CLASS.warning, rejected: CHIP_CLASS.no };
-const titleCase = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+const STATUS_CHIP: Record<string, string> = { published: CHIP_CLASS.yes, proposed: CHIP_CLASS.warning, rejected: CHIP_CLASS.no };
+const titleCase = (text: string) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
 
-const statusLabel = (market) => market.lifecycleStatus || market.status || 'unknown';
+const statusLabel = (market: LifecycleRow) => market.lifecycleStatus || market.status || 'unknown';
 
-const marketLabel = (value, fallback) => {
+const marketLabel = (value: string | undefined, fallback: string) => {
   const label = String(value || '').trim();
   return label || fallback;
 };
 
-const uniqueTagsBySlug = (markets = []) => {
-  const seen = new Set();
-  const tags = [];
+const uniqueTagsBySlug = (markets: LifecycleRow[] = []) => {
+  const seen = new Set<string | number>();
+  const tags: AdminMarketTag[] = [];
   markets.forEach((market) => {
     (market.tags || []).forEach((tag) => {
       const key = tag.slug || tag.id || tag.displayName;
@@ -36,9 +52,9 @@ const uniqueTagsBySlug = (markets = []) => {
   return tags;
 };
 
-export const groupLifecycleMarketRows = (markets = []) => {
-  const rows = [];
-  const groups = new Map();
+export const groupLifecycleMarketRows = (markets: LifecycleRow[] = []) => {
+  const rows: LifecycleRow[] = [];
+  const groups = new Map<number, LifecycleRow & { childMarkets: LifecycleRow[] }>();
 
   markets.forEach((market) => {
     if (market.isMarketGroup && market.marketGroup?.id) {
@@ -98,7 +114,7 @@ export const groupLifecycleMarketRows = (markets = []) => {
   return rows;
 };
 
-const MarketLabels = ({ market }) => (
+const MarketLabels = ({ market }: { market: LifecycleRow }) => (
   <p className='text-caption text-fg-muted'>
     Outcomes: <span className='font-medium text-yes'>{marketLabel(market.yesLabel, 'Yes')}</span>
     {' / '}
@@ -106,7 +122,7 @@ const MarketLabels = ({ market }) => (
   </p>
 );
 
-const MarketGroupChildren = ({ market }) => {
+const MarketGroupChildren = ({ market }: { market: LifecycleRow }) => {
   const children = Array.isArray(market.childMarkets) ? market.childMarkets : [];
   if (!market.isMarketGroup || !children.length) return null;
   return (
@@ -121,7 +137,7 @@ const MarketGroupChildren = ({ market }) => {
   );
 };
 
-const StewardshipAuditTrail = ({ audits = [] }) =>
+const StewardshipAuditTrail = ({ audits = [] }: { audits?: MarketStewardshipAudit[] }) =>
   audits.map((audit, index) => (
     <li key={audit.id || `${audit.createdAt || 'audit'}-${index}`}>
       Steward changed from {audit.fromStewardUsername || 'n/a'} to {audit.toStewardUsername || 'n/a'}
@@ -131,12 +147,13 @@ const StewardshipAuditTrail = ({ audits = [] }) =>
     </li>
   ));
 
-const ReviewTrail = ({ market }) => {
+const ReviewTrail = ({ market }: { market: LifecycleRow }) => {
   const audits = market.stewardshipAudits || [];
   const pending = !market.approvedBy && !market.rejectedBy && !audits.length;
   return (
     <ul className='space-y-1 text-caption text-fg-secondary'>
-      {market.proposalCost > 0 && <li>Proposal cost: {market.proposalCost} credits</li>}
+      {/* An unset cost compares as false. */}
+      {market.proposalCost! > 0 && <li>Proposal cost: {market.proposalCost} credits</li>}
       {market.approvedBy && <li>Approved by {market.approvedBy}, {formatDate(market.approvedAt)}</li>}
       {market.rejectedBy && <li>Rejected by {market.rejectedBy}, {formatDate(market.rejectedAt)}</li>}
       {market.rejectionReason && <li className='text-no'>Reason: {market.rejectionReason}</li>}
@@ -147,11 +164,11 @@ const ReviewTrail = ({ market }) => {
 };
 
 // Responsive list (not a wide table) so long titles and review trails never force sideways scrolling.
-const MarketLifecycleTable = ({ markets = [], emptyMessage, showCreator = false, showSteward = false, actions }) => {
-  const [expandedDescriptions, setExpandedDescriptions] = useState({});
+const MarketLifecycleTable = ({ markets = [], emptyMessage, showCreator = false, showSteward = false, actions }: MarketLifecycleTableProps) => {
+  const [expandedDescriptions, setExpandedDescriptions] = useState<Record<string, boolean>>({});
   const displayMarkets = useMemo(() => groupLifecycleMarketRows(markets), [markets]);
 
-  const toggleDescription = (marketId) => {
+  const toggleDescription = (marketId: string | number) => {
     setExpandedDescriptions((current) => ({ ...current, [marketId]: !current[marketId] }));
   };
 
@@ -171,7 +188,7 @@ const MarketLifecycleTable = ({ markets = [], emptyMessage, showCreator = false,
         const people = [
           showCreator && ['Creator', market.creatorUsername],
           showSteward && ['Steward', market.stewardUsername || market.creatorUsername],
-        ].filter(Boolean);
+        ].filter(Boolean) as Array<[string, string | undefined]>;
 
         return (
           <li key={rowKey} className='grid gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_16rem]'>

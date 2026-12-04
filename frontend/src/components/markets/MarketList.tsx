@@ -12,20 +12,25 @@ import {
   isGroupedMarketAggregate,
   marketDisplayRoute,
 } from '../../helpers/marketGroups';
+import type { ReactNode } from 'react';
+import type { LooseMarket, MarketRow as MarketRowData } from '../../helpers/marketGroups';
+import type { Creator } from '../../api/types';
 
-export const creatorEmoji = (creator) => {
+type Status = ReturnType<typeof statusFor>;
+
+export const creatorEmoji = (creator: { personalEmoji?: string } | null | undefined) => {
   const emoji = creator?.personalEmoji;
   return emoji && emoji !== 'NONE' ? emoji : null;
 };
 
-const closesLabel = (market, status) => {
+const closesLabel = (market: LooseMarket, status: Status) => {
   if (market.isResolved) return null;
   if (!market.resolutionDateTime) return null;
   if (status.label === 'Closed') return `Closed ${formatDate(market.resolutionDateTime)}`;
   return `Closes ${formatRelative(market.resolutionDateTime)}`;
 };
 
-const ResultBlock = ({ marketData, market, status }) => {
+const ResultBlock = ({ marketData, market, status }: { marketData: MarketRowData; market: LooseMarket; status: Status }) => {
   if (isGroupedMarketAggregate(marketData)) {
     const summary = groupedMarketResolutionSummary(marketData);
     return (
@@ -55,9 +60,9 @@ const ResultBlock = ({ marketData, market, status }) => {
   );
 };
 
-export const MarketRow = ({ marketData }) => {
-  const market = marketData?.market ?? {};
-  const creator = marketData?.creator ?? {};
+export const MarketRow = ({ marketData }: { marketData: MarketRowData }) => {
+  const market: LooseMarket = marketData?.market ?? {};
+  const creator: Partial<Creator> = marketData?.creator ?? {};
   const route = marketDisplayRoute(marketData);
   const status = statusFor(market);
   const creatorName = creator.username ?? market.creatorUsername ?? 'unknown';
@@ -115,7 +120,7 @@ export const MarketRow = ({ marketData }) => {
   );
 };
 
-export const MarketListSkeleton = ({ rows = 6 }) => (
+export const MarketListSkeleton = ({ rows = 6 }: { rows?: number }) => (
   <ul className='panel overflow-hidden' aria-hidden='true'>
     {Array.from({ length: rows }).map((_, i) => (
       <li key={i} className='flex items-center gap-4 border-b border-border-subtle px-5 py-4 last:border-b-0'>
@@ -130,7 +135,7 @@ export const MarketListSkeleton = ({ rows = 6 }) => (
   </ul>
 );
 
-export const EmptyState = ({ title, children, action }) => (
+export const EmptyState = ({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) => (
   <div className='panel flex flex-col items-center px-6 py-12 text-center'>
     <p className='text-title-sm font-semibold text-fg'>{title}</p>
     {children && <p className='mt-1 max-w-sm text-body-sm text-fg-muted'>{children}</p>}
@@ -138,7 +143,15 @@ export const EmptyState = ({ title, children, action }) => (
   </div>
 );
 
-const MarketList = ({ markets, grouped = false, label = 'Markets', emptyTitle = 'No markets found', emptyText }) => {
+interface MarketListProps {
+  markets?: MarketRowData[] | null;
+  grouped?: boolean;
+  label?: string;
+  emptyTitle?: ReactNode;
+  emptyText?: ReactNode;
+}
+
+const MarketList = ({ markets, grouped = false, label = 'Markets', emptyTitle = 'No markets found', emptyText }: MarketListProps) => {
   const rows = grouped ? markets || [] : groupMarketRows(markets || []);
   if (rows.length === 0) return <EmptyState title={emptyTitle}>{emptyText}</EmptyState>;
   return (

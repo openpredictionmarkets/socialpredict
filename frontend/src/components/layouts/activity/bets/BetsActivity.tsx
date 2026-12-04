@@ -5,8 +5,11 @@ import { getMarketLabels } from '../../../../utils/labelMapping';
 import { formatDateTime, formatProbability, formatRelative } from '../../../../utils/format';
 import { CoinAmount } from '../../../ui/Market';
 import { ActivityState, ActivityTable, Cell, OutcomeChip, Pager, UserLink } from '../../../activity/ActivityKit';
+import type { ActivityColumn } from '../../../activity/ActivityKit';
+import type { MarketBet } from '../../../../api/types';
+import type { LabelSource } from '../../../../utils/labelMapping';
 
-const COLUMNS = [
+const COLUMNS: ActivityColumn[] = [
   { key: 'user', label: 'Trader', className: 'w-[38%] sm:w-auto' },
   { key: 'outcome', label: 'Outcome', className: 'w-[26%] sm:w-[22%]' },
   { key: 'amount', label: 'Amount', className: 'w-[18%] text-right sm:w-[14%]' },
@@ -14,10 +17,10 @@ const COLUMNS = [
   { key: 'time', label: 'When', className: 'w-[18%] text-right sm:w-[14%]' },
 ];
 
-const newestFirst = (rows) => [...rows].sort((a, b) => new Date(b.placedAt) - new Date(a.placedAt));
+const newestFirst = (rows: MarketBet[]) => [...rows].sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime());
 
-const BetsActivityLayout = ({ marketId, market }) => {
-  const { rows: bets, hasNext: hasNextPage, loading, error: failed, page, setPage } = usePagedActivity({
+const BetsActivityLayout = ({ marketId, market }: { marketId: string | number; market?: LabelSource }) => {
+  const { rows: bets, hasNext: hasNextPage, loading, error: failed, page, setPage } = usePagedActivity<MarketBet[], MarketBet>({
     baseKey: queryKeys.market(marketId).concat('bets'),
     path: `/v0/markets/bets/${marketId}`,
     parse: (data) => ({ rows: Array.isArray(data) ? data : [] }),

@@ -2,11 +2,22 @@ import React from 'react';
 import { ChanceGauge, TopicTile } from '../markets/MarketKit';
 import { GENERAL_TOPIC, topicForTag } from '../markets/topics';
 import { formatRelative } from '../../utils/format';
+import type { TopicTag } from '../markets/topics';
+
+interface CreatePreviewProps {
+  marketType: string;
+  title: string;
+  yesLabel: string;
+  noLabel: string;
+  answers: string[];
+  tag?: TopicTag | null;
+  closes?: string | null;
+}
 
 const FAKE_BUTTON = 'flex h-10 min-w-0 items-center justify-center rounded-xl px-3 text-body-sm font-semibold';
 
 // What the market card will look like once it is live. New markets open at the platform's starting probability.
-const CreatePreview = ({ marketType, title, yesLabel, noLabel, answers, tag, closes }) => {
+const CreatePreview = ({ marketType, title, yesLabel, noLabel, answers, tag, closes }: CreatePreviewProps) => {
   const topic = tag ? topicForTag(tag) : GENERAL_TOPIC;
   const named = answers.map((a) => a.trim()).filter(Boolean);
   const closeDate = closes ? new Date(closes) : null;

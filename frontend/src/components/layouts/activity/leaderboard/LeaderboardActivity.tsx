@@ -5,8 +5,11 @@ import { getMarketLabels } from '../../../../utils/labelMapping';
 import { formatNumber } from '../../../../utils/format';
 import { CoinAmount } from '../../../ui/Market';
 import { ActivityState, ActivityTable, Cell, FreshnessNote, OutcomeChip, Pager, UserLink } from '../../../activity/ActivityKit';
+import type { ActivityColumn } from '../../../activity/ActivityKit';
+import type { LeaderboardRow, MarketLeaderboardResponse } from '../../../../api/types';
+import type { LabelSource } from '../../../../utils/labelMapping';
 
-const COLUMNS = [
+const COLUMNS: ActivityColumn[] = [
   { key: 'rank', label: <span className='sr-only'>Rank</span>, className: 'w-10' },
   { key: 'user', label: 'Trader' },
   { key: 'position', label: 'Holding', className: 'hidden w-[22%] sm:table-cell' },
@@ -15,21 +18,21 @@ const COLUMNS = [
   { key: 'spent', label: 'Spent', className: 'hidden w-24 text-right md:table-cell' },
 ];
 
-export const ProfitAmount = ({ value }) => (
+export const ProfitAmount = ({ value }: { value: number }) => (
   <span className={`font-semibold ${value > 0 ? 'text-yes' : value < 0 ? 'text-no' : 'text-fg-secondary'}`}>
     <CoinAmount value={value} signed />
   </span>
 );
 
-const holdingLabel = (entry, labels) => {
+const holdingLabel = (entry: { position: string }, labels: { yes: string; no: string }) => {
   if (entry.position === 'YES') return labels.yes;
   if (entry.position === 'NO') return labels.no;
   if (entry.position === 'NEUTRAL') return 'Both';
   return entry.position;
 };
 
-const LeaderboardActivity = ({ marketId, market }) => {
-  const { rows: leaderboard, hasNext: hasNextPage, freshness, loading, error: failed, page, setPage } = usePagedActivity({
+const LeaderboardActivity = ({ marketId, market }: { marketId: string | number; market?: LabelSource }) => {
+  const { rows: leaderboard, hasNext: hasNextPage, freshness, loading, error: failed, page, setPage } = usePagedActivity<MarketLeaderboardResponse, LeaderboardRow>({
     baseKey: queryKeys.market(marketId).concat('leaderboard'),
     path: `/v0/markets/${marketId}/leaderboard`,
     parse: (data) => ({ rows: Array.isArray(data?.leaderboard) ? data.leaderboard : [], freshness: data?.freshness || null }),

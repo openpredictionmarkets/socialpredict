@@ -3,6 +3,15 @@ import { useHistory } from 'react-router-dom';
 import Dialog from '../../ui/Dialog';
 import Icon from '../../ui/Icon';
 import { useAuth } from '../../../helpers/AuthContent';
+import type { FormEvent } from 'react';
+import type { AuthContextValue } from '../../../helpers/AuthContent';
+
+interface LoginModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onLogin: AuthContextValue['login'];
+  redirectAfterLogin: string;
+}
 
 export const OPEN_LOGIN_EVENT = 'socialpredict:open-login';
 
@@ -12,19 +21,19 @@ export const openLogin = () => {
 
 const SAFE_REDIRECTS = new Set(['/', '/about', '/markets', '/polls', '/stats', '/style']);
 
-const destinationAfterLogin = (mustChangePassword, from) => {
+const destinationAfterLogin = (mustChangePassword: boolean, from: string) => {
   if (mustChangePassword) return '/changepassword';
   if (SAFE_REDIRECTS.has(from)) return from;
   if (/^\/markets\/\d+$/.test(from || '')) return from;
   return '/markets';
 };
 
-const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }) => {
+const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }: LoginModalProps) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const usernameRef = useRef(null);
+  const usernameRef = useRef<HTMLInputElement>(null);
   const history = useHistory();
 
   useEffect(() => {
@@ -34,7 +43,7 @@ const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }) => {
     }
   }, [isOpen]);
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSubmitting(true);
@@ -45,7 +54,7 @@ const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }) => {
         history.push(destinationAfterLogin(result.mustChangePassword, redirectAfterLogin));
       }
     } catch (loginError) {
-      setError(loginError.message || 'Something went wrong while logging in. Please try again.');
+      setError((loginError as Error).message || 'Something went wrong while logging in. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -117,7 +126,7 @@ export const LoginDialogHost = () => {
   const [state, setState] = useState({ open: false, from: '/' });
 
   useEffect(() => {
-    const onOpen = (event) => setState({ open: true, from: event.detail?.from || '/' });
+    const onOpen = (event: Event) => setState({ open: true, from: (event as CustomEvent<{ from?: string }>).detail?.from || '/' });
     window.addEventListener(OPEN_LOGIN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_LOGIN_EVENT, onOpen);
   }, []);
