@@ -4,6 +4,8 @@ import SiteButton from '../../buttons/SiteButtons';
 import { RegularInput } from '../../inputs/InputBar';
 import Icon from '../../ui/Icon';
 import { InlineAlert } from '../../trade/TradeFields';
+import type { ChangeEvent, FormEvent } from 'react';
+import type { AdminCreateUserResponse } from '../../../api/types';
 
 function AdminAddUser() {
     const [username, setUsername] = useState('');
@@ -11,11 +13,11 @@ function AdminAddUser() {
     const [error, setError] = useState('');
     const [copied, setCopied] = useState(false);
 
-    const handleUsernameChange = (event) => {
+    const handleUsernameChange = (event: ChangeEvent<HTMLInputElement>) => {
         setUsername(event.target.value);
     };
 
-    const handleSubmit = async (event) => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError('');
         try {
@@ -32,11 +34,11 @@ function AdminAddUser() {
                 const errMessage = await response.text()
                 throw new Error(`HTTP error! Status: ${response.status} Reason: ${errMessage}`);
             }
-            const data = await response.json();
+            const data: AdminCreateUserResponse = await response.json();
             setPassword(data.password);
         } catch (err) {
             console.error('Failed to create user:', err);
-            setError(err.message || 'Failed to create user');
+            setError((err as Error).message || 'Failed to create user');
         }
     };
 

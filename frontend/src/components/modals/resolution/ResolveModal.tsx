@@ -5,10 +5,19 @@ import { OutcomePicker, InlineAlert } from '../../trade/TradeFields';
 import { toast } from '../../ui/Toast';
 import { resolveMarket } from './ResolveUtils';
 import { useMarketLabels } from '../../../hooks/useMarketLabels';
+import type { LabelSource } from '../../../utils/labelMapping';
 
-const ResolveModalButton = ({ marketId, token, market, onResolved, className = 'btn btn-secondary' }) => {
+interface ResolveModalButtonProps {
+  marketId: string | number;
+  token?: string | null;
+  market: LabelSource;
+  onResolved?: () => void;
+  className?: string;
+}
+
+const ResolveModalButton = ({ marketId, token, market, onResolved, className = 'btn btn-secondary' }: ResolveModalButtonProps) => {
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState<'YES' | 'NO' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const { yesLabel, noLabel } = useMarketLabels(market);
@@ -34,7 +43,7 @@ const ResolveModalButton = ({ marketId, token, market, onResolved, className = '
         toast(`Market resolved as ${selected === 'YES' ? yesLabel : noLabel}.`);
         onResolved?.();
       })
-      .catch((err) => {
+      .catch((err: Error) => {
         setSubmitting(false);
         setError(err?.message || 'The market could not be resolved.');
       });

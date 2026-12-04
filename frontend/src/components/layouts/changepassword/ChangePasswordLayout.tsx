@@ -3,6 +3,7 @@ import { useHistory } from 'react-router-dom';
 import { InlineAlert } from '../../trade/TradeFields';
 import { AuthContext } from '../../../helpers/AuthContent';
 import { authenticatedApiRequest } from '../../../api/httpClient';
+import type { ChangeEvent, ChangeEventHandler, FormEvent } from 'react';
 
 function ChangePasswordLayout() {
     const [currentPassword, setCurrentPassword] = useState('');
@@ -19,19 +20,19 @@ function ChangePasswordLayout() {
         INVALID_REQUEST: 'Invalid password change request.',
     };
 
-    const handleCurrentPasswordChange = (event) => {
+    const handleCurrentPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
         setCurrentPassword(event.target.value);
     };
 
-    const handleNewPasswordChange = (event) => {
+    const handleNewPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
         setNewPassword(event.target.value);
     };
 
-    const handleConfirmPasswordChange = (event) => {
+    const handleConfirmPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
         setConfirmPassword(event.target.value);
     };
 
-    const handleSubmit = async (event) => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError('');
         setSuccess('');
@@ -62,11 +63,11 @@ function ChangePasswordLayout() {
             }, 2000);  // Delay of 2000 milliseconds (2 seconds)
         } catch (err) {
             console.error('Failed to change password:', err);
-            setError(capitalizeFirstChar(err.message || 'Failed to change password'));
+            setError(capitalizeFirstChar((err as Error).message || 'Failed to change password'));
         }
     };
 
-    const field = (id, label, value, onChange, autoComplete, describedBy) => (
+    const field = (id: string, label: string, value: string, onChange: ChangeEventHandler<HTMLInputElement>, autoComplete: string, describedBy?: string) => (
         <div>
             <label htmlFor={id} className='field-label'>{label}</label>
             <input
@@ -112,7 +113,7 @@ function ChangePasswordLayout() {
 
 // Utility function to capitalize the first character of a string
 // TODO: Move to utils file if needed elsewhere /RR
-function capitalizeFirstChar(str) {
+function capitalizeFirstChar(str: string) {
   if (typeof str !== 'string' || str.length === 0) {
     return str; // Handle empty or non-string input
   }

@@ -1,9 +1,10 @@
 import React from 'react';
 import MarketList, { EmptyState } from '../markets/MarketList';
+import type { SearchOutcome } from '../search/GlobalSearchBar';
 
-const statusTitle = (status) => (status === 'all' ? 'All markets' : `${status.charAt(0).toUpperCase()}${status.slice(1)} markets`);
+const statusTitle = (status: string) => (status === 'all' ? 'All markets' : `${status.charAt(0).toUpperCase()}${status.slice(1)} markets`);
 
-const SearchResultsTable = ({ searchResults }) => {
+const SearchResultsTable = ({ searchResults }: { searchResults: SearchOutcome }) => {
   if (!searchResults) return null;
 
   if (searchResults.error) {
