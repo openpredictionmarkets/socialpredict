@@ -23,7 +23,7 @@
     "recharts": "^2.15.4",
     "rollup": ">=4.69.3",
     "vite-plugin-commonjs": "^0.10.4",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^6.2.3"
   },
   "engines": {
     "node": ">=21.0.0"
