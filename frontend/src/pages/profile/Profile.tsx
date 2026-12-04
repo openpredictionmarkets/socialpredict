@@ -20,14 +20,69 @@ import {
   listMarketGroupAnswerAdditionsForReview,
   reviewMarketGroupAnswerAdditionForSteward,
 } from '../../api/marketsApi';
+import type { ChangeEventHandler, Dispatch, ReactNode, SetStateAction } from 'react';
+import type { CreateMarketResponse, MarketDescriptionAmendment, MarketGroupAnswerAddition, PrivateProfile } from '../../api/types';
+import type { LifecycleRow } from '../../components/layouts/profile/MarketLifecycleTable';
 
-const ErrorMessage = ({ message }) => <InlineAlert>{message}</InlineAlert>;
+// A grouped amendment row stands for the same amendment on each of the group's answers.
+type AmendmentRow = MarketDescriptionAmendment & { childAmendments?: MarketDescriptionAmendment[] };
 
-const formatTimestamp = (value) => (value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
-const REVIEW_CHIP = { pending: CHIP_CLASS.warning, approved: CHIP_CLASS.yes, rejected: CHIP_CLASS.no };
-const sentence = (text) => String(text || '').charAt(0).toUpperCase() + String(text || '').slice(1);
+interface MarketChangeArgs {
+  marketType: string;
+  amendment?: AmendmentRow | null;
+  answerOption?: MarketGroupAnswerAddition | null;
+}
 
-const SearchField = ({ id, label, value, onChange, placeholder, busy }) => (
+interface MarketChange {
+  key: string;
+  marketType: string;
+  title: string;
+  href: string;
+  amendments: AmendmentRow[];
+  answerOptions: MarketGroupAnswerAddition[];
+  groupId: number;
+  marketId: number;
+}
+
+interface PageInfo {
+  start: number;
+  total: number;
+  rows: unknown[];
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+// Set by the create page after a proposal.
+interface ProfileLocationState {
+  proposedMarket?: Pick<CreateMarketResponse, 'id' | 'questionTitle'>;
+  marketCreationCost?: number | null;
+}
+
+interface SearchFieldProps {
+  id: string;
+  label: ReactNode;
+  value: string;
+  onChange: ChangeEventHandler<HTMLInputElement>;
+  placeholder: string;
+  busy?: boolean;
+}
+
+interface ProfileMarketChangeCardProps {
+  change: MarketChange;
+  status: string;
+  reasonById: Record<number, string>;
+  busyAdditionId: number | null;
+  onReasonChange: (additionId: number, reason: string) => void;
+  onReviewAddition: (addition: MarketGroupAnswerAddition, nextStatus: string) => void;
+}
+
+const ErrorMessage = ({ message }: { message: ReactNode }) => <InlineAlert>{message}</InlineAlert>;
+
+const formatTimestamp = (value: string | null | undefined) => (value ? new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const REVIEW_CHIP: Record<string, string> = { pending: CHIP_CLASS.warning, approved: CHIP_CLASS.yes, rejected: CHIP_CLASS.no };
+const sentence = (text: string | null | undefined) => String(text || '').charAt(0).toUpperCase() + String(text || '').slice(1);
+
+const SearchField = ({ id, label, value, onChange, placeholder, busy }: SearchFieldProps) => (
   <div>
     <label htmlFor={id} className='field-label'>
       {label}
@@ -40,42 +95,42 @@ const SearchField = ({ id, label, value, onChange, placeholder, busy }) => (
   </div>
 );
 
-const EmptyNote = ({ children }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
+const EmptyNote = ({ children }: { children?: ReactNode }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
 
-const lifecycleTabByStatus = {
+const lifecycleTabByStatus: Record<string, string> = {
   proposed: 'Proposed Markets',
   published: 'Published Markets',
   rejected: 'Rejected Markets',
 };
 
-const amendmentTabByStatus = {
+const amendmentTabByStatus: Record<string, string> = {
   pending: 'Pending Amendments',
   approved: 'Approved Amendments',
   rejected: 'Rejected Amendments',
 };
 
-const answerOptionTabByStatus = {
+const answerOptionTabByStatus: Record<string, string> = {
   pending: 'Pending Answer Options',
   approved: 'Approved Answer Options',
   rejected: 'Rejected Answer Options',
 };
 
-const lifecycleShortLabelByStatus = {
+const lifecycleShortLabelByStatus: Record<string, string> = {
   proposed: 'Proposed',
   published: 'Published',
   rejected: 'Rejected',
 };
 
-const reviewShortLabelByStatus = {
+const reviewShortLabelByStatus: Record<string, string> = {
   pending: 'Pending',
   approved: 'Approved',
   rejected: 'Rejected',
 };
 
 const accountTabLabels = ['Details', 'Portfolio', 'Financials'];
-const LEGACY_ACCOUNT_TAB = { 'User Info': 'Details' };
+const LEGACY_ACCOUNT_TAB: Record<string, string> = { 'User Info': 'Details' };
 const PROFILE_PAGE_SIZE = 20;
-const pagedRows = (rows = [], page = 0) => {
+const pagedRows = <T,>(rows: T[] = [], page = 0) => {
   const total = rows.length;
   const maxPage = Math.max(0, Math.ceil(total / PROFILE_PAGE_SIZE) - 1);
   const currentPage = Math.min(Math.max(0, page), maxPage);
@@ -90,7 +145,7 @@ const pagedRows = (rows = [], page = 0) => {
   };
 };
 
-const ProfilePaginationControls = ({ label, pageInfo, onPageChange }) => (
+const ProfilePaginationControls = ({ label, pageInfo, onPageChange }: { label: string; pageInfo: PageInfo; onPageChange: Dispatch<SetStateAction<number>> }) => (
   <RangePager
     label={label}
     start={pageInfo.start}
@@ -103,12 +158,12 @@ const ProfilePaginationControls = ({ label, pageInfo, onPageChange }) => (
   />
 );
 
-const statusFromLegacyTab = (label, lookup) => {
+const statusFromLegacyTab = (label: string, lookup: Record<string, string>) => {
   const entry = Object.entries(lookup).find(([, tabLabel]) => tabLabel === label);
   return entry?.[0] || '';
 };
 
-const ProfileAccountTabs = ({ username, userData, defaultTab }) => {
+const ProfileAccountTabs = ({ username, userData, defaultTab }: { username: string; userData: PrivateProfile; defaultTab: string }) => {
   const tabsData = [
     {
       label: 'Details',
@@ -127,9 +182,9 @@ const ProfileAccountTabs = ({ username, userData, defaultTab }) => {
   return <SiteTabs tabs={tabsData} defaultTab={defaultTab} label='Account sections' />;
 };
 
-const STATUS_OPTIONS = (lookup) => Object.entries(lookup).map(([value, label]) => ({ value, label }));
+const STATUS_OPTIONS = (lookup: Record<string, string>) => Object.entries(lookup).map(([value, label]) => ({ value, label }));
 
-const ProfileMarketsTabs = ({ defaultStatus }) => {
+const ProfileMarketsTabs = ({ defaultStatus }: { defaultStatus: string }) => {
   const [status, setStatus] = useState(lifecycleShortLabelByStatus[defaultStatus] ? defaultStatus : 'proposed');
   return (
     <div className='space-y-4'>
@@ -139,17 +194,18 @@ const ProfileMarketsTabs = ({ defaultStatus }) => {
   );
 };
 
-const amendmentNumber = (version) => Math.max(1, Number(version || 2) - 1);
+const amendmentNumber = (version: number | null | undefined) => Math.max(1, Number(version || 2) - 1);
 
-const isGroupedAmendment = (amendment) => Boolean(amendment?.marketGroup?.id);
+const isGroupedAmendment = (amendment: AmendmentRow | null | undefined) => Boolean(amendment?.marketGroup?.id);
 
-const amendmentRowKey = (amendment) => {
+const amendmentRowKey = (amendment: AmendmentRow) => {
   if (!isGroupedAmendment(amendment)) {
     return `amendment:${amendment?.id}`;
   }
   return [
     'group-amendment',
-    amendment.marketGroup.id,
+    // isGroupedAmendment checked the group link.
+    amendment.marketGroup!.id,
     amendment.status,
     amendment.body,
     amendment.createdBy,
@@ -157,9 +213,9 @@ const amendmentRowKey = (amendment) => {
   ].join('|');
 };
 
-const compactDescriptionAmendments = (amendments = []) => {
-  const rows = [];
-  const groups = new Map();
+const compactDescriptionAmendments = (amendments: MarketDescriptionAmendment[] = []) => {
+  const rows: AmendmentRow[] = [];
+  const groups = new Map<string, AmendmentRow & { childAmendments: MarketDescriptionAmendment[] }>();
 
   amendments.forEach((amendment) => {
     if (!isGroupedAmendment(amendment)) {
@@ -170,10 +226,11 @@ const compactDescriptionAmendments = (amendments = []) => {
     const key = amendmentRowKey(amendment);
     const existing = groups.get(key);
     if (!existing) {
+      // isGroupedAmendment checked the group link.
       const row = {
         ...amendment,
-        marketTitle: amendment.marketGroup.questionTitle || amendment.marketTitle,
-        marketDescription: amendment.marketGroup.description || amendment.marketDescription,
+        marketTitle: amendment.marketGroup!.questionTitle || amendment.marketTitle,
+        marketDescription: amendment.marketGroup!.description || amendment.marketDescription,
         childAmendments: [amendment],
       };
       groups.set(key, row);
@@ -188,14 +245,14 @@ const compactDescriptionAmendments = (amendments = []) => {
   return rows;
 };
 
-const marketChangeKey = ({ marketType, amendment, answerOption }) => {
+const marketChangeKey = ({ marketType, amendment, answerOption }: MarketChangeArgs) => {
   if (marketType === 'grouped') {
     return `group:${amendment?.marketGroup?.id || answerOption?.groupId || 0}`;
   }
   return `market:${amendment?.marketId || 0}`;
 };
 
-const marketChangeTitle = ({ marketType, amendment, answerOption }) => {
+const marketChangeTitle = ({ marketType, amendment, answerOption }: MarketChangeArgs) => {
   if (marketType === 'grouped') {
     return amendment?.marketGroup?.questionTitle ||
       amendment?.marketTitle ||
@@ -206,7 +263,7 @@ const marketChangeTitle = ({ marketType, amendment, answerOption }) => {
   return amendment?.marketTitle || `Market #${amendment?.marketId || ''}`;
 };
 
-const marketChangeHref = ({ marketType, amendment, answerOption }) => {
+const marketChangeHref = ({ marketType, amendment, answerOption }: MarketChangeArgs) => {
   if (marketType === 'grouped') {
     const childMarketId = amendment?.marketId || answerOption?.marketId;
     if (childMarketId) {
@@ -218,10 +275,10 @@ const marketChangeHref = ({ marketType, amendment, answerOption }) => {
   return amendment?.marketId ? `/markets/${amendment.marketId}` : '#';
 };
 
-const groupProfileMarketChanges = ({ marketType, amendments = [], answerOptions = [] }) => {
-  const rows = new Map();
+const groupProfileMarketChanges = ({ marketType, amendments = [], answerOptions = [] }: { marketType: string; amendments?: MarketDescriptionAmendment[]; answerOptions?: MarketGroupAnswerAddition[] }) => {
+  const rows = new Map<string, MarketChange>();
 
-  const ensureRow = ({ amendment = null, answerOption = null }) => {
+  const ensureRow = ({ amendment = null, answerOption = null }: Omit<MarketChangeArgs, 'marketType'>) => {
     const key = marketChangeKey({ marketType, amendment, answerOption });
     if (!rows.has(key)) {
       rows.set(key, {
@@ -235,7 +292,8 @@ const groupProfileMarketChanges = ({ marketType, amendments = [], answerOptions 
         marketId: amendment?.marketId || answerOption?.marketId || 0,
       });
     }
-    const row = rows.get(key);
+    // Set just above when missing.
+    const row = rows.get(key)!;
     if (row.href === '#' || row.href === '/markets/group/0') {
       row.href = marketChangeHref({ marketType, amendment, answerOption });
     }
@@ -256,9 +314,9 @@ const groupProfileMarketChanges = ({ marketType, amendments = [], answerOptions 
   return Array.from(rows.values()).sort((left, right) => left.title.localeCompare(right.title));
 };
 
-const normalizedSearch = (value) => String(value || '').trim().toLowerCase();
+const normalizedSearch = (value: string | null | undefined) => String(value || '').trim().toLowerCase();
 
-const marketChangeSearchText = (change) => [
+const marketChangeSearchText = (change: MarketChange) => [
   change.title,
   change.key,
   change.marketType,
@@ -288,7 +346,7 @@ const marketChangeSearchText = (change) => [
   ]),
 ].filter(Boolean).join(' ').toLowerCase();
 
-const filterMarketChanges = (changes, query) => {
+const filterMarketChanges = (changes: MarketChange[], query: string) => {
   const needle = normalizedSearch(query);
   if (!needle) {
     return changes;
@@ -296,7 +354,7 @@ const filterMarketChanges = (changes, query) => {
   return changes.filter((change) => marketChangeSearchText(change).includes(needle));
 };
 
-const ProfileMarketChangesTabs = ({ defaultMarketType, defaultStatus }) => {
+const ProfileMarketChangesTabs = ({ defaultMarketType, defaultStatus }: { defaultMarketType: string; defaultStatus: string }) => {
   const [marketType, setMarketType] = useState(defaultMarketType === 'binary' ? 'binary' : 'grouped');
   const [status, setStatus] = useState(reviewShortLabelByStatus[defaultStatus] ? defaultStatus : 'pending');
   return (
@@ -318,15 +376,15 @@ const ProfileMarketChangesTabs = ({ defaultMarketType, defaultStatus }) => {
   );
 };
 
-const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
+const ProfileMarketChangeStatusTab = ({ marketType, status }: { marketType: string; status: string }) => {
   const { token } = useAuth();
-  const [amendments, setAmendments] = useState([]);
-  const [answerOptions, setAnswerOptions] = useState([]);
+  const [amendments, setAmendments] = useState<MarketDescriptionAmendment[]>([]);
+  const [answerOptions, setAnswerOptions] = useState<MarketGroupAnswerAddition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [busyAdditionId, setBusyAdditionId] = useState(null);
-  const [reasonById, setReasonById] = useState({});
+  const [busyAdditionId, setBusyAdditionId] = useState<number | null>(null);
+  const [reasonById, setReasonById] = useState<Record<number, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
 
@@ -348,7 +406,7 @@ const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
           marketType === 'grouped' ? isGroupedAmendment(amendment) : !isGroupedAmendment(amendment)
         ));
 
-        let groupedAnswerOptions = [];
+        let groupedAnswerOptions: MarketGroupAnswerAddition[] = [];
         if (marketType === 'grouped') {
           const answerOptionData = await listMarketGroupAnswerAdditionsForReview({
             token,
@@ -364,7 +422,7 @@ const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load market changes.');
+          setError((err as Error).message || 'Unable to load market changes.');
           setAmendments([]);
           setAnswerOptions([]);
         }
@@ -381,14 +439,14 @@ const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
     };
   }, [marketType, status, token]);
 
-  const updateReason = (additionId, reason) => {
+  const updateReason = (additionId: number, reason: string) => {
     setReasonById((current) => ({
       ...current,
       [additionId]: reason,
     }));
   };
 
-  const reviewAddition = async (addition, nextStatus) => {
+  const reviewAddition = async (addition: MarketGroupAnswerAddition, nextStatus: string) => {
     const reason = String(reasonById[addition.id] || '').trim();
     if (nextStatus === 'rejected' && !reason) {
       setError('A rejection reason is required.');
@@ -410,7 +468,7 @@ const ProfileMarketChangeStatusTab = ({ marketType, status }) => {
       setAnswerOptions((current) => current.filter((item) => item.id !== addition.id));
       setSuccessMessage(`Answer option "${addition.answerLabel}" ${nextStatus}.`);
     } catch (err) {
-      setError(err.message || 'Unable to review grouped answer option.');
+      setError((err as Error).message || 'Unable to review grouped answer option.');
     } finally {
       setBusyAdditionId(null);
     }
@@ -478,7 +536,7 @@ const ProfileMarketChangeCard = ({
   busyAdditionId,
   onReasonChange,
   onReviewAddition,
-}) => {
+}: ProfileMarketChangeCardProps) => {
   const isGrouped = change.marketType === 'grouped';
   const canReviewAnswerOptions = isGrouped && status === 'pending';
 
@@ -574,7 +632,7 @@ const ProfileMarketChangeCard = ({
   );
 };
 
-const ProfileDescriptionAmendmentCard = ({ amendment, status }) => {
+const ProfileDescriptionAmendmentCard = ({ amendment, status }: { amendment: AmendmentRow; status: string }) => {
   const previousAmendments = Array.isArray(amendment.previousApprovedAmendments) ? amendment.previousApprovedAmendments : [];
   const childAmendments = Array.isArray(amendment.childAmendments) ? amendment.childAmendments : [amendment];
 
@@ -626,9 +684,9 @@ const ProfileDescriptionAmendmentCard = ({ amendment, status }) => {
   );
 };
 
-const ProfileMarketLifecycleTab = ({ status }) => {
+const ProfileMarketLifecycleTab = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [markets, setMarkets] = useState([]);
+  const [markets, setMarkets] = useState<LifecycleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -660,7 +718,7 @@ const ProfileMarketLifecycleTab = ({ status }) => {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Unable to load market queue.');
+          setError((err as Error).message || 'Unable to load market queue.');
         }
       } finally {
         if (!ignore) {
@@ -710,7 +768,8 @@ const ProfileMarketLifecycleTab = ({ status }) => {
 
 const Profile = () => {
   const { username } = useAuth();
-  const location = useLocation();
+  const location = useLocation<ProfileLocationState | undefined>();
+  // With usePrivateProfile set, the hook fetches the private profile, so userData is read as one below.
   const { userData, userLoading, userError } = useUserData(username, true);
 
   const defaultTab = useMemo(() => {
@@ -731,7 +790,7 @@ const Profile = () => {
   const marketCreationCost = location.state?.marketCreationCost;
   const isActiveModerator =
     String(userData?.usertype || '').toUpperCase() === 'MODERATOR' &&
-    String(userData?.moderatorStatus || '').toLowerCase() === 'active';
+    String((userData as PrivateProfile | null)?.moderatorStatus || '').toLowerCase() === 'active';
   const defaultMarketStatus = statusFromLegacyTab(defaultTab, lifecycleTabByStatus) || 'proposed';
   const accountDefaultTab = accountTabLabels.includes(defaultTab) ? defaultTab : 'Details';
   const defaultChangeStatus = statusFromLegacyTab(defaultTab, answerOptionTabByStatus) ||
@@ -761,8 +820,9 @@ const Profile = () => {
       label: 'Account',
       content: (
         <ProfileAccountTabs
-          username={username}
-          userData={userData}
+          // The profile route is for signed-in players, whose profile has loaded by now.
+          username={username!}
+          userData={userData as PrivateProfile}
           defaultTab={accountDefaultTab}
         />
       ),
