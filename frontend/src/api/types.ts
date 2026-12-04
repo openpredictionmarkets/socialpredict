@@ -603,6 +603,14 @@ export interface AdminUser {
   updatedAt?: string;
 }
 
+// POST /v0/admin/createuser (bare JSON).
+export interface AdminCreateUserResponse {
+  message: string;
+  username: string;
+  password: string;
+  usertype: string;
+}
+
 export interface AdminUsersResponse {
   users: AdminUser[];
   total: number;

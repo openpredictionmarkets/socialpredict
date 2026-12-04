@@ -8,7 +8,7 @@ type Side = 'YES' | 'NO';
 interface OutcomePickerProps {
   legend?: ReactNode;
   hideLegend?: boolean;
-  value: string;
+  value: string | null;
   onChange: (outcome: Side) => void;
   yesLabel: ReactNode;
   noLabel: ReactNode;

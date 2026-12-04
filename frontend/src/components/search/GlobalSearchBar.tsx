@@ -4,7 +4,8 @@ import Icon from '../ui/Icon';
 import LoadingSpinner from '../loaders/LoadingSpinner';
 import type { SearchMarketsResponse } from '../../api/types';
 
-export type SearchOutcome = SearchMarketsResponse | { error: string } | null;
+// The failure carries the one message sent below; as a literal it is always truthy, so `if (results.error)` narrows.
+export type SearchOutcome = (SearchMarketsResponse & { error?: undefined }) | { error: 'Search failed. Please try again.' } | null;
 
 interface GlobalSearchBarProps {
   onSearchResults: (results: SearchOutcome) => void;
