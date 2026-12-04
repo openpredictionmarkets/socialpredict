@@ -4,6 +4,16 @@ import { useEditorDraft } from './useEditorDraft';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
 import { CHIP_CLASS } from '../../components/ui/Market';
+import type { ReactNode } from 'react';
+import type { ReportingVisibility } from '../../api/types';
+
+interface ToggleCardProps {
+  id: string;
+  title: ReactNode;
+  description: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
 
 const adminMutationReasonMessages = {
   PASSWORD_CHANGE_REQUIRED: 'Your admin password must be changed before updating reporting visibility settings.',
@@ -11,14 +21,14 @@ const adminMutationReasonMessages = {
   INVALID_TOKEN: 'Your session expired. Please log in again.',
 };
 
-const normalizeSettings = (data = {}) => ({
+const normalizeSettings = (data: Partial<ReportingVisibility> = {}) => ({
   systemMetricsPublic: data.systemMetricsPublic !== false,
   globalLeaderboardPublic: data.globalLeaderboardPublic !== false,
   updatedAt: data.updatedAt || '',
   version: data.version || 0,
 });
 
-function ToggleCard({ id, title, description, checked, onChange }) {
+function ToggleCard({ id, title, description, checked, onChange }: ToggleCardProps) {
   return (
     <label htmlFor={id} className='panel panel-pad flex cursor-pointer items-start justify-between gap-4 transition-colors duration-fast hover:border-border-strong'>
       <span className='min-w-0'>
@@ -43,7 +53,7 @@ function ReportingVisibilityEditor() {
     setError,
   });
 
-  const handleToggle = (field, value) => {
+  const handleToggle = (field: 'systemMetricsPublic' | 'globalLeaderboardPublic', value: boolean) => {
     setSettings(prev => ({
       ...prev,
       [field]: value,
@@ -56,7 +66,7 @@ function ReportingVisibilityEditor() {
     setError('');
 
     try {
-      const data = await authenticatedApiRequest('/v0/admin/content/reporting-visibility', {
+      const data = await authenticatedApiRequest<ReportingVisibility>('/v0/admin/content/reporting-visibility', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -68,7 +78,7 @@ function ReportingVisibilityEditor() {
       setSettings(normalizeSettings(data));
       setMessage('Reporting visibility settings saved successfully.');
     } catch (err) {
-      setError(err.message || 'Error saving reporting visibility settings');
+      setError((err as Error).message || 'Error saving reporting visibility settings');
     } finally {
       setSaving(false);
     }

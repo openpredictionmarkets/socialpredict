@@ -5,13 +5,16 @@ import { queryKeys } from '../../api/queryKeys';
 import { useEditorDraft } from './useEditorDraft';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
+import type { HomeContent } from '../../api/types';
+
+type HomeDraft = Pick<HomeContent, 'title' | 'html' | 'version'>;
 
 function HomeEditor() {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const [content, setContent, loading] = useEditorDraft({
+  const [content, setContent, loading] = useEditorDraft<HomeContent, HomeDraft>({
     path: '/v0/content/home',
     fallbackMessage: 'Failed to load content',
     toDraft: (homeContent) => ({ title: homeContent.title || '', html: homeContent.html || '', version: homeContent.version || 0 }),
@@ -25,7 +28,7 @@ function HomeEditor() {
     setError('');
 
     try {
-      const homeContent = await authenticatedApiRequest('/v0/admin/content/home', {
+      const homeContent = await authenticatedApiRequest<HomeContent>('/v0/admin/content/home', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -47,13 +50,13 @@ function HomeEditor() {
       setMessage('Content saved successfully!');
       queryClient.invalidateQueries({ queryKey: queryKeys.homeContent() });
     } catch (err) {
-      setError(err.message || 'Error saving content');
+      setError((err as Error).message || 'Error saving content');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleInputChange = (field, value) => {
+  const handleInputChange = (field: 'title' | 'html', value: string) => {
     setContent(prev => ({
       ...prev,
       [field]: value

@@ -4,6 +4,8 @@ import { useEditorDraft } from './useEditorDraft';
 import { API_URL } from '../../config';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
+import type { ChangeEvent } from 'react';
+import type { SocialShareSettings } from '../../api/types';
 
 const descriptionGuidance = 'Aim for 110-160 characters. The backend allows up to 220 characters.';
 const imageGuidance = 'Upload a PNG, JPEG, or WebP up to 5 MB. Recommended dimensions are 1200x630px.';
@@ -14,7 +16,7 @@ const adminMutationReasonMessages = {
   INVALID_TOKEN: 'Your session expired. Please log in again.',
 };
 
-const resolvePreviewImageUrl = (imageUrl) => {
+const resolvePreviewImageUrl = (imageUrl: string) => {
   if (!imageUrl) return '';
   if (/^https?:\/\//.test(imageUrl)) return imageUrl;
 
@@ -27,13 +29,13 @@ const resolvePreviewImageUrl = (imageUrl) => {
   return `${frontendOrigin}${normalizedPath}`;
 };
 
-const appendPreviewCacheBust = (imageUrl, cacheKey) => {
+const appendPreviewCacheBust = (imageUrl: string, cacheKey: string | number) => {
   if (!imageUrl || !cacheKey) return imageUrl;
   const separator = imageUrl.includes('?') ? '&' : '?';
   return `${imageUrl}${separator}previewVersion=${encodeURIComponent(cacheKey)}`;
 };
 
-const normalizeSettings = (data = {}) => ({
+const normalizeSettings = (data: Partial<SocialShareSettings> = {}) => ({
   siteName: data.siteName || '',
   defaultDescription: data.defaultDescription || '',
   defaultImageUrl: data.defaultImageUrl || '',
@@ -68,7 +70,7 @@ function SocialShareEditor() {
     return appendPreviewCacheBust(resolvedUrl, previewCacheKey);
   }, [settings.defaultImageUrl, previewCacheKey]);
 
-  const handleInputChange = (field, value) => {
+  const handleInputChange = (field: keyof ReturnType<typeof normalizeSettings>, value: string | boolean) => {
     setSettings(prev => ({
       ...prev,
       [field]: value,
@@ -81,7 +83,7 @@ function SocialShareEditor() {
     setError('');
 
     try {
-      const data = await authenticatedApiRequest('/v0/admin/content/social-share', {
+      const data = await authenticatedApiRequest<SocialShareSettings>('/v0/admin/content/social-share', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -93,13 +95,13 @@ function SocialShareEditor() {
       setSettings(normalizeSettings(data));
       setMessage('Social share settings saved successfully.');
     } catch (err) {
-      setError(err.message || 'Error saving social share settings');
+      setError((err as Error).message || 'Error saving social share settings');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleImageUpload = async (event) => {
+  const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -112,7 +114,7 @@ function SocialShareEditor() {
       formData.append('image', file);
       formData.append('imageAlt', settings.imageAlt || '');
 
-      const data = await authenticatedApiRequest('/v0/admin/content/social-share/image', {
+      const data = await authenticatedApiRequest<SocialShareSettings>('/v0/admin/content/social-share/image', {
         method: 'POST',
         body: formData,
         reasonMessages: adminMutationReasonMessages,
@@ -122,7 +124,7 @@ function SocialShareEditor() {
       setSettings(normalizeSettings(data));
       setMessage('Social share image uploaded successfully.');
     } catch (err) {
-      setError(err.message || 'Error uploading social share image');
+      setError((err as Error).message || 'Error uploading social share image');
     } finally {
       setUploading(false);
       event.target.value = '';

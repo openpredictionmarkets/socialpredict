@@ -7,17 +7,26 @@ import {
   listMarketGroupAnswerAdditionsForReview,
   reviewMarketGroupAnswerAdditionForSteward,
 } from '../../api/marketsApi';
+import type { ApiError, MarketGroup, MarketGroupAnswerAddition } from '../../api/types';
 
-const statusLabel = (status) => String(status || 'pending').toLowerCase();
+interface ReviewQueueProps {
+  token?: string | null;
+  groupId?: string | number;
+  status?: string;
+  emptyMessage?: string;
+  onReviewed?: () => void;
+}
+
+const statusLabel = (status: string | null | undefined) => String(status || 'pending').toLowerCase();
 const rateLimitRetryDelayMs = 1200;
-const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-const isRateLimitError = (err) => err?.status === 429 || err?.reason === 'RATE_LIMITED';
+const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const isRateLimitError = (err: ApiError | null | undefined) => err?.status === 429 || err?.reason === 'RATE_LIMITED';
 
-const withRateLimitRetry = async (request) => {
+const withRateLimitRetry = async <T,>(request: () => Promise<T>): Promise<T> => {
   try {
     return await request();
   } catch (err) {
-    if (!isRateLimitError(err)) {
+    if (!isRateLimitError(err as ApiError)) {
       throw err;
     }
     await wait(rateLimitRetryDelayMs);
@@ -31,13 +40,13 @@ export default function MarketGroupAnswerAdditionReviewQueue({
   status = 'pending',
   emptyMessage = '',
   onReviewed,
-}) {
-  const [additions, setAdditions] = useState([]);
+}: ReviewQueueProps) {
+  const [additions, setAdditions] = useState<MarketGroupAnswerAddition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-  const [busyAdditionId, setBusyAdditionId] = useState(null);
-  const [reasonById, setReasonById] = useState({});
+  const [busyAdditionId, setBusyAdditionId] = useState<number | null>(null);
+  const [reasonById, setReasonById] = useState<Record<number, string>>({});
   const normalizedStatus = statusLabel(status);
   const canReview = normalizedStatus === 'pending';
 
@@ -58,7 +67,7 @@ export default function MarketGroupAnswerAdditionReviewQueue({
       }));
       setAdditions(data.additions || []);
     } catch (err) {
-      setError(err.message || 'Unable to load grouped answer options.');
+      setError((err as Error).message || 'Unable to load grouped answer options.');
       setAdditions([]);
     } finally {
       setLoading(false);
@@ -70,14 +79,14 @@ export default function MarketGroupAnswerAdditionReviewQueue({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupId, normalizedStatus, token]);
 
-  const updateReason = (additionId, reason) => {
+  const updateReason = (additionId: number, reason: string) => {
     setReasonById((current) => ({
       ...current,
       [additionId]: reason,
     }));
   };
 
-  const reviewAddition = async (addition, nextStatus) => {
+  const reviewAddition = async (addition: MarketGroupAnswerAddition, nextStatus: 'approved' | 'rejected') => {
     const reason = String(reasonById[addition.id] || '').trim();
     if (nextStatus === 'rejected' && !reason) {
       setError('A rejection reason is required.');
@@ -102,7 +111,7 @@ export default function MarketGroupAnswerAdditionReviewQueue({
         onReviewed();
       }
     } catch (err) {
-      setError(err.message || 'Unable to review grouped answer option.');
+      setError((err as Error).message || 'Unable to review grouped answer option.');
     } finally {
       setBusyAdditionId(null);
     }
@@ -112,7 +121,7 @@ export default function MarketGroupAnswerAdditionReviewQueue({
     return <LoadingSpinner label='Loading answer options' />;
   }
 
-  const statusChip = (value) => {
+  const statusChip = (value: string) => {
     const v = statusLabel(value);
     if (v === 'approved') return CHIP_CLASS.yes;
     if (v === 'rejected') return CHIP_CLASS.no;
@@ -129,7 +138,7 @@ export default function MarketGroupAnswerAdditionReviewQueue({
         </p>
       )}
       {additions.map((addition) => {
-        const group = addition.marketGroup || {};
+        const group: Partial<MarketGroup> = addition.marketGroup || {};
         const marketHref = addition.marketId
           ? `/markets/${addition.marketId}`
           : (group.id ? `/markets/group/${group.id}` : '#');

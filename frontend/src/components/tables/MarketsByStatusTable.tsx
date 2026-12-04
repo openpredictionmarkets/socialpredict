@@ -3,11 +3,23 @@ import { API_URL } from '../../config';
 import LoadingSpinner from '../loaders/LoadingSpinner';
 import MarketList, { EmptyState, MarketListSkeleton } from '../markets/MarketList';
 import { groupMarketRows } from '../../helpers/marketGroups';
+import type { GroupedMarketRow, LooseMarket, MarketRow } from '../../helpers/marketGroups';
+import type { MarketDiscoveryReadModel } from '../../api/types';
+
+// A feed row, or a bare market as older payloads sent it; every field is read defensively.
+type RawOverview = MarketRow & LooseMarket & { personalEmoji?: string; displayName?: string };
+
+interface MarketsByStatusTableProps {
+  status: string;
+  limit?: number;
+  tagSlug?: string;
+  discoverySlug?: string;
+}
 
 const DEFAULT_LIMIT = 20;
 const DEFAULT_CREATOR_EMOJI = 'NONE'; // creatorEmoji() treats this as missing, so the avatar shows an initial
 
-const toNumber = (value, fallback = 0) => {
+const toNumber = (value: unknown, fallback = 0) => {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : fallback;
   }
@@ -15,13 +27,13 @@ const toNumber = (value, fallback = 0) => {
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
-const normalizeMarketOverview = (raw) => {
+const normalizeMarketOverview = (raw: RawOverview | null | undefined) => {
   if (!raw || typeof raw !== 'object') {
     return null;
   }
 
   if (raw.market || raw.creator) {
-    const market = raw.market ?? {};
+    const market: LooseMarket = raw.market ?? {};
     return {
       market,
       creator: raw.creator ?? {
@@ -51,20 +63,20 @@ const normalizeMarketOverview = (raw) => {
   };
 };
 
-function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', discoverySlug = 'markets' }) {
-  const [marketsData, setMarketsData] = useState([]);
+function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', discoverySlug = 'markets' }: MarketsByStatusTableProps) {
+  const [marketsData, setMarketsData] = useState<GroupedMarketRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [hasMore, setHasMore] = useState(true);
-  const sentinelRef = useRef(null);
-  const observerRef = useRef(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
   const inFlightRef = useRef(false);
-  const activeRequestRef = useRef(null);
+  const activeRequestRef = useRef<symbol | null>(null);
   const nextOffsetRef = useRef(0);
   const pageSize = limit || DEFAULT_LIMIT;
 
-  const fetchMarketsPage = useCallback(async ({ offset, append, signal }) => {
+  const fetchMarketsPage = useCallback(async ({ offset, append, signal }: { offset: number; append: boolean; signal: AbortSignal }) => {
     if (append && inFlightRef.current) {
       return;
     }
@@ -101,7 +113,7 @@ function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', dis
         throw new Error(`Failed to fetch ${status} markets`);
       }
 
-      const data = await response.json();
+      const data: MarketDiscoveryReadModel & { result?: MarketDiscoveryReadModel } = await response.json();
       const payload = data?.result && typeof data.result === 'object' ? data.result : data;
       const rawMarkets = Array.isArray(payload.markets) ? payload.markets : [];
       const rawPage = rawMarkets.slice(0, pageSize);
@@ -130,11 +142,11 @@ function MarketsByStatusTable({ status, limit = DEFAULT_LIMIT, tagSlug = '', dis
       });
       setHasMore(rawMarkets.length > pageSize);
     } catch (err) {
-      if (err.name === 'AbortError') {
+      if ((err as Error).name === 'AbortError') {
         return;
       }
       console.error(`Error fetching ${status} market data:`, err);
-      setError(err.message || String(err));
+      setError((err as Error).message || String(err));
     } finally {
       if (activeRequestRef.current === requestId) {
         inFlightRef.current = false;
