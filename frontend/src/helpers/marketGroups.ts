@@ -66,7 +66,8 @@ const childResolutionFromMarket = (market: LooseMarket = {}): ChildResolution =>
 });
 
 export const summarizeGroupedResolutions = (items: Array<ChildResolution | null | undefined> = []): GroupedResolutionSummary | null => {
-  const children = items.filter((item): item is ChildResolution => Boolean(item));
+  // The filter drops empty entries.
+  const children = items.filter(Boolean) as ChildResolution[];
   const isResolved = children.length > 0 && children.every((item) => Boolean(item.isResolved));
   if (!isResolved) {
     return null;
@@ -139,8 +140,6 @@ export const groupedMarketBadgeLabel = (marketData: MarketRow | null | undefined
 
 type AggregateRow = GroupedMarketRow & { market: LooseMarket };
 
-const isPresentId = (id: number | undefined): id is number => Boolean(id);
-
 export const groupMarketRows = (marketRows: Array<MarketRow | null | undefined> = []): GroupedMarketRow[] => {
   const groupedRows: GroupedMarketRow[] = [];
   const groupsById = new Map<number, AggregateRow>();
@@ -187,7 +186,8 @@ export const groupMarketRows = (marketRows: Array<MarketRow | null | undefined> 
           questionTitle: group.questionTitle || market.questionTitle,
           marketGroup: group,
           isMarketGroupAggregate: true,
-          groupChildMarketIds: [market.id || market.marketId].filter(isPresentId),
+          // The filter drops a missing id.
+          groupChildMarketIds: [market.id || market.marketId].filter(Boolean) as number[],
           groupChildResolutions: [childResolution],
         },
         numUsers: rowNumUsers,
@@ -202,7 +202,7 @@ export const groupMarketRows = (marketRows: Array<MarketRow | null | undefined> 
     existing.market.groupChildMarketIds = [
       ...(existing.market.groupChildMarketIds || []),
       market.id || market.marketId,
-    ].filter(isPresentId);
+    ].filter(Boolean) as number[];
     existing.market.groupChildResolutions = [
       ...(existing.market.groupChildResolutions || []),
       childResolution,

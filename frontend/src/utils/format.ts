@@ -7,7 +7,8 @@ type DateInput = Date | string | number;
 
 const toFinite = (value: unknown): number | null => {
   const n = typeof value === 'string' ? Number(value) : value;
-  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+  // Number.isFinite is true only for numbers.
+  return Number.isFinite(n) ? n as number : null;
 };
 
 export const formatNumber = (value: unknown, { compact = false, signed = false } = {}) => {

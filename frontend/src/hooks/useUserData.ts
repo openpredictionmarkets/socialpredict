@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { UseQueryOptions } from '@tanstack/react-query';
 import { getJson } from '../api/queryFetch';
 import { queryKeys } from '../api/queryKeys';
 import { privateProfileQuery } from '../api/userQueries';
@@ -7,11 +8,10 @@ import type { PrivateProfile, UserInfo } from '../api/types';
 
 const useUserData = (username: string | null | undefined, usePrivateProfile = false) => {
   const { token } = useAuth();
-  // Only the key and fetcher are taken from the shared options: their full type is tied to PrivateProfile alone.
-  const privateProfile = privateProfileQuery(username, token);
   const query = useQuery<PrivateProfile | UserInfo>({
     ...(usePrivateProfile
-      ? { queryKey: privateProfile.queryKey, queryFn: privateProfile.queryFn }
+      // The shared options are typed for PrivateProfile alone; this query's data is either profile shape.
+      ? privateProfileQuery(username, token) as UseQueryOptions<PrivateProfile | UserInfo>
       : {
           queryKey: queryKeys.userInfo(username),
           queryFn: ({ signal }) => getJson<UserInfo>(`/v0/userinfo/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user data' }),
