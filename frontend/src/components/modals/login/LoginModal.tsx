@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import Dialog from '../../ui/Dialog';
 import Icon from '../../ui/Icon';
 import { useAuth } from '../../../helpers/AuthContent';
@@ -34,7 +34,7 @@ const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }: LoginModal
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const usernameRef = useRef<HTMLInputElement>(null);
-  const history = useHistory();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (isOpen) {
@@ -51,7 +51,7 @@ const LoginModal = ({ isOpen, onClose, onLogin, redirectAfterLogin }: LoginModal
       const result = await onLogin(username.trim(), password);
       if (result?.success) {
         onClose();
-        history.push(destinationAfterLogin(result.mustChangePassword, redirectAfterLogin));
+        navigate(destinationAfterLogin(result.mustChangePassword, redirectAfterLogin));
       }
     } catch (loginError) {
       setError((loginError as Error).message || 'Something went wrong while logging in. Please try again.');

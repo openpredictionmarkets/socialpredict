@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { API_URL } from '../../config';
 import { getJson } from '../../api/queryFetch';
 import { queryKeys } from '../../api/queryKeys';

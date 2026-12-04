@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getJson } from '../api/queryFetch';
 import { queryKeys } from '../api/queryKeys';
@@ -403,7 +403,8 @@ export const marketDetailsQuery = (marketId: string) => queryOptions({
 });
 
 export const useMarketDetails = () => {
-  const { marketId } = useParams<{ marketId: string }>();
+  // Only mounted on /markets/:marketId, so the param is always present (v7 types it string | undefined).
+  const { marketId } = useParams() as { marketId: string };
   const { token } = useAuth();
   const query = useQuery(marketDetailsQuery(marketId));
   const details = query.data ?? null;

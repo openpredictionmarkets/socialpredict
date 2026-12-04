@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 // The existing "SP" monogram, set in mono on the brand accent; wordmark beside it when there is room.
 interface BrandMarkProps {

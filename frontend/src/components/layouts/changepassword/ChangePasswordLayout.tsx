@@ -1,5 +1,5 @@
 import React, { useState, useContext } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { InlineAlert } from '../../trade/TradeFields';
 import { AuthContext } from '../../../helpers/AuthContent';
 import { authenticatedApiRequest } from '../../../api/httpClient';
@@ -11,7 +11,7 @@ function ChangePasswordLayout() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
-    const history = useHistory();  // Initialize useHistory hook
+    const navigate = useNavigate();  // Initialize useNavigate hook
     const { logout } = useContext(AuthContext); // Use logout from AuthContext
     const changePasswordReasonMessages = {
         AUTHORIZATION_DENIED: 'Current password is incorrect.',
@@ -59,7 +59,7 @@ function ChangePasswordLayout() {
             // Logout user and redirect to login page after a short delay
             setTimeout(() => {
                 logout();
-                history.push('/'); // Return to a real route with the login modal available
+                navigate('/'); // Return to a real route with the login modal available
             }, 2000);  // Delay of 2000 milliseconds (2 seconds)
         } catch (err) {
             console.error('Failed to change password:', err);

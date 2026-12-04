@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useHistory, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router';
 import Icon from '../ui/Icon';
 import BrandMark from './BrandMark';
 import ThemeSwitcher from './ThemeSwitcher';
@@ -37,7 +37,7 @@ const BalancePill = ({ username, className = '' }: { username: string | null | u
 };
 
 const SearchPill = () => {
-  const history = useHistory();
+  const navigate = useNavigate();
   const location = useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
   const urlQuery = new URLSearchParams(location.search).get('q') || '';
@@ -61,7 +61,7 @@ const SearchPill = () => {
   const searchBase = location.pathname.startsWith('/markets/topic/') ? location.pathname : '/markets';
   const go = (q: string, replace = false) => {
     const target = q.trim() ? `${searchBase}?q=${encodeURIComponent(q.trim())}` : searchBase;
-    (replace ? history.replace : history.push)(target);
+    navigate(target, { replace });
   };
 
   return (

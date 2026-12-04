@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import Icon from '../ui/Icon';
 import { toast } from '../ui/Toast';
 import { Avatar, CHIP_CLASS } from '../ui/Market';

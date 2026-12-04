@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import Tabs from '../ui/Tabs';
 import { CoinAmount } from '../ui/Market';
 import { ActivityState, ActivityTable, Cell, FreshnessNote, OutcomeChip, Pager, UserLink } from '../activity/ActivityKit';

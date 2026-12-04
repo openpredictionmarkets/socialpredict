@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { CHIP_CLASS } from '../ui/Market';
 import { SERIES } from '../charts/ProbabilityChart';
 import { formatNumber, formatProbability } from '../../utils/format';

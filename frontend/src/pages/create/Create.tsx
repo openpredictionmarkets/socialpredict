@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useHistory } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useAuth } from '../../helpers/AuthContent';
 import { getEndofDayDateTime } from '../../components/utils/dateTimeTools/FormDateTimeTools';
 import DatetimeSelector from '../../components/datetimeSelector/DatetimeSelector';
@@ -87,7 +87,7 @@ function Create() {
   const [selectedTagSlugs, setSelectedTagSlugs] = useState<string[]>([]);
   const { username } = useAuth();
   const queryClient = useQueryClient();
-  const history = useHistory();
+  const navigate = useNavigate();
 
   const createMarketReasonMessages = {
     USER_NOT_APPROVED: 'User does not have approval to create markets in moderator mode.',
@@ -264,7 +264,7 @@ function Create() {
         invalidateAfterCreate(queryClient, { username });
         const firstChildMarketId = responseData?.answers?.[0]?.marketId;
         if (firstChildMarketId) {
-          history.push(`/markets/${firstChildMarketId}`);
+          navigate(`/markets/${firstChildMarketId}`);
           return;
         }
         setCreatedMarket(responseData?.group || responseData);
@@ -299,13 +299,15 @@ function Create() {
       if (String(responseData.status || '').toLowerCase() === 'proposed') {
         const proposalCost = responseData.proposalCost ?? marketCreationCost;
         setCreatedMarket(responseData);
-        history.push('/profile?tab=Proposed%20Markets', {
-          proposedMarket: responseData,
-          marketCreationCost: proposalCost,
+        navigate('/profile?tab=Proposed%20Markets', {
+          state: {
+            proposedMarket: responseData,
+            marketCreationCost: proposalCost,
+          },
         });
         return;
       }
-      history.push(`/markets/${responseData.id}`);
+      navigate(`/markets/${responseData.id}`);
     } catch (error) {
       console.error('Error during market creation:', error);
       setError((error as Error).message || 'Market creation failed. Please try again.');

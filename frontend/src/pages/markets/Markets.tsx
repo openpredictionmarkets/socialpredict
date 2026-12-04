@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useHistory, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import Icon from '../../components/ui/Icon';
 import { getJson } from '../../api/queryFetch';
 import { queryKeys } from '../../api/queryKeys';
@@ -121,7 +121,7 @@ const Grid = ({ children }: { children?: ReactNode }) => <div className='grid ga
 function Markets() {
   const { slug: topicSlug = '' } = useParams<{ slug?: string }>();
   const location = useLocation();
-  const history = useHistory();
+  const navigate = useNavigate();
   const query = new URLSearchParams(location.search).get('q') || '';
   const tagsBySlug = useTagsBySlug();
   const { layout, topics: topicPins } = useDiscoveryLayout(topicSlug, tagsBySlug);
@@ -173,7 +173,7 @@ function Markets() {
     return () => io.disconnect();
   }, [feed.hasMore, feed.loadMore, cards.length]);
 
-  const setQuery = (q: string) => history.replace(q.trim() ? `${location.pathname}?q=${encodeURIComponent(q)}` : location.pathname);
+  const setQuery = (q: string) => navigate(q.trim() ? `${location.pathname}?q=${encodeURIComponent(q)}` : location.pathname, { replace: true });
   const showHero = !query && status === 'active' && featured.length > 0;
   const cmsTitle = layout.title && layout.title !== defaultDiscoveryLayout.title ? layout.title : '';
   // status is always one of STATUS_OPTIONS.

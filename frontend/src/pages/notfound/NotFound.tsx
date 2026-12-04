@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 const NotFound = () => (
   <div className='mx-auto flex max-w-md flex-col items-center gap-4 py-16 text-center sm:py-24'>

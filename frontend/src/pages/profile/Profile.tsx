@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
+import type { Location } from 'react-router';
 import { useAuth } from '../../helpers/AuthContent';
 import PrivateUserInfoLayout from '../../components/layouts/profile/private/PrivateUserInfoLayout';
 import PortfolioTabContent from '../../components/layouts/profile/public/PortfolioTabContent';
@@ -768,7 +769,8 @@ const ProfileMarketLifecycleTab = ({ status }: { status: string }) => {
 
 const Profile = () => {
   const { username } = useAuth();
-  const location = useLocation<ProfileLocationState | undefined>();
+  // useLocation is untyped (state: any); the cast names what Create passes. A direct visit has state null.
+  const location = useLocation() as Location<ProfileLocationState | null>;
   // With usePrivateProfile set, the hook fetches the private profile, so userData is read as one below.
   const { userData, userLoading, userError } = useUserData(username, true);
 

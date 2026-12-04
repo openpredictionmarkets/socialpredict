@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { API_URL } from '../../config';
 import { useAuth } from '../../helpers/AuthContent';
 import SiteTabs from '../../components/tabs/SiteTabs';
@@ -16,7 +16,8 @@ import type { UserInfo } from '../../api/types';
 const User = () => {
   const [userData, setUserData] = useState<UserInfo | null>(null);
   const [failed, setFailed] = useState(false);
-  const { username } = useParams<{ username: string }>();
+  // Only mounted on /user/:username, so the param is always present (v7 types it string | undefined).
+  const { username } = useParams() as { username: string };
   const { isLoggedIn, username: loggedInUsername, token } = useAuth();
 
   useEffect(() => {

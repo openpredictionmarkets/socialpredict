@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Redirect, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { CHIP_CLASS } from '../../components/ui/Market';
 import { InlineAlert } from '../../components/trade/TradeFields';
@@ -8,7 +8,8 @@ import { getMarketGroupDetails } from '../../api/marketsApi';
 import type { MarketGroup, MarketGroupDetails as GroupDetails } from '../../api/types';
 
 function MarketGroupDetails() {
-  const { groupId } = useParams<{ groupId: string }>();
+  // Only mounted on /markets/group/:groupId, so the param is always present (v7 types it string | undefined).
+  const { groupId } = useParams() as { groupId: string };
   const { search } = useLocation();
   const [groupData, setGroupData] = useState<GroupDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +58,7 @@ function MarketGroupDetails() {
 
   // The group page lives on a child market's URL; the query carries the answer and side picked on a card.
   if (targetMarketId) {
-    return <Redirect to={`/markets/${targetMarketId}${search}`} />;
+    return <Navigate replace to={`/markets/${targetMarketId}${search}`} />;
   }
 
   const status = String(group.lifecycleStatus || group.status || 'unknown');

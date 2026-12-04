@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import Icon from '../ui/Icon';
 import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
 import { formatNumber, formatRelative } from '../../utils/format';

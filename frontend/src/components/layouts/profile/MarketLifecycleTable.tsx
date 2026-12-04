@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import MarketTagChips from '../../markets/MarketTagChips';
 import { CHIP_CLASS } from '../../ui/Market';
 import type { ReactNode } from 'react';

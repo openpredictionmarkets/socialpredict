@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import usePortfolio from '../../../../hooks/usePortfolio';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useAuth } from '../../../../helpers/AuthContent';
 import { formatDateTime, formatNumber, formatRelative } from '../../../../utils/format';
 import { LoginGate, PanelState, RangePager, StatGrid } from '../ProfileKit';

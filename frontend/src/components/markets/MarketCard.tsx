@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { CHIP_CLASS, statusFor } from '../ui/Market';
 import { formatNumber, formatRelative } from '../../utils/format';
 import { summarizeGroupedResolutions } from '../../helpers/marketGroups';

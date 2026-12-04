@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import { useAuth } from '../../helpers/AuthContent';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
 import { getPendingAdminReviewCounts, totalPendingReviewCount } from '../../api/adminReviewCountsApi';

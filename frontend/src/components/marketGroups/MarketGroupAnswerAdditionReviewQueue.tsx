@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import LoadingSpinner from '../loaders/LoadingSpinner';
 import { CHIP_CLASS } from '../ui/Market';
 import { InlineAlert } from '../trade/TradeFields';

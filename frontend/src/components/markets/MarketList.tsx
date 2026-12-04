@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import MarketTagChips from './MarketTagChips';
 import { stewardUsernameFor } from './StewardTag';
 import { Avatar, CHIP_CLASS, Probability, SplitBar, statusFor } from '../ui/Market';

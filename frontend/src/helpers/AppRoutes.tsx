@@ -1,5 +1,5 @@
 import React from 'react';
-import { Route, Switch, Redirect } from 'react-router-dom';
+import { Route, Routes, Navigate } from 'react-router';
 import { useAuth } from './AuthContent';
 import ChangePassword from '../pages/changepassword/ChangePassword';
 import Profile from '../pages/profile/Profile';
@@ -29,138 +29,110 @@ const AppRoutes = () => {
   const mustChangePassword = isLoggedIn && auth.changePasswordNeeded;
   const renderAdminDashboard = (props = {}) => (
     isLoggedIn && mustChangePassword ? (
-      <Redirect to='/changepassword' />
+      <Navigate replace to='/changepassword' />
     ) : isLoggedIn && auth.usertype === 'ADMIN' ? (
       <AdminDashboard {...props} />
     ) : (
-      <Redirect to='/' />
+      <Navigate replace to='/' />
     )
   );
 
   return (
-    <Switch>
+    <Routes>
       {/* Stylepage */}
-      <Route exact path='/style' component={Style} />
+      <Route path='/style' element={<Style />} />
 
       {/* Public Routes */}
-      <Route exact path='/about'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+      <Route path='/about' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <About />
-        )}
-      </Route>
-      <Route exact path='/markets/topic/:slug'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+        )
+      } />
+      <Route path='/markets/topic/:slug' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <Markets />
-        )}
-      </Route>
-      <Route exact path='/markets/group/:groupId'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+        )
+      } />
+      <Route path='/markets/group/:groupId' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <MarketGroupDetails />
-        )}
-      </Route>
-      <Route exact path='/markets/:marketId'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+        )
+      } />
+      <Route path='/markets/:marketId' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <MarketDetails />
-        )}
-      </Route>
-      <Route exact path='/markets'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+        )
+      } />
+      <Route path='/markets' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <Markets />
-        )}
-      </Route>
-      <Route exact path='/polls'>
-        <Redirect to='/' />
-      </Route>
-      <Route exact path='/user/:username'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+        )
+      } />
+      <Route path='/polls' element={<Navigate replace to='/' />} />
+      <Route path='/user/:username' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <User />
-        )}
-      </Route>
-      <Route exact path='/stats'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+        )
+      } />
+      <Route path='/stats' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <Stats />
-        )}
-      </Route>
+        )
+      } />
 
       {/* Private Routes for Regular Users Only */}
-      <Route exact path='/changepassword'>
-	{isLoggedIn ? <ChangePassword /> : <Redirect to='/' />}
-      </Route>
-      <Route exact path='/create'>
-        {!isLoggedIn ? (
-          <Redirect to='/' />
+      <Route path='/changepassword' element={isLoggedIn ? <ChangePassword /> : <Navigate replace to='/' />} />
+      <Route path='/create' element={
+        !isLoggedIn ? (
+          <Navigate replace to='/' />
         ) : mustChangePassword ? (
-          <Redirect to='/changepassword' />
+          <Navigate replace to='/changepassword' />
         ) : canCreateMarket ? (
           <Create />
         ) : (
-          <Redirect to='/' />
-        )}
-      </Route>
-      <Route exact path='/notifications'>
-        <Redirect to='/' />
-      </Route>
-      <Route exact path='/profile'>
-        {isRegularUser ? <Profile /> : <Redirect to='/' />}
-      </Route>
+          <Navigate replace to='/' />
+        )
+      } />
+      <Route path='/notifications' element={<Navigate replace to='/' />} />
+      <Route path='/profile' element={isRegularUser ? <Profile /> : <Navigate replace to='/' />} />
 
       {/* Admin Routes */}
-      <Route exact path='/admin/markets/review'>
-        {renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Pending Review' })}
-      </Route>
-      <Route exact path='/admin/markets/stewardship'>
-        {renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Stewardship' })}
-      </Route>
-      <Route exact path='/admin/markets/amendments'>
-        {renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Description Amendments' })}
-      </Route>
-      <Route exact path='/admin/markets/answer-additions'>
-        {renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Answer Additions' })}
-      </Route>
-      <Route exact path='/admin/markets/tags'>
-        {renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Tags' })}
-      </Route>
-      <Route exact path='/admin/users'>
-        {renderAdminDashboard({ defaultTab: 'User Governance' })}
-      </Route>
-      <Route exact path='/admin/users/add'>
-        {renderAdminDashboard({ defaultTab: 'User Governance', defaultUserTab: 'Add User' })}
-      </Route>
-      <Route exact path='/admin/cms'>
-        {renderAdminDashboard({ defaultTab: 'CMS' })}
-      </Route>
-      <Route exact path='/admin'>
-        {renderAdminDashboard()}
-      </Route>
+      <Route path='/admin/markets/review' element={renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Pending Review' })} />
+      <Route path='/admin/markets/stewardship' element={renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Stewardship' })} />
+      <Route path='/admin/markets/amendments' element={renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Description Amendments' })} />
+      <Route path='/admin/markets/answer-additions' element={renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Answer Additions' })} />
+      <Route path='/admin/markets/tags' element={renderAdminDashboard({ defaultTab: 'Review Markets', defaultReviewTab: 'Tags' })} />
+      <Route path='/admin/users' element={renderAdminDashboard({ defaultTab: 'User Governance' })} />
+      <Route path='/admin/users/add' element={renderAdminDashboard({ defaultTab: 'User Governance', defaultUserTab: 'Add User' })} />
+      <Route path='/admin/cms' element={renderAdminDashboard({ defaultTab: 'CMS' })} />
+      <Route path='/admin' element={renderAdminDashboard()} />
 
       {/* Home Route */}
-      <Route exact path='/'>
-        {isLoggedIn && mustChangePassword ? (
-          <Redirect to='/changepassword' />
+      <Route path='/' element={
+        isLoggedIn && mustChangePassword ? (
+          <Navigate replace to='/changepassword' />
         ) : (
           <Home />
-        )}
-      </Route>
+        )
+      } />
 
       {/* 404 Route - This should be the last route */}
-      <Route path='*'>
-        <NotFound />
-      </Route>
-    </Switch>
+      <Route path='*' element={<NotFound />} />
+    </Routes>
   );
 };
 
