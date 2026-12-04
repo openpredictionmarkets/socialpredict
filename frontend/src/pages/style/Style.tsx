@@ -10,6 +10,7 @@ import { MarketListSkeleton, EmptyState } from '../../components/markets/MarketL
 import MarketChart from '../../components/charts/MarketChart';
 import MarketTagChips, { MARKET_TAG_COLOR_OPTIONS } from '../../components/markets/MarketTagChips';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
+import type { ReactNode } from 'react';
 
 // Living reference for the design system: every block uses the real components.
 const SURFACES = ['canvas', 'surface-1', 'surface-2', 'surface-3'];
@@ -24,7 +25,7 @@ const SEMANTIC = [
   ['series-3', 'bg-series-3'],
   ['series-4', 'bg-series-4'],
 ];
-const SURFACE_CLASS = { canvas: 'bg-canvas', 'surface-1': 'bg-surface-1', 'surface-2': 'bg-surface-2', 'surface-3': 'bg-surface-3' };
+const SURFACE_CLASS: Record<string, string> = { canvas: 'bg-canvas', 'surface-1': 'bg-surface-1', 'surface-2': 'bg-surface-2', 'surface-3': 'bg-surface-3' };
 const TYPE_SCALE = [
   ['num-hero', 'text-num-hero font-bold tabular', '62%'],
   ['h1', 'text-h1 font-bold', 'Will it rain in Zagreb on Friday?'],
@@ -39,7 +40,7 @@ const now = Date.now();
 const DAY = 86400000;
 const SAMPLE_CHANGES = [0.5, 0.56, 0.48, 0.61, 0.66, 0.59, 0.71].map((probability, i) => ({ probability, timestamp: new Date(now - (6 - i) * 3 * DAY).toISOString() }));
 
-const Block = ({ title, children }) => (
+const Block = ({ title, children }: { title: string; children?: ReactNode }) => (
   <section className='space-y-4'>
     <h2 className='section-title border-b border-border-subtle pb-2'>{title}</h2>
     {children}
@@ -50,7 +51,7 @@ const Style = () => {
   const [tab, setTab] = useState('one');
   const [segment, setSegment] = useState('open');
   const [outcome, setOutcome] = useState('YES');
-  const [amount, setAmount] = useState(25);
+  const [amount, setAmount] = useState<number | ''>(25);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
