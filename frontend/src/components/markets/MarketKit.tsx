@@ -118,7 +118,7 @@ const historyQuery = (marketId: string, enabled: boolean) => ({
   retry: false,
 });
 
-export const useInView = <T extends Element = HTMLDivElement>(rootMargin = '200px'): [RefObject<T>, boolean] => {
+export const useInView = <T extends Element = HTMLDivElement>(rootMargin = '200px'): [RefObject<T | null>, boolean] => {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
