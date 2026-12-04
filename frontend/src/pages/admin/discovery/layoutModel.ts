@@ -18,7 +18,12 @@ export interface LayoutMode {
 export type EditorPin = Omit<DiscoveryPin, 'marketId'> & { marketId?: number | string };
 export type PageState = Omit<DiscoveryLayout, 'pins' | 'updatedAt'> & { pins: EditorPin[] };
 
-interface TagOption {
+export interface IndexedPin {
+  pin: EditorPin;
+  index: number;
+}
+
+export interface TagOption {
   slug: string;
   displayName?: string;
   isActive?: boolean;
