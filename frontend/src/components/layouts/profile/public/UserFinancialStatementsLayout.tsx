@@ -5,9 +5,18 @@ import { useAuth } from '../../../../helpers/AuthContent';
 import { CoinAmount } from '../../../ui/Market';
 import { LoginGate, PanelState, StatGrid } from '../ProfileKit';
 
-const sentenceCase = (text) => text.charAt(0) + text.slice(1).toLowerCase();
+interface FinancialItem {
+    name: string;
+    value: number | null | undefined;
+    description: string;
+    formula: string;
+    signed?: boolean;
+    percent?: boolean;
+}
 
-const MetricValue = ({ item }) => {
+const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase();
+
+const MetricValue = ({ item }: { item: Pick<FinancialItem, 'value' | 'signed' | 'percent'> }) => {
     const value = item.value;
     if (value === null || value === undefined) return <span className='text-fg-muted'>N/A</span>;
     if (item.percent) return <span className='tabular'>{value}%</span>;
@@ -15,7 +24,7 @@ const MetricValue = ({ item }) => {
     return <CoinAmount value={value} signed={item.signed} className={tone} />;
 };
 
-const FinancialSection = ({ title, summary, items, showFormulas }) => (
+const FinancialSection = ({ title, summary, items, showFormulas }: { title: string; summary: string; items: FinancialItem[]; showFormulas: boolean }) => (
     <section className='space-y-2'>
         <div>
             <h3 className='section-title'>{title}</h3>
@@ -38,7 +47,7 @@ const FinancialSection = ({ title, summary, items, showFormulas }) => (
     </section>
 );
 
-const UserFinancialStatementsLayout = ({ username }) => {
+const UserFinancialStatementsLayout = ({ username }: { username: string }) => {
     const [showFormulas, setShowFormulas] = useState(false);
     const { isLoggedIn, token } = useAuth();
     const { data: financialData = null, isLoading: loading, error: queryError } = useQuery(financialQuery(username, token));

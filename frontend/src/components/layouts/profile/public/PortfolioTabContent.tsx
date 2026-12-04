@@ -6,7 +6,7 @@ import { formatDateTime, formatNumber, formatRelative } from '../../../../utils/
 import { LoginGate, PanelState, RangePager, StatGrid } from '../ProfileKit';
 
 const PAGE_SIZE = 20;
-const PortfolioTabContent = ({ username }) => {
+const PortfolioTabContent = ({ username }: { username: string }) => {
     const [page, setPage] = useState(0);
     const { isLoggedIn } = useAuth();
     const { portfolio, portfolioLoading: loading, portfolioError } = usePortfolio(username);
@@ -22,7 +22,7 @@ const PortfolioTabContent = ({ username }) => {
     const start = page * PAGE_SIZE;
     const visiblePositions = positions.slice(start, start + PAGE_SIZE);
     const hasNextPage = start + PAGE_SIZE < positions.length;
-    const sum = (key) => positions.reduce((total, pos) => total + (Number(pos[key]) || 0), 0);
+    const sum = (key: 'yesSharesOwned' | 'noSharesOwned') => positions.reduce((total, pos) => total + (Number(pos[key]) || 0), 0);
 
     return (
         <PanelState loading={loading} loadingLabel='Loading portfolio' error={error && `Could not load the portfolio. ${error}`} empty={!positions || positions.length === 0} emptyText='No open positions.'>

@@ -7,8 +7,10 @@ import PersonalLinksSelector from '../../../buttons/profile/PersonalLinksSelecto
 import Icon from '../../../ui/Icon';
 import { Avatar } from '../../../ui/Market';
 import { PersonalLinks } from '../ProfileKit';
+import type { PrivateProfile } from '../../../../api/types';
+import type { PersonalLinks as PersonalLinkValues } from '../../../buttons/profile/PersonalLinksSelector';
 
-const PrivateUserInfoLayout = ({ userData }) => {
+const PrivateUserInfoLayout = ({ userData }: { userData: PrivateProfile }) => {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalType, setModalType] = useState('');
@@ -22,7 +24,7 @@ const PrivateUserInfoLayout = ({ userData }) => {
         personalLink4: userData?.personalink4 || ''
     });
 
-    const handleEditClick = (type) => {
+    const handleEditClick = (type: string) => {
         setIsModalOpen(true);
         setModalType(type);
     };
@@ -31,22 +33,22 @@ const PrivateUserInfoLayout = ({ userData }) => {
         setIsModalOpen(false);
     };
 
-    const handleSaveEmoji = (emoji) => {
+    const handleSaveEmoji = (emoji: string) => {
         setPersonalEmoji(emoji);
         handleCloseModal();
     };
 
-    const handleSaveDisplayName = (displayname) => {
+    const handleSaveDisplayName = (displayname: string) => {
         setPersonalDisplayName(displayname);
         handleCloseModal();
     };
 
-    const handleSaveDescription = (description) => {
+    const handleSaveDescription = (description: string) => {
         setPersonalDescription(description);
         handleCloseModal();
     };
 
-    const handleSavePersonalLinks = (newLinks) => {
+    const handleSavePersonalLinks = (newLinks: PersonalLinkValues) => {
         setPersonalLinks(prevLinks => ({
             ...prevLinks,
             ...newLinks
@@ -54,8 +56,8 @@ const PrivateUserInfoLayout = ({ userData }) => {
         handleCloseModal();
     };
 
-    const getModalTitle = (type) =>
-        ({ emoji: 'Change avatar emoji', displayname: 'Edit display name', description: 'Edit bio', links: 'Edit links' }[type] || '');
+    const getModalTitle = (type: string) =>
+        (({ emoji: 'Change avatar emoji', displayname: 'Edit display name', description: 'Edit bio', links: 'Edit links' }) as Record<string, string>)[type] || '';
 
     const rows = [
         { label: 'Avatar', type: 'emoji', value: <Avatar emoji={personalEmoji} name={userData.username} size={32} /> },

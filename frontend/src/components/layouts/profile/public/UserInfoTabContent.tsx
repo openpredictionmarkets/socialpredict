@@ -1,9 +1,10 @@
 import React from 'react';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
 import { PERSONAL_LINK_KEYS, PersonalLinks } from '../ProfileKit';
+import type { UserInfo } from '../../../../api/types';
 
 // Credits now live in the profile banner, so this tab is the public bio card.
-const UserInfoTabContent = ({ userData }) => {
+const UserInfoTabContent = ({ userData }: { userData: UserInfo | null | undefined }) => {
   if (!userData) return <LoadingSpinner label='Loading profile' />;
   return (
     <dl className='divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface-1'>
