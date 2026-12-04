@@ -9,8 +9,9 @@ import TopNav, { BottomTabs } from './components/shell/TopNav';
 import { ThemeProvider } from './components/ui/ThemeProvider';
 import { ToastHost } from './components/ui/Toast';
 import { LoginDialogHost } from './components/modals/login/LoginModal';
+import type { FallbackProps } from 'react-error-boundary';
 
-function ErrorFallback({ error, resetErrorBoundary }) {
+function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   const showDiagnosticDetails = import.meta.env.DEV && error?.message;
 
   return (
