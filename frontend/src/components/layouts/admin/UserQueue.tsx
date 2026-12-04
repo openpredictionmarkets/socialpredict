@@ -9,6 +9,7 @@ import SiteTabs from '../../tabs/SiteTabs';
 import AdminAddUser from './AddUser';
 import { CHIP_CLASS } from '../../ui/Market';
 import { InlineAlert } from '../../trade/TradeFields';
+import type { AdminUser } from '../../../api/types';
 
 const USER_QUEUE_PAGE_SIZE = 20;
 
@@ -29,29 +30,31 @@ const userQueueTabs = [
   },
 ];
 
-const roleBadgeClass = (user) => {
+type UserQueueConfig = (typeof userQueueTabs)[number];
+
+const roleBadgeClass = (user: AdminUser) => {
   if (user.usertype === 'ADMIN') return CHIP_CLASS.info;
   if (user.usertype === 'MODERATOR' && user.moderatorStatus === 'suspended') return CHIP_CLASS.no;
   if (user.usertype === 'MODERATOR') return CHIP_CLASS.yes;
   return CHIP_CLASS.neutral;
 };
 
-const moderatorLabel = (user) => {
+const moderatorLabel = (user: AdminUser) => {
   if (user.usertype !== 'MODERATOR') return 'not approved';
   return user.moderatorStatus || 'active';
 };
 
-const userMatchesTab = (user, usertype) => user?.usertype === usertype;
+const userMatchesTab = (user: AdminUser | null | undefined, usertype: string) => user?.usertype === usertype;
 
-const UserQueueTab = ({ config }) => {
+const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
   const { token } = useAuth();
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [page, setPage] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [pendingUsername, setPendingUsername] = useState('');
-  const [reasonByUsername, setReasonByUsername] = useState({});
+  const [reasonByUsername, setReasonByUsername] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
 
   const counts = useMemo(() => users.reduce((acc, user) => {
@@ -66,7 +69,7 @@ const UserQueueTab = ({ config }) => {
     return acc;
   }, { candidates: 0, moderators: 0, suspended: 0 }), [users]);
 
-  const loadUsers = useCallback(async ({ query = searchQuery, pageNumber = page } = {}) => {
+  const loadUsers = useCallback(async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
     setError('');
     setIsLoading(true);
     try {
@@ -82,7 +85,7 @@ const UserQueueTab = ({ config }) => {
       setUsers(rows.slice(0, USER_QUEUE_PAGE_SIZE));
       setHasNextPage(rows.length > USER_QUEUE_PAGE_SIZE || Number(result.total || 0) > nextOffset);
     } catch (err) {
-      setError(err.message || 'Failed to load user queue.');
+      setError((err as Error).message || 'Failed to load user queue.');
       setUsers([]);
       setHasNextPage(false);
     } finally {
@@ -108,16 +111,16 @@ const UserQueueTab = ({ config }) => {
     };
   }, [config.usertype, loadUsers, page, searchQuery, token]);
 
-  const reasonFor = (username) => reasonByUsername[username] || '';
+  const reasonFor = (username: string) => reasonByUsername[username] || '';
 
-  const setReasonFor = (username, reason) => {
+  const setReasonFor = (username: string, reason: string) => {
     setReasonByUsername((current) => ({
       ...current,
       [username]: reason,
     }));
   };
 
-  const updateUserInQueue = (updatedUser) => {
+  const updateUserInQueue = (updatedUser: AdminUser) => {
     setUsers((current) => {
       if (!userMatchesTab(updatedUser, config.usertype)) {
         return current.filter((user) => user.username !== updatedUser.username);
@@ -128,7 +131,7 @@ const UserQueueTab = ({ config }) => {
     });
   };
 
-  const runUserAction = async (username, action) => {
+  const runUserAction = async (username: string, action: string) => {
     setError('');
     setPendingUsername(username);
     try {
@@ -145,7 +148,7 @@ const UserQueueTab = ({ config }) => {
       await loadUsers({ query: searchQuery, pageNumber: page });
       setReasonFor(username, '');
     } catch (err) {
-      setError(err.message || 'User action failed.');
+      setError((err as Error).message || 'User action failed.');
     } finally {
       setPendingUsername('');
     }
@@ -316,7 +319,7 @@ const UserQueueTab = ({ config }) => {
             })}
             {!isLoading && users.length === 0 && (
               <tr>
-                <td className="px-4 py-8 text-center text-fg-muted" colSpan="5">
+                <td className="px-4 py-8 text-center text-fg-muted" colSpan={5}>
                   {config.emptyMessage}
                 </td>
               </tr>

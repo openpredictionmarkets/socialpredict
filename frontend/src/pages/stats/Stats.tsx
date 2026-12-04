@@ -14,19 +14,37 @@ import { InlineAlert } from '../../components/trade/TradeFields';
 import { ActivityTable, Cell, Pager, UserLink } from '../../components/activity/ActivityKit';
 import { ProfitAmount } from '../../components/layouts/activity/leaderboard/LeaderboardActivity';
 import LoginModalButton from '../../components/modals/login/LoginModalClick';
+import type { ReactNode } from 'react';
+import type { ApiError, Freshness, GlobalLeaderboard, GlobalLeaderboardEntry, Stats as StatsResponse, SystemMetrics } from '../../api/types';
+
+// Reporting fetches mark a missing login so the page can offer one instead of an error.
+type ReportingError = ApiError & { loginRequired?: boolean };
+
+interface MetricCardProps {
+  title: ReactNode;
+  value: ReactNode;
+  formula?: string;
+  explanation?: ReactNode;
+  onToggleFormula?: () => void;
+  showFormula?: boolean;
+  colorClass?: string;
+  isTotal?: boolean;
+  isStatus?: boolean;
+  coins?: boolean;
+}
 
 const LOGIN_REQUIRED_REASON = 'INVALID_TOKEN';
 const LEADERBOARD_PAGE_SIZE = 20;
-const RANK_TONE = { 1: 'bg-warning/20 text-warning', 2: 'bg-surface-3 text-fg', 3: 'bg-no/15 text-no' };
-const loginRequiredError = (message) => {
-  const error = new Error(message);
+const RANK_TONE: Record<number, string> = { 1: 'bg-warning/20 text-warning', 2: 'bg-surface-3 text-fg', 3: 'bg-no/15 text-no' };
+const loginRequiredError = (message: string) => {
+  const error: ReportingError = new Error(message);
   error.loginRequired = true;
   return error;
 };
 
 
-const readReportingError = async (response, loginMessage, fallbackMessage) => {
-  let payload = {};
+const readReportingError = async (response: Response, loginMessage: string, fallbackMessage: string) => {
+  let payload: { message?: string; reason?: string } = {};
   try {
     payload = await response.json();
   } catch {
@@ -37,29 +55,30 @@ const readReportingError = async (response, loginMessage, fallbackMessage) => {
     throw loginRequiredError(loginMessage);
   }
 
-  const error = new Error(payload?.message || payload?.reason || `${fallbackMessage}: ${response.status}`);
+  const error: ReportingError = new Error(payload?.message || payload?.reason || `${fallbackMessage}: ${response.status}`);
   error.status = response.status;
   error.reason = payload?.reason;
   throw error;
 };
 
-const fetchReporting = async (path, token, signal, loginMessage, fallbackMessage) => {
+const fetchReporting = async <T,>(path: string, token: string | null | undefined, signal: AbortSignal, loginMessage: string, fallbackMessage: string): Promise<T> => {
   const response = await fetch(`${API_URL}${path}`, {
     signal,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   if (!response.ok) await readReportingError(response, loginMessage, fallbackMessage);
-  return unwrapApiResponse(await response.json());
+  // Typed by the caller, as getJson is.
+  return unwrapApiResponse(await response.json()) as T;
 };
 
-const freshnessTimeLabel = (freshness) => {
+const freshnessTimeLabel = (freshness: Freshness | null | undefined) => {
   if (!freshness?.generatedAt) return '';
   const generatedAt = new Date(freshness.generatedAt);
   if (Number.isNaN(generatedAt.getTime())) return '';
   return generatedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 };
 
-const ReportingNotice = ({ message, loginRequired, errorLabel }) =>
+const ReportingNotice = ({ message, loginRequired, errorLabel }: { message: string; loginRequired: boolean; errorLabel: string }) =>
   loginRequired ? (
     <div className='panel panel-pad flex flex-col items-center gap-3 py-8 text-center'>
       <Icon name='lock' size={22} className='text-fg-muted' />
@@ -72,7 +91,7 @@ const ReportingNotice = ({ message, loginRequired, errorLabel }) =>
     </InlineAlert>
   );
 
-const MetricCard = ({ title, value, formula, explanation, onToggleFormula, showFormula, colorClass = 'text-fg', isTotal = false, isStatus = false, coins = true }) => {
+const MetricCard = ({ title, value, formula, explanation, onToggleFormula, showFormula, colorClass = 'text-fg', isTotal = false, isStatus = false, coins = true }: MetricCardProps) => {
   const display = isStatus || typeof value !== 'number' ? value : coins ? <CoinAmount value={value} /> : value.toLocaleString();
   return (
     <div className={`rounded-2xl border border-border-subtle bg-surface-1 p-5 ${isTotal ? 'sm:col-span-full' : ''}`}>
@@ -90,7 +109,7 @@ const MetricCard = ({ title, value, formula, explanation, onToggleFormula, showF
   );
 };
 
-const MetricGroup = ({ title, subtitle, children }) => (
+const MetricGroup = ({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children?: ReactNode }) => (
   <section className='space-y-3'>
     <div>
       <h3 className='section-title'>{title}</h3>
@@ -100,7 +119,7 @@ const MetricGroup = ({ title, subtitle, children }) => (
   </section>
 );
 
-const SectionHeader = ({ title, beta, action, children }) => (
+const SectionHeader = ({ title, beta, action, children }: { title: ReactNode; beta?: boolean; action?: ReactNode; children?: ReactNode }) => (
   <div className='space-y-3'>
     <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
       <div className='space-y-1'>
@@ -115,16 +134,16 @@ const SectionHeader = ({ title, beta, action, children }) => (
   </div>
 );
 
-const ComputePrompt = ({ children }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
+const ComputePrompt = ({ children }: { children?: ReactNode }) => <p className='panel panel-pad py-10 text-center text-body-sm text-fg-muted'>{children}</p>;
 
 const Stats = () => {
   const { token, username } = useAuth();
   const queryClient = useQueryClient();
-  const [showFormulas, setShowFormulas] = useState({});
+  const [showFormulas, setShowFormulas] = useState<Record<string, boolean>>({});
 
   const summary = useQuery({
     queryKey: [...queryKeys.stats(), 'summary'],
-    queryFn: ({ signal }) => getJson('/v0/stats', { signal, fallbackMessage: 'Failed to fetch stats' }),
+    queryFn: ({ signal }) => getJson<StatsResponse>('/v0/stats', { signal, fallbackMessage: 'Failed to fetch stats' }),
     staleTime: 5 * 60_000,
   });
   const statsData = summary.data;
@@ -132,10 +151,10 @@ const Stats = () => {
   const error = summary.error?.message ?? null;
 
   // System metrics are expensive, so they only run when asked: the query stays disabled and the button refetches it.
-  const metrics = useQuery({
+  const metrics = useQuery<SystemMetrics, ReportingError>({
     queryKey: [...queryKeys.stats(), 'metrics', username],
     queryFn: ({ signal }) =>
-      fetchReporting('/v0/system/metrics', token, signal, 'Log in to see system stats', 'Failed to fetch system metrics'),
+      fetchReporting<SystemMetrics>('/v0/system/metrics', token, signal, 'Log in to see system stats', 'Failed to fetch system metrics'),
     enabled: false,
     refetchOnReconnect: false,
   });
@@ -150,11 +169,12 @@ const Stats = () => {
   const [leaderboardRequested, setLeaderboardRequested] = useState(false);
   const [leaderboardPage, setLeaderboardPage] = useState(0);
   const leaderboardKey = [...queryKeys.stats(), 'leaderboard', username];
-  const leaderboard = useQuery({
+  const leaderboard = useQuery<{ rows: GlobalLeaderboardEntry[]; hasNext: boolean; freshness: Freshness | null }, ReportingError>({
     queryKey: [...leaderboardKey, leaderboardPage],
     queryFn: async ({ signal }) => {
       const offset = leaderboardPage * LEADERBOARD_PAGE_SIZE;
-      const result = await fetchReporting(
+      // The backend sends { entries, freshness }; the bare-array branch is a fallback it never takes.
+      const result = await fetchReporting<GlobalLeaderboard | GlobalLeaderboardEntry[]>(
         `/v0/global/leaderboard?limit=${LEADERBOARD_PAGE_SIZE + 1}&offset=${offset}`,
         token,
         signal,
@@ -189,14 +209,14 @@ const Stats = () => {
   const metricsFreshnessLabel = freshnessTimeLabel(metricsFreshness);
   const leaderboardFreshnessLabel = freshnessTimeLabel(leaderboardFreshness);
 
-  const toggleFormula = (key) => {
+  const toggleFormula = (key: string) => {
     setShowFormulas(prev => ({
       ...prev,
       [key]: !prev[key]
     }));
   };
 
-  const setupConfigExplanations = {
+  const setupConfigExplanations: Record<string, string> = {
     initialMarketProbability: 'Default probability percentage for new markets when first created',
     initialMarketSubsidization: 'Initial funding provided to new markets to bootstrap liquidity',
     initialMarketYes: 'Starting number of YES shares available in new markets',
@@ -239,6 +259,7 @@ const Stats = () => {
   );
 
   const m = systemMetrics;
+  // Read only inside the `m &&` block below, where it is set.
   const surplus = m?.verification.surplus.value;
   const systemMetricsContent = (
     <div className='space-y-6'>
@@ -276,7 +297,7 @@ const Stats = () => {
           </MetricGroup>
           <MetricGroup title='Accounting check' subtitle='Does everything balance?'>
             <MetricCard title='System balanced' value={m.verification.balanced.value === true ? 'Yes' : 'No'} explanation={m.verification.balanced.explanation} colorClass={m.verification.balanced.value === true ? 'text-yes' : 'text-no'} isStatus />
-            <MetricCard title='Surplus or deficit' value={surplus} formula={m.verification.surplus.formula} explanation={m.verification.surplus.explanation} onToggleFormula={() => toggleFormula('surplus')} showFormula={showFormulas.surplus} colorClass={surplus === 0 ? 'text-yes' : surplus > 0 ? 'text-warning' : 'text-no'} />
+            <MetricCard title='Surplus or deficit' value={surplus} formula={m.verification.surplus.formula} explanation={m.verification.surplus.explanation} onToggleFormula={() => toggleFormula('surplus')} showFormula={showFormulas.surplus} colorClass={surplus === 0 ? 'text-yes' : surplus! > 0 ? 'text-warning' : 'text-no'} />
           </MetricGroup>
           {metricsFreshnessLabel && <p className='text-caption text-fg-muted'>Generated at {metricsFreshnessLabel}. Trade confirmations are authoritative.</p>}
         </div>
