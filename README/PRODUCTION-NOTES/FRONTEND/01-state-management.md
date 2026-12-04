@@ -22,10 +22,10 @@ Broad state-platform ideas now live in [FUTURE/01-long-term-state-platform.md](.
 ## Current Baseline
 
 - `AuthContent` now uses the first API/auth adapter seam for login transport, browser persistence, and backend envelope parsing.
-- Browser token compatibility still uses `localStorage`, but token reads/writes should go through `frontend/src/api/authStorage.js` where migrated.
+- Browser token compatibility still uses `localStorage`, but token reads/writes should go through `frontend/src/api/authStorage.ts` where migrated.
 - Representative create-market, change-password, homepage, and admin homepage flows now use the API/auth adapter; other components and hooks still call `fetch(API_URL...)` directly.
-- `frontend/src/api/httpClient.js` now wraps API URL construction, auth header injection, response parsing, and envelope unwrapping for migrated callers.
-- `frontend/src/utils/apiResponse.js` remains the shared response helper, but duplicated response-unwrapping helpers remain.
+- `frontend/src/api/httpClient.ts` now wraps API URL construction, auth header injection, response parsing, and envelope unwrapping for migrated callers.
+- `frontend/src/utils/apiResponse.ts` remains the shared response helper, but duplicated response-unwrapping helpers remain.
 - `AppRoutes` embeds auth/access decisions directly in route JSX.
 
 ## Active Direction

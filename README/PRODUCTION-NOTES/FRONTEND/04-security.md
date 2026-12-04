@@ -22,7 +22,7 @@ Broader security-platform work now lives in [FUTURE/04-long-term-security-platfo
 ## Current Baseline
 
 - Login state now uses the first API/auth adapter seam from `AuthContent`.
-- `authStorage.js` owns login/logout token storage for migrated flows.
+- `authStorage.ts` owns login/logout token storage for migrated flows.
 - Some profile, admin, market-detail, and trading code still reads tokens directly from browser storage outside that seam.
 - Create-market, change-password, homepage, and admin homepage flows now use the adapter; other components and hooks can still construct authenticated requests directly.
 - `mustChangePassword` persistence was removed from localStorage in a prior security fix.
