@@ -8,7 +8,7 @@ import { formatNumber } from '../../../utils/format';
 import LoadingSpinner from '../../loaders/LoadingSpinner';
 import LoginModalButton from '../../modals/login/LoginModalClick';
 import type { ReactNode } from 'react';
-import type { PrivateProfile } from '../../../api/types';
+import type { PersonalLinkFields, PrivateProfile } from '../../../api/types';
 
 // The fields the header reads; the public user info carries the same ones.
 type ProfileUser = Partial<Pick<PrivateProfile, 'username' | 'personalEmoji' | 'displayname' | 'usertype' | 'accountBalance'>>;
@@ -33,7 +33,7 @@ interface RangePagerProps {
   onNext: () => void;
 }
 
-export const PERSONAL_LINK_KEYS = ['personalink1', 'personalink2', 'personalink3', 'personalink4'];
+export const PERSONAL_LINK_KEYS: Array<keyof PersonalLinkFields> = ['personalink1', 'personalink2', 'personalink3', 'personalink4'];
 
 const displayHost = (href: string) => {
   try {

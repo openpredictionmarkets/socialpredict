@@ -8,7 +8,8 @@ import type { AdminMarketTag, LifecycleMarket, MarketGroupLink, MarketGroupRevie
 // Admin and profile rows carry the short review link; owned-markets rows carry the full group link with its audit fields.
 type LifecycleGroup = MarketGroupReviewLink & Partial<MarketGroupLink>;
 
-export type LifecycleRow = Omit<LifecycleMarket, 'marketGroup' | 'childMarkets'> & { marketGroup?: LifecycleGroup; childMarkets?: LifecycleRow[] };
+// Owned-markets rows are plain markets, whose lifecycleStatus is omitempty; the table falls back to status.
+export type LifecycleRow = Omit<LifecycleMarket, 'marketGroup' | 'childMarkets' | 'lifecycleStatus'> & { lifecycleStatus?: string; marketGroup?: LifecycleGroup; childMarkets?: LifecycleRow[] };
 
 interface MarketLifecycleTableProps {
   markets?: LifecycleRow[];
