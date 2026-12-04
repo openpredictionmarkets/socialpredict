@@ -2,8 +2,7 @@
 export const unwrapApiResponse = (payload: unknown): unknown => {
   if (payload && typeof payload === 'object' && 'ok' in payload) {
     if (payload.ok === false) {
-      const failure = payload as { message?: string; reason?: string };
-      throw new Error(failure.message || failure.reason || 'Request failed');
+      throw new Error((payload as ErrorPayload).message || (payload as ErrorPayload).reason || 'Request failed');
     }
 
     if (payload.ok === true && 'result' in payload) {
@@ -34,6 +33,7 @@ interface ErrorPayload {
   message?: string;
   error?: string;
 }
+type MaybeErrorPayload = ErrorPayload | null | undefined;
 
 export const getApiErrorMessage = (
   response: Pick<Response, 'status'>,
@@ -41,17 +41,18 @@ export const getApiErrorMessage = (
   fallbackMessage?: string,
   reasonMessages: ReasonMessages = {},
 ): string => {
-  const body = (payload && typeof payload === 'object' ? payload : {}) as ErrorPayload;
-  if (body.reason && reasonMessages[body.reason]) {
-    return reasonMessages[body.reason];
+  // Optional chaining reads undefined from a string payload, so the casts only name the possible fields;
+  // each ! follows the truthiness check on the same field.
+  if ((payload as MaybeErrorPayload)?.reason && reasonMessages[(payload as ErrorPayload).reason!]) {
+    return reasonMessages[(payload as ErrorPayload).reason!];
   }
 
-  if (body.message) {
-    return body.message;
+  if ((payload as MaybeErrorPayload)?.message) {
+    return (payload as ErrorPayload).message!;
   }
 
-  if (body.error) {
-    return body.error;
+  if ((payload as MaybeErrorPayload)?.error) {
+    return (payload as ErrorPayload).error!;
   }
 
   if (typeof payload === 'string' && payload.trim()) {
