@@ -2,9 +2,22 @@ import React, { useState } from 'react';
 import Tabs from '../ui/Tabs';
 import BuySharesLayout from '../layouts/trade/BuySharesLayout';
 import SellSharesLayout from '../layouts/trade/SellSharesLayout';
+import type { ComponentProps } from 'react';
+
+type BuyProps = ComponentProps<typeof BuySharesLayout>;
+
+interface TradeTabsProps {
+  marketId: BuyProps['marketId'];
+  market?: BuyProps['market'];
+  token: BuyProps['token'];
+  onTransactionSuccess?: () => void;
+  initialOutcome?: BuyProps['initialOutcome'];
+  currentProbability?: number;
+  initialTab?: string;
+}
 
 // Buy/Sell panel shared by the desktop trade aside, the mobile trade sheet and grouped markets.
-const TradeTabs = ({ marketId, market, token, onTransactionSuccess, initialOutcome = null, currentProbability, initialTab = 'buy' }) => {
+const TradeTabs = ({ marketId, market, token, onTransactionSuccess, initialOutcome = null, currentProbability, initialTab = 'buy' }: TradeTabsProps) => {
   const [tab, setTab] = useState(initialTab);
   return (
     <div data-trade-zone>
