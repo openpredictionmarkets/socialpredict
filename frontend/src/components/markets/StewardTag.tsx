@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
+// Callers may pass more of the market than the steward fields read here.
 interface StewardSource {
+  creatorUsername?: string | null;
   stewardUsername?: string | null;
   StewardUsername?: string | null;
 }

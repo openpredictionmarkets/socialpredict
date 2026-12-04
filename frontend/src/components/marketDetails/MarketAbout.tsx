@@ -11,7 +11,8 @@ type Token = string | null | undefined;
 
 interface MarketAboutProps {
   description?: string;
-  amendments?: MarketDescriptionAmendment[];
+  // Grouped markets pass amendments collapsed across answers, keyed by a string id.
+  amendments?: Array<Pick<MarketDescriptionAmendment, 'body' | 'createdBy' | 'approvedAt'> & { id?: number | string; version?: number }>;
   canAmend?: boolean;
   token?: Token;
   marketId?: string | number;

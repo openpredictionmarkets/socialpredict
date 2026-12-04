@@ -4,7 +4,8 @@ export interface ChildResolution {
   marketId?: number;
   answerLabel: string;
   isResolved: boolean;
-  resolutionResult: string;
+  // Missing for a group answer whose market overview did not load.
+  resolutionResult?: string;
 }
 
 // List rows as the feeds hand them over. The helpers also read `marketId`, per-market counts and

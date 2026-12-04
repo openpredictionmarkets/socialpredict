@@ -38,7 +38,7 @@ export const PANEL = 'rounded-3xl border border-border-subtle bg-surface-1';
 // `?side=yes|no` and `?answer=<marketId>` come from the trade shortcuts on market cards.
 export const useTradeIntent = () => {
   const { search } = useLocation();
-  return useMemo(() => {
+  return useMemo((): { side: 'YES' | 'NO' | null; answer: number | null } => {
     const params = new URLSearchParams(search);
     const side = String(params.get('side') || '').toUpperCase();
     const answer = Number(params.get('answer')) || null;
