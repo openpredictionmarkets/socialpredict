@@ -7,9 +7,18 @@ import { formatNumber } from '../../../../utils/format';
 import { CoinAmount } from '../../../ui/Market';
 import { ActivityState, FreshnessNote, Pager, UserLink } from '../../../activity/ActivityKit';
 import LoginModalButton from '../../../modals/login/LoginModalClick';
+import type { MarketPosition, MarketPositionsResponse } from '../../../../api/types';
+import type { LabelSource } from '../../../../utils/labelMapping';
+
+interface SideListProps {
+  title: string;
+  tone: 'yes' | 'no';
+  rows: MarketPosition[];
+  sharesKey: 'yesSharesOwned' | 'noSharesOwned';
+}
 
 
-const SideList = ({ title, tone, rows, sharesKey }) => (
+const SideList = ({ title, tone, rows, sharesKey }: SideListProps) => (
   <section aria-label={`Holders of ${title}`} className='min-w-0'>
     <h3 className='mb-1 flex items-center gap-2 border-b border-border-subtle pb-2 text-body-sm font-semibold text-fg'>
       <span aria-hidden='true' className={`h-2 w-2 shrink-0 rounded-full ${tone === 'yes' ? 'bg-yes' : 'bg-no'}`} />
@@ -36,17 +45,18 @@ const SideList = ({ title, tone, rows, sharesKey }) => (
   </section>
 );
 
-const heldLargestFirst = (rows) =>
+const heldLargestFirst = (rows: MarketPosition[]) =>
   rows
     .filter((p) => p.noSharesOwned > 0 || p.yesSharesOwned > 0)
     .sort((a, b) => b.noSharesOwned + b.yesSharesOwned - (a.noSharesOwned + a.yesSharesOwned));
 
-const PositionsActivityLayout = ({ marketId, market }) => {
+const PositionsActivityLayout = ({ marketId, market }: { marketId: string | number; market?: LabelSource }) => {
   const { token } = useAuth();
-  const { rows: positions, hasNext: hasNextPage, freshness, loading, error: failed, page, setPage } = usePagedActivity({
+  const { rows: positions, hasNext: hasNextPage, freshness, loading, error: failed, page, setPage } = usePagedActivity<MarketPositionsResponse, MarketPosition>({
     baseKey: queryKeys.market(marketId).concat('positions'),
     path: `/v0/markets/positions/${marketId}`,
     token,
+    // The backend sends { positions, freshness }; the bare-array branch is a fallback it never takes.
     parse: (raw) => ({ rows: Array.isArray(raw?.positions) ? raw.positions : Array.isArray(raw) ? raw : [], freshness: raw?.freshness || null }),
     shape: heldLargestFirst,
     enabled: Boolean(marketId && token),

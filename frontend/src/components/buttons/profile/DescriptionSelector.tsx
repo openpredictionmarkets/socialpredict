@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
+import type { FormEvent } from 'react';
 
-const DescriptionSelector = ({ onSave, current = '' }) => {
+const DescriptionSelector = ({ onSave, current = '' }: { onSave?: (description: string) => void; current?: string }) => {
   const [description, setDescription] = useState(current);
   const { saving, error, save } = useProfileSave('description', onSave);
 
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     save({ description }, description, description.trim() ? '' : 'Enter a description.');
   };

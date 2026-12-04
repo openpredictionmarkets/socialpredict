@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import EmojiPickerInput from '../../inputs/EmojiPicker';
 import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
+import type { FormEvent } from 'react';
 
-const EmojiSelector = ({ currentEmoji = '', onSave }) => {
+const EmojiSelector = ({ currentEmoji = '', onSave }: { currentEmoji?: string; onSave?: (emoji: string) => void }) => {
   const [selectedEmoji, setSelectedEmoji] = useState(currentEmoji || '');
   const { saving, error, save } = useProfileSave('emoji', onSave);
 
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const emoji = selectedEmoji.trim();
     save({ emoji }, emoji, emoji ? '' : 'Choose an emoji.');

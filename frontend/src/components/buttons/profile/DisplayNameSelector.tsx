@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
+import type { FormEvent } from 'react';
 
-const DisplayNameSelector = ({ onSave, current = '' }) => {
+const DisplayNameSelector = ({ onSave, current = '' }: { onSave?: (displayName: string) => void; current?: string }) => {
   const [displayName, setDisplayName] = useState(current);
   const { saving, error, save } = useProfileSave('displayname', onSave);
 
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     save({ displayName }, displayName, displayName.trim() ? '' : 'Enter a display name.');
   };

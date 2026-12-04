@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { FormActions, FormError, useProfileSave } from './ProfileFieldForm';
+import type { FormEvent } from 'react';
+
+export type PersonalLinks = Record<string, string>;
 
 const KEYS = ['personalLink1', 'personalLink2', 'personalLink3', 'personalLink4'];
-const fromInitial = (initialLinks) => Object.fromEntries(KEYS.map((key) => [key, initialLinks?.[key] || '']));
+const fromInitial = (initialLinks: Partial<PersonalLinks> | null | undefined): PersonalLinks => Object.fromEntries(KEYS.map((key) => [key, initialLinks?.[key] || '']));
 
-const PersonalLinksSelector = ({ onSave, initialLinks }) => {
+const PersonalLinksSelector = ({ onSave, initialLinks }: { onSave?: (links: PersonalLinks) => void; initialLinks?: Partial<PersonalLinks> | null }) => {
   const [links, setLinks] = useState(() => fromInitial(initialLinks));
   const { saving, error, save } = useProfileSave('links', onSave);
 
@@ -12,7 +15,7 @@ const PersonalLinksSelector = ({ onSave, initialLinks }) => {
     setLinks(fromInitial(initialLinks));
   }, [initialLinks]);
 
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     save(links, links);
   };
