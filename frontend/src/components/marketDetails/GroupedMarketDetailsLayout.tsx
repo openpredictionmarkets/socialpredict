@@ -1,11 +1,15 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import LoadingSpinner from '../loaders/LoadingSpinner';
 import { MAX_SERIES, answerProbability } from '../charts/GroupedMarketChart';
 import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
 import { stewardUsernameFor } from '../markets/StewardTag';
 import { creatorEmoji as emojiFor } from '../markets/MarketList';
-import TradeTabs from '../tabs/TradeTabs';
 import Dialog from '../ui/Dialog';
 import Icon from '../ui/Icon';
 import { toast } from '../ui/Toast';
@@ -17,7 +21,15 @@ import GroupedResolveDialog from '../marketGroups/GroupedResolveDialog';
 import { AddAnswerForm, AnswerReview, GroupAmendmentForm } from '../marketGroups/GroupedStewardTools';
 import MarketAbout from './MarketAbout';
 import { LoginToTrade, TradeBarShell } from './MarketTradeBar';
-import { ClosedTicket, DetailHeader, PANEL, RelatedMarkets, TicketCard, useRelated, useTradeIntent } from './DetailKit';
+import {
+  ClosedTicket,
+  DetailHeader,
+  PANEL,
+  RelatedMarkets,
+  TicketCard,
+  useRelated,
+  useTradeIntent,
+} from './DetailKit';
 import { historyFromDetails, pct } from '../markets/MarketKit';
 import { topicForMarket } from '../markets/topics';
 import useMediaQuery from '../../hooks/useMediaQuery';
@@ -27,36 +39,25 @@ import { summarizeGroupedResolutions } from '../../helpers/marketGroups';
 import { getJson } from '../../api/queryFetch';
 import { invalidateAfterResolve, queryKeys } from '../../api/queryKeys';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
-import { formatDate, formatNumber, formatProbability } from '../../utils/format';
+import { formatDate, formatNumber } from '../../utils/format';
+import {
+  EMPTY_ANSWERS,
+  answerLabelFor,
+  isOpenForTrading,
+  selectGroup,
+  toNumber,
+  uniqueGroupedAmendments,
+  uniqueTagsBySlug,
+} from './grouped/groupAnswers';
+import { GroupedResolutionAlert } from './grouped/GroupedResolutionAlert';
+import { GroupedTradePanel } from './grouped/GroupedTradePanel';
 import type { ComponentProps, ReactNode } from 'react';
-import type { Creator, Market, MarketDescriptionAmendment, MarketGroup, MarketGroupAnswer, MarketGroupDetails, MarketGroupLink, MarketTag } from '../../api/types';
+import type { Creator, Market, MarketGroup } from '../../api/types';
 import type { AnswerResolution, GroupResolveMode } from '../marketGroups/GroupedResolveDialog';
-import type { ChartAnswer } from '../charts/GroupedMarketChart';
-import type { MarketOverview } from '../../api/types';
 import type { NormalizedCreator, NormalizedMarket, NormalizedMarketGroupLink } from '../../hooks/useMarketDetails';
+import type { GroupDetailsBody, Side } from './grouped/groupAnswers';
 
-type Side = 'YES' | 'NO';
-
-// The backend sends camelCase keys, no answer summary and no initialProbability on answer markets;
-// the PascalCase, summary and initialProbability reads below are fallbacks it never takes.
-type LooseAmendment = MarketDescriptionAmendment & { ApprovedAt?: string; Body?: string; CreatedBy?: string };
-type RawAnswer = Omit<MarketGroupAnswer, 'market'> & {
-  market?: Omit<MarketOverview, 'market'> & { market: Market & { initialProbability?: number } };
-  DescriptionAmendments?: LooseAmendment[];
-  summary?: NonNullable<ChartAnswer['summary']> & { numUsers?: number; totalVolume?: number; marketDust?: number };
-};
-type GroupDetailsBody = Omit<MarketGroupDetails, 'answers'> & { answers: RawAnswer[] };
-type GroupAnswer = ReturnType<typeof selectGroup>['answers'][number];
 type DetailStatus = ComponentProps<typeof ClosedTicket>['status'];
-
-interface GroupedTradePanelProps {
-  answers: GroupAnswer[];
-  selectedId: number;
-  onSelect: (id: number) => void;
-  outcome: Side | null;
-  token: string | null | undefined;
-  onTransactionSuccess: () => void;
-}
 
 interface GroupedMarketDetailsLayoutProps {
   marketGroup: NormalizedMarketGroupLink;
@@ -69,142 +70,12 @@ interface GroupedMarketDetailsLayoutProps {
   moderatorStatus?: string | null;
 }
 
-const toNumber = (value: unknown, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
-
-const answerLabelFor = (answer: GroupAnswer | null | undefined) => answer?.answerLabel || `Answer ${Number(answer?.displayOrder || 0) + 1}`;
-
-const childDescriptionAmendments = (answer: RawAnswer | null | undefined): LooseAmendment[] => {
-  const amendments = answer?.descriptionAmendments || answer?.DescriptionAmendments || [];
-  return Array.isArray(amendments) ? amendments : [];
-};
-
-const uniqueTagsBySlug = (answers: GroupAnswer[] = []) => {
-  const seen = new Set<string | number>();
-  const tags: MarketTag[] = [];
-  answers.forEach((answer) => {
-    (answer?.market?.market?.tags || []).forEach((tag) => {
-      const key = tag?.slug || tag?.id || tag?.displayName;
-      if (!key || seen.has(key)) return;
-      seen.add(key);
-      tags.push(tag);
-    });
-  });
-  return tags;
-};
-
-// The same amendment is stored once per answer; collapse them back into one entry.
-const uniqueGroupedAmendments = (answers: GroupAnswer[] = []) => {
-  const grouped = new Map<string, { id: string; body: string; createdBy: string; approvedAt: string }>();
-  answers.forEach((answer) => {
-    (answer.descriptionAmendments || []).forEach((amendment) => {
-      const approvedAt = amendment.approvedAt || amendment.ApprovedAt || '';
-      const approvedDate = approvedAt ? new Date(approvedAt) : null;
-      const approvedKey = approvedDate && !Number.isNaN(approvedDate.getTime()) ? String(Math.floor(approvedDate.getTime() / 1000)) : String(approvedAt || '');
-      const body = String(amendment.body || amendment.Body || '').trim();
-      const createdBy = String(amendment.createdBy || amendment.CreatedBy || '').trim();
-      const key = [body, createdBy, approvedKey].join('|');
-      if (!key.replace(/\|/g, '').trim() || grouped.has(key)) return;
-      grouped.set(key, { id: key, body, createdBy, approvedAt });
-    });
-  });
-  return [...grouped.values()];
-};
-
-// Logged-out visitors still see which answers are open; the trade action asks them to log in.
-const isOpenForTrading = (market: Partial<Market> | null | undefined) => {
-  if (market?.isResolved) return false;
-  const lifecycle = String(market?.lifecycleStatus || '').toLowerCase();
-  const status = String(market?.status || '').toLowerCase();
-  if (lifecycle && lifecycle !== 'published') return false;
-  if (status && status !== 'active') return false;
-  const closeDate = market?.resolutionDateTime ? new Date(market.resolutionDateTime) : null;
-  return Boolean(closeDate && !Number.isNaN(closeDate.getTime()) && closeDate > new Date());
-};
-
 const Fact = ({ label, children }: { label: ReactNode; children?: ReactNode }) => (
   <div className='min-w-0'>
     <dt className='text-caption text-fg-muted'>{label}</dt>
     <dd className='mt-0.5 truncate text-body-sm font-semibold text-fg'>{children}</dd>
   </div>
 );
-
-const GroupedResolutionAlert = ({ summary }: { summary: ReturnType<typeof summarizeGroupedResolutions> }) => {
-  if (!summary?.isResolved) return null;
-  const yesAnswers = Array.isArray(summary.yesAnswers) ? summary.yesAnswers : [];
-  const tone = yesAnswers.length ? 'border-yes/40 bg-yes-subtle' : summary.naResolved ? 'border-border-subtle bg-surface-2' : 'border-no/40 bg-no-subtle';
-  const headline = summary.naResolved
-    ? 'Resolved N/A'
-    : yesAnswers.length === 1
-      ? `Resolved: ${yesAnswers[0]}`
-      : yesAnswers.length > 1
-        ? `Resolved Yes: ${yesAnswers.join(', ')}`
-        : 'Resolved with no winning answer';
-  return (
-    <div role='status' className={`flex items-start gap-3 rounded-2xl border px-4 py-3 ${tone}`}>
-      <Icon name='check' size={20} className={`mt-0.5 shrink-0 ${yesAnswers.length ? 'text-yes' : 'text-fg-muted'}`} />
-      <div className='min-w-0'>
-        <p className='text-body-sm font-semibold text-fg wrap-anywhere'>{headline}</p>
-        <p className='text-body-sm text-fg-secondary'>
-          {summary.naResolved ? 'Every answer was refunded.' : 'Trading has ended and positions have been paid out.'}
-        </p>
-      </div>
-    </div>
-  );
-};
-
-const GroupedTradePanel = ({ answers, selectedId, onSelect, outcome, token, onTransactionSuccess }: GroupedTradePanelProps) => {
-  const selectId = useId();
-  const answer = answers.find((a) => Number(a.marketId) === Number(selectedId)) || answers[0];
-  if (!answer) return null;
-  const market: Partial<Market> = answer?.market?.market || {};
-  const open = isOpenForTrading(market);
-  return (
-    <div data-trade-zone className='space-y-4'>
-      <div>
-        <label htmlFor={selectId} className='field-label'>
-          Answer
-        </label>
-        <select id={selectId} className='input' value={answer.marketId} onChange={(e) => onSelect(Number(e.target.value))}>
-          {answers.map((a) => {
-            const m: Partial<Market> = a?.market?.market || {};
-            return (
-              <option key={a.marketId} value={a.marketId} disabled={!isOpenForTrading(m)}>
-                {answerLabelFor(a)} · {formatProbability(answerProbability(a), { open: !m.isResolved })}
-                {isOpenForTrading(m) ? '' : ' · closed'}
-              </option>
-            );
-          })}
-        </select>
-      </div>
-      {open ? (
-        <TradeTabs
-          key={`${answer.marketId}-${outcome || ''}`}
-          marketId={answer.marketId}
-          market={market}
-          token={token}
-          initialOutcome={outcome || null}
-          currentProbability={answerProbability(answer)}
-          onTransactionSuccess={onTransactionSuccess}
-        />
-      ) : (
-        <ClosedTicket>This answer is not open for trading.</ClosedTicket>
-      )}
-    </div>
-  );
-};
-
-const EMPTY_ANSWERS: GroupAnswer[] = [];
-
-// Stable, so TanStack memoises the result and `answers` keeps its identity between renders.
-const selectGroup = (data: GroupDetailsBody) => ({
-  ...data,
-  answers: [...(data?.answers || [])]
-    .sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0))
-    .map((answer) => ({ ...answer, descriptionAmendments: childDescriptionAmendments(answer) })),
-});
 
 export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket, creator, isLoggedIn, token, username, usertype, moderatorStatus }: GroupedMarketDetailsLayoutProps) {
   const { frontendConfig } = useFrontendConfig();
