@@ -146,6 +146,23 @@ export interface SearchMarketsResponse {
   fallbackUsed: boolean;
 }
 
+// POST /v0/markets (enveloped); the tags it may echo back are not read.
+export interface CreateMarketResponse {
+  id: number;
+  questionTitle: string;
+  description: string;
+  outcomeType: string;
+  resolutionDateTime: string;
+  creatorUsername: string;
+  stewardUsername: string;
+  yesLabel: string;
+  noLabel: string;
+  status: string;
+  lifecycleStatus?: string;
+  proposalCost?: number;
+  createdAt: string;
+}
+
 // The market as GET /v0/markets/:id and the summary read model return it.
 export interface PublicMarket {
   id: number;
