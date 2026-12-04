@@ -18,8 +18,31 @@ import { topicForMarket } from '../markets/topics';
 import { useMarketLabels } from '../../hooks/useMarketLabels';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import { formatDate, formatProbability } from '../../utils/format';
+import type { ReactNode } from 'react';
+import type { NormalizedCreator, NormalizedDescriptionAmendment, NormalizedFreshness, NormalizedMarket, NormalizedMarketDetails } from '../../hooks/useMarketDetails';
 
-const Fact = ({ label, children }) => (
+type Side = 'YES' | 'NO';
+
+interface MarketDetailsTableProps {
+  // The details endpoint sends neither lifecycleStatus nor status, so the amend check's status list always sees ''.
+  market: NormalizedMarket & { lifecycleStatus?: string };
+  creator: NormalizedCreator;
+  numUsers: number;
+  totalVolume: number;
+  marketDust: number;
+  currentProbability: number;
+  probabilityChanges: NormalizedMarketDetails['probabilityChanges'];
+  freshness: NormalizedFreshness | null;
+  descriptionAmendments?: NormalizedDescriptionAmendment[];
+  marketId: number | null;
+  username: string | null | undefined;
+  usertype?: string | null;
+  moderatorStatus?: string | null;
+  isLoggedIn: boolean;
+  token: string | null | undefined;
+}
+
+const Fact = ({ label, children }: { label: ReactNode; children?: ReactNode }) => (
   <div className='min-w-0'>
     <dt className='text-caption text-fg-muted'>{label}</dt>
     <dd className='mt-0.5 truncate text-body-sm font-semibold text-fg'>{children}</dd>
@@ -42,16 +65,17 @@ function MarketDetailsTable({
   moderatorStatus,
   isLoggedIn,
   token,
-}) {
+}: MarketDetailsTableProps) {
   const safeMarket = market ?? {};
   const safeCreator = creator ?? {};
-  const marketId = marketIdProp ?? safeMarket.id;
+  // The page renders this only once the market has loaded, with its id.
+  const marketId = (marketIdProp ?? safeMarket.id)!;
   const creatorUsername = safeMarket.creatorUsername ?? safeCreator.username ?? 'unknown';
   const stewardUsername = stewardUsernameFor(safeMarket, creatorUsername);
   const { yesLabel, noLabel } = useMarketLabels(safeMarket);
   const status = statusFor(safeMarket);
   const queryClient = useQueryClient();
-  const [sheetOutcome, setSheetOutcome] = useState(undefined);
+  const [sheetOutcome, setSheetOutcome] = useState<Side | undefined>(undefined);
   const wide = useMediaQuery('(min-width: 1024px)');
   const intent = useTradeIntent();
   const topic = useMemo(() => topicForMarket(safeMarket), [safeMarket]);
@@ -90,15 +114,16 @@ function MarketDetailsTable({
     setSheetOutcome(undefined);
   };
 
-  const isOpen = !safeMarket.isResolved && safeMarket.resolutionDateTime && new Date(safeMarket.resolutionDateTime) > new Date();
+  // isOpen and canAmend may be '' or null, which every reader treats as false.
+  const isOpen = (!safeMarket.isResolved && safeMarket.resolutionDateTime && new Date(safeMarket.resolutionDateTime) > new Date()) as boolean;
   const isSteward = Boolean(username) && String(username).trim() === String(stewardUsername || '').trim();
   const canResolve = !safeMarket.isResolved && isSteward && Boolean(token);
-  const canAmend =
+  const canAmend = (
     isLoggedIn &&
     token &&
     !safeMarket.isResolved &&
     ['proposed', 'published', 'active', ''].includes(String(safeMarket.lifecycleStatus || safeMarket.status || '').toLowerCase()) &&
-    isSteward;
+    isSteward) as boolean;
   const freshnessAt = freshness?.generatedAt ? new Date(freshness.generatedAt) : null;
   const tradeProps = { marketId, market: safeMarket, token, onTransactionSuccess: handleTransactionSuccess, currentProbability };
 
