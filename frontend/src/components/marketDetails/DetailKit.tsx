@@ -4,12 +4,34 @@ import { Link, useLocation } from 'react-router-dom';
 import Icon from '../ui/Icon';
 import { toast } from '../ui/Toast';
 import { Avatar, CHIP_CLASS } from '../ui/Market';
+import type { statusFor } from '../ui/Market';
 import StewardTag from '../markets/StewardTag';
 import { getJson } from '../../api/queryFetch';
 import { queryKeys } from '../../api/queryKeys';
 import { formatDate, formatDateTime, formatNumber, formatRelative } from '../../utils/format';
 import { TopicTile, pct } from '../markets/MarketKit';
 import { cardFromRow } from '../markets/useMarketFeed';
+import type { ReactNode } from 'react';
+import type { BinaryCard } from '../markets/useMarketFeed';
+import type { Topic } from '../markets/topics';
+import type { MarketDiscoveryReadModel } from '../../api/types';
+
+type Status = ReturnType<typeof statusFor>;
+
+interface DetailHeaderProps {
+  topic: Topic;
+  title: string;
+  status?: Status | null;
+  tags?: Array<{ slug?: string; displayName?: string }>;
+  volume?: number;
+  traders?: number;
+  closes?: string;
+  isOpen?: boolean;
+  isResolved?: boolean;
+  creator?: string;
+  creatorEmoji?: string | null;
+  steward?: string | null;
+}
 
 export const PANEL = 'rounded-3xl border border-border-subtle bg-surface-1';
 
@@ -24,7 +46,7 @@ export const useTradeIntent = () => {
   }, [search]);
 };
 
-const ShareButton = ({ title }) => {
+const ShareButton = ({ title }: { title: string }) => {
   const share = async () => {
     const url = window.location.href.split('?')[0];
     try {
@@ -35,7 +57,7 @@ const ShareButton = ({ title }) => {
       await navigator.clipboard.writeText(url);
       toast('Link copied');
     } catch (err) {
-      if (err?.name !== 'AbortError') toast('Could not copy the link', { tone: 'error' });
+      if ((err as Error)?.name !== 'AbortError') toast('Could not copy the link', { tone: 'error' });
     }
   };
   return (
@@ -46,7 +68,7 @@ const ShareButton = ({ title }) => {
   );
 };
 
-export const DetailHeader = ({ topic, title, status, tags = [], volume, traders, closes, isOpen, isResolved, creator, creatorEmoji, steward }) => (
+export const DetailHeader = ({ topic, title, status, tags = [], volume, traders, closes, isOpen, isResolved, creator, creatorEmoji, steward }: DetailHeaderProps) => (
   <header>
     <nav aria-label='Breadcrumb' className='mb-4'>
       <ol className='flex items-center gap-1.5 text-body-sm text-fg-muted'>
@@ -97,7 +119,7 @@ export const DetailHeader = ({ topic, title, status, tags = [], volume, traders,
   </header>
 );
 
-export const TicketCard = ({ topic, title, subtitle, children, className = '' }) => (
+export const TicketCard = ({ topic, title, subtitle, children, className = '' }: { topic: Topic; title: ReactNode; subtitle: ReactNode; children?: ReactNode; className?: string }) => (
   <section aria-label='Trade' className={`${PANEL} p-5 ${className}`}>
     <div className='mb-4 flex items-center gap-3'>
       <TopicTile topic={topic} size={40} />
@@ -110,7 +132,7 @@ export const TicketCard = ({ topic, title, subtitle, children, className = '' })
   </section>
 );
 
-export const ClosedTicket = ({ status, children }) => (
+export const ClosedTicket = ({ status, children }: { status?: Status | null; children?: ReactNode }) => (
   <div className='space-y-2 py-2 text-center'>
     {status && <span className={CHIP_CLASS[status.tone] || CHIP_CLASS.neutral}><span className='truncate'>{status.label}</span></span>}
     <p className='text-body-sm text-fg-secondary'>{children}</p>
@@ -119,18 +141,18 @@ export const ClosedTicket = ({ status, children }) => (
 
 // Up to four other open markets that share the topic tag.
 // Keyed on the topic only, so markets in the same topic share one request.
-export const useRelated = (tagSlug, excludeKey) => {
+export const useRelated = (tagSlug: string, excludeKey: string | undefined) => {
   const { data: cards } = useQuery({
     queryKey: queryKeys.related(tagSlug),
     queryFn: ({ signal }) =>
-      getJson(`/v0/read/market-discovery/markets?status=active&limit=12&tagSlug=${encodeURIComponent(tagSlug)}`, { signal })
-        .then((body) => (body?.markets || []).filter((r) => r?.market && !r.market.isMarketGroupAggregate).map(cardFromRow)),
+      getJson<MarketDiscoveryReadModel>(`/v0/read/market-discovery/markets?status=active&limit=12&tagSlug=${encodeURIComponent(tagSlug)}`, { signal })
+        .then((body) => (body?.markets || []).filter((r) => r?.market && !r.market.isMarketGroupAggregate).map(cardFromRow) as BinaryCard[]), // group aggregates are filtered out
     enabled: Boolean(tagSlug),
   });
   return useMemo(() => (tagSlug && cards ? cards.filter((c) => c.key !== excludeKey).slice(0, 4) : []), [tagSlug, cards, excludeKey]);
 };
 
-export const RelatedMarkets = ({ topic, cards }) => {
+export const RelatedMarkets = ({ topic, cards }: { topic: Topic; cards: BinaryCard[] }) => {
   if (!cards.length) return null;
   return (
     <section className={`${PANEL} p-5`}>
@@ -151,7 +173,7 @@ export const RelatedMarkets = ({ topic, cards }) => {
 };
 
 // Fixed above the phone tab bar; on tablets it sits at the bottom edge. Hidden once the ticket is in the rail.
-export const TradeBarShell = ({ children }) => (
+export const TradeBarShell = ({ children }: { children?: ReactNode }) => (
   <div data-trade-zone className='fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-sticky border-t border-border-subtle bg-canvas/95 px-4 py-3 backdrop-blur md:bottom-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden'>
     <div className='mx-auto max-w-xl'>{children}</div>
   </div>

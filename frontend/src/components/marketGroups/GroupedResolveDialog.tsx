@@ -2,15 +2,49 @@ import React, { useId } from 'react';
 import Dialog from '../ui/Dialog';
 import Segmented from '../ui/Segmented';
 import { InlineAlert } from '../trade/TradeFields';
+import type { ReactNode } from 'react';
 
-const MODES = [
+export type GroupResolveMode = 'exclusive_yes' | 'manual' | 'na';
+export type AnswerResolution = 'YES' | 'NO';
+
+interface RadioOption<Value> {
+  value: Value;
+  title: ReactNode;
+  detail?: ReactNode;
+}
+
+interface RadioRowsProps<Value> {
+  legend: ReactNode;
+  name: string;
+  options: RadioOption<Value>[];
+  value: Value | null;
+  onChange: (value: Value) => void;
+}
+
+interface GroupedResolveDialogProps<Answer extends { marketId: number }> {
+  open: boolean;
+  onClose: () => void;
+  answers: Answer[];
+  mode: GroupResolveMode;
+  onModeChange: (mode: GroupResolveMode) => void;
+  winningMarketId: number | null;
+  onWinnerChange: (marketId: number) => void;
+  manualResolutions: Record<number, AnswerResolution>;
+  onManualChange: (marketId: number, resolution: AnswerResolution) => void;
+  error?: string;
+  submitting: boolean;
+  onSubmit: () => void;
+  labelFor: (answer: Answer) => string;
+}
+
+const MODES: RadioOption<GroupResolveMode>[] = [
   { value: 'exclusive_yes', title: 'One answer wins', detail: 'The chosen answer resolves Yes and every other answer resolves No.' },
   { value: 'manual', title: 'Resolve each answer', detail: 'Set Yes or No for every answer independently.' },
   { value: 'na', title: 'Cancel as N/A', detail: 'Every answer resolves N/A and traders are refunded.' },
 ];
 
 // Native radios styled as selectable rows.
-const RadioRows = ({ legend, name, options, value, onChange }) => (
+const RadioRows = <Value extends string | number>({ legend, name, options, value, onChange }: RadioRowsProps<Value>) => (
   <fieldset>
     <legend className='field-label'>{legend}</legend>
     <div className='space-y-2'>
@@ -36,7 +70,7 @@ const RadioRows = ({ legend, name, options, value, onChange }) => (
   </fieldset>
 );
 
-const GroupedResolveDialog = ({
+const GroupedResolveDialog = <Answer extends { marketId: number }>({
   open,
   onClose,
   answers,
@@ -50,7 +84,7 @@ const GroupedResolveDialog = ({
   submitting,
   onSubmit,
   labelFor,
-}) => {
+}: GroupedResolveDialogProps<Answer>) => {
   const name = useId();
   const winner = answers.find((a) => Number(a.marketId) === Number(winningMarketId));
   const confirmLabel = mode === 'na' ? 'Resolve all as N/A' : mode === 'exclusive_yes' ? (winner ? `Resolve: ${labelFor(winner)} wins` : 'Choose a winner') : 'Resolve answers';

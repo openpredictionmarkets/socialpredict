@@ -4,17 +4,29 @@ import Icon from '../ui/Icon';
 import { InlineAlert } from '../trade/TradeFields';
 import { proposeMarketDescriptionAmendment } from '../../api/marketDescriptionAmendmentsApi';
 import { formatDateTime } from '../../utils/format';
+import type { FormEvent } from 'react';
+import type { MarketDescriptionAmendment } from '../../api/types';
+
+type Token = string | null | undefined;
+
+interface MarketAboutProps {
+  description?: string;
+  amendments?: MarketDescriptionAmendment[];
+  canAmend?: boolean;
+  token?: Token;
+  marketId?: string | number;
+}
 
 const LONG_DESCRIPTION = 420;
 
-const AmendmentForm = ({ token, marketId }) => {
+const AmendmentForm = ({ token, marketId }: { token: Token; marketId: string | number }) => {
   const [body, setBody] = useState('');
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setMessage('');
     setError('');
@@ -25,7 +37,7 @@ const AmendmentForm = ({ token, marketId }) => {
       setReason('');
       setMessage('Amendment submitted. An admin will review it before it becomes part of the contract.');
     } catch (err) {
-      setError(err.message || 'The amendment could not be submitted.');
+      setError((err as Error).message || 'The amendment could not be submitted.');
     } finally {
       setSubmitting(false);
     }
@@ -81,7 +93,7 @@ const AmendmentForm = ({ token, marketId }) => {
   );
 };
 
-const MarketAbout = ({ description = '', amendments = [], canAmend, token, marketId }) => {
+const MarketAbout = ({ description = '', amendments = [], canAmend, token, marketId }: MarketAboutProps) => {
   const text = description.trim();
   const [expanded, setExpanded] = useState(text.length <= LONG_DESCRIPTION);
 
@@ -115,7 +127,8 @@ const MarketAbout = ({ description = '', amendments = [], canAmend, token, marke
           ))}
         </ol>
       )}
-      {canAmend && <AmendmentForm token={token} marketId={marketId} />}
+      {// Callers that allow amending pass the market id.
+      canAmend && <AmendmentForm token={token} marketId={marketId!} />}
     </section>
   );
 };

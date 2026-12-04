@@ -5,11 +5,12 @@ import { CHIP_CLASS } from '../../components/ui/Market';
 import { InlineAlert } from '../../components/trade/TradeFields';
 import { EmptyState } from '../../components/markets/MarketList';
 import { getMarketGroupDetails } from '../../api/marketsApi';
+import type { MarketGroup, MarketGroupDetails as GroupDetails } from '../../api/types';
 
 function MarketGroupDetails() {
-  const { groupId } = useParams();
+  const { groupId } = useParams<{ groupId: string }>();
   const { search } = useLocation();
-  const [groupData, setGroupData] = useState(null);
+  const [groupData, setGroupData] = useState<GroupDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -26,7 +27,7 @@ function MarketGroupDetails() {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || 'Failed to load market group.');
+          setError((err as Error).message || 'Failed to load market group.');
         }
       } finally {
         if (!ignore) {
@@ -49,7 +50,7 @@ function MarketGroupDetails() {
     return <InlineAlert>{error}</InlineAlert>;
   }
 
-  const group = groupData?.group || {};
+  const group: Partial<MarketGroup> = groupData?.group || {};
   const answers = [...(groupData?.answers || [])].sort((left, right) => left.displayOrder - right.displayOrder);
   const wanted = Number(new URLSearchParams(search).get('answer'));
   const targetMarketId = answers.find((a) => Number(a.marketId) === wanted)?.marketId || answers[0]?.marketId;
