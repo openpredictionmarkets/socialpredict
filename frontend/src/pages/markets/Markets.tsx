@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import Icon from '../../components/ui/Icon';
 import { getJson } from '../../api/queryFetch';
 import { queryKeys } from '../../api/queryKeys';
-import { listMarketTags } from '../../api/marketTagsApi';
+import { marketTagsQuery } from '../../api/setupQueries';
 import MarketCard, { MarketCardSkeleton, isOpen } from '../../components/markets/MarketCard';
 import { FeaturedHero, RailList, cardFromPin, useMovers } from '../../components/markets/FeaturedHero';
 import { useMarketFeed } from '../../components/markets/useMarketFeed';
@@ -37,7 +37,7 @@ const NO_TAGS: Record<string, MarketTag> = {};
 const tagsToMap = (r: MarketTagsResponse) => Object.fromEntries((r.tags || []).filter((t) => t.slug).map((t) => [t.slug, t]));
 
 const useTagsBySlug = () => {
-  const { data } = useQuery({ queryKey: queryKeys.marketTags(), queryFn: () => listMarketTags(), select: tagsToMap, staleTime: 5 * 60_000 });
+  const { data } = useQuery({ ...marketTagsQuery(), select: tagsToMap });
   return data ?? NO_TAGS;
 };
 

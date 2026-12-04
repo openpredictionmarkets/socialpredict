@@ -1,5 +1,5 @@
-import { apiRequest, authenticatedApiRequest } from './httpClient';
-import type { PlaceBetResponse, SellQuote, SellResponse, Setup, UserPosition } from './types';
+import { authenticatedApiRequest } from './httpClient';
+import type { PlaceBetResponse, SellQuote, SellResponse, UserPosition } from './types';
 
 type Id = string | number;
 
@@ -100,15 +100,4 @@ export const sellShares = ({ token, marketId, outcome, amount }: OrderInput) => 
     body: JSON.stringify({ marketId, outcome, amount }),
     fallbackMessage: 'Sale failed. Please try again.',
   });
-};
-
-export const fetchTradingFees = async ({ token, signal }: { token?: string | null; signal?: AbortSignal } = {}) => {
-  const setup = await apiRequest<Setup>('/v0/setup', {
-    authenticated: Boolean(token),
-    authToken: token,
-    signal,
-    dedupe: !signal,
-    fallbackMessage: 'Failed to load trading fees.',
-  });
-  return setup?.betting?.betFees || null;
 };

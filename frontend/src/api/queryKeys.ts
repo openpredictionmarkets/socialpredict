@@ -8,6 +8,7 @@ type Username = string | null | undefined;
 // ['market', id] covers its details, card history and activity tabs; ['user', name] covers credit, portfolio and financials.
 export const queryKeys = {
   frontendConfig: (): QueryKey => ['setup', 'frontend'],
+  setup: (): QueryKey => ['setup', 'economics'],
   homeContent: (): QueryKey => ['content', 'home'],
   discoveryLayout: (slug: string): QueryKey => ['content', 'discovery', slug],
   marketTags: (): QueryKey => ['market-tags'],

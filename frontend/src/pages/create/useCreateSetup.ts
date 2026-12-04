@@ -1,67 +1,26 @@
-import { useEffect, useState } from 'react';
-import { apiRequest } from '../../api/httpClient';
-import { listMarketTags } from '../../api/marketTagsApi';
-import type { MarketTag, Setup } from '../../api/types';
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { marketTagsQuery, setupQuery } from '../../api/setupQueries';
+import type { MarketTagsResponse } from '../../api/types';
 
-// The create cost, the multiple-choice policy and the tags to pick from.
+const defaultMultipleChoicePolicy = {
+  addAnswerCost: 2,
+  softAnswerReviewThreshold: 12,
+  hardAnswerSafetyCap: 50,
+};
+
+const NO_TAGS: MarketTagsResponse['tags'] = [];
+const selectTags = (data: MarketTagsResponse) => data.tags || NO_TAGS;
+
+// The create cost, the multiple-choice policy and the tags to pick from. A failed setup load keeps the defaults:
+// the backend still enforces the cost.
 export const useCreateSetup = () => {
-  const [marketCreationCost, setMarketCreationCost] = useState<number | null>(null);
-  const [multipleChoicePolicy, setMultipleChoicePolicy] = useState({
-    addAnswerCost: 2,
-    softAnswerReviewThreshold: 12,
-    hardAnswerSafetyCap: 50,
-  });
-  const [marketTags, setMarketTags] = useState<MarketTag[]>([]);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const loadSetup = async () => {
-      try {
-        const setup = await apiRequest<Setup>('/v0/setup');
-        const cost = setup?.marketincentives?.createMarketCost;
-        if (!ignore && cost !== undefined && cost !== null) {
-          setMarketCreationCost(cost);
-        }
-        const groupPolicy = setup?.marketincentives?.multipleChoiceBinary;
-        if (!ignore && groupPolicy) {
-          setMultipleChoicePolicy((current) => ({
-            ...current,
-            ...groupPolicy,
-          }));
-        }
-      } catch {
-        // The backend still enforces cost; this call only improves the UI.
-      }
-    };
-
-    loadSetup();
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const loadTags = async () => {
-      try {
-        const data = await listMarketTags();
-        if (!ignore) {
-          setMarketTags(data.tags || []);
-        }
-      } catch {
-        if (!ignore) {
-          setMarketTags([]);
-        }
-      }
-    };
-
-    loadTags();
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  const { data: setup } = useQuery(setupQuery());
+  const { data: marketTags = NO_TAGS } = useQuery({ ...marketTagsQuery(), select: selectTags });
+  const incentives = setup?.marketincentives;
+  const marketCreationCost = incentives?.createMarketCost ?? null;
+  const groupPolicy = incentives?.multipleChoiceBinary;
+  const multipleChoicePolicy = useMemo(() => ({ ...defaultMultipleChoicePolicy, ...(groupPolicy || {}) }), [groupPolicy]);
 
   return { marketCreationCost, multipleChoicePolicy, marketTags };
 };

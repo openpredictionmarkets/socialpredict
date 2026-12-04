@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys, invalidateAfterTrade } from '../../../api/queryKeys';
 import { useAuth } from '../../../helpers/AuthContent';
+import { setupQuery } from '../../../api/setupQueries';
 import {
-  fetchTradingFees,
   fetchUserPosition,
   NO_SELLABLE_SHARES_MESSAGE,
   placeBet,
@@ -11,7 +11,7 @@ import {
   sellShares,
 } from '../../../api/tradeApi';
 import type { OrderInput } from '../../../api/tradeApi';
-import type { ApiError, PlaceBetResponse, SellResponse } from '../../../api/types';
+import type { ApiError, PlaceBetResponse, SellResponse, Setup } from '../../../api/types';
 
 type Id = string | number;
 type Token = string | null | undefined;
@@ -28,12 +28,13 @@ export const submitBet = (betData: Order, token: Token, onSuccess: (result: Plac
 export const fetchUserShares = async (marketId: Id, token: Token) => fetchUserPosition({ token, marketId });
 
 // Fees are server setup, unchanged between deploys.
+const selectBetFees = (setup: Setup) => setup?.betting?.betFees || null;
+
 export const useTradingFees = (token: Token) =>
   useQuery({
-    queryKey: ['setup', 'fees'],
-    queryFn: ({ signal }) => fetchTradingFees({ token, signal }),
+    ...setupQuery(),
+    select: selectBetFees,
     enabled: Boolean(token),
-    staleTime: Infinity,
   });
 
 // Under the market's key, so a trade on it refreshes what the sell form offers.
