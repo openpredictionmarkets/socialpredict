@@ -1,11 +1,11 @@
 # SocialPredict Frontend Design Brief
 
-Status: **Direction A ("exchange grid") is live on the `redesign-v2` branch.** The current system is summarised in the next section; §0–§8 below are the original v1 research brief, kept for its evidence (AI-tell research, accessibility checklist, colour maths). Where they disagree with the summary or the code, the summary, `src/styles/tokens.css`, `src/index.css` and the `/style` page win.
-Stack: React 18, Tailwind 3.4, Vite. Fixed constraints: **dark theme is the default**, light theme is a full peer, and the "SP" mark and its **pink** stay.
+Status: **Direction A ("exchange grid") is the shipped design.** The current system is summarised in the next section; §0–§8 below are the original research brief written before the redesign, kept for its evidence (AI-tell research, accessibility checklist, colour maths). Where they disagree with the summary or the code, the summary, `src/styles/tokens.css`, `src/index.css` and the `/style` page win.
+Stack: React 19, TypeScript, Tailwind 3.4, Vite. Fixed constraints: **dark theme is the default**, light theme is a full peer, and the "SP" mark and its **pink** stay.
 
 ## Current system (Direction A)
 
-Chosen from two mockup directions: the user preferred A's type and found B's font too generic. The look is modern trading-app (Polymarket/Kalshi-like) without copying either.
+Chosen from two mockup directions: A's type held up better, and B's font read as generic. The look is modern trading-app (Polymarket/Kalshi-like) without copying either.
 
 - **Type.** Onest Variable for everything; IBM Plex Mono only for usernames, config keys and formulas. Headings are bold with tight tracking (`-0.02em`); page titles 28/32px, section titles 18–22px. Every live number uses `tabular-nums`.
 - **Radius.** Rounder than v1 on purpose: panels and cards 20–24px (`rounded-2xl`/`rounded-3xl`), buttons 10–14px (`rounded-lg`/`rounded-xl`), inputs 10px, chips 6px, avatars, pills and segmented controls fully round. No shadows on resting surfaces; elevation comes from `surface-1..3` steps and a 1px `border-subtle`.
@@ -18,6 +18,8 @@ Chosen from two mockup directions: the user preferred A's type and found B's fon
 - **Data pacing.** Per-market preview fetches (sparklines, movers) go through `api/backgroundFetch.js` (2 in flight, backs off on 429) so the production limit of 1 req/s with a burst of 10 is not exceeded.
 
 ## 0. Design stance (read this first)
+
+_§0–§8 predate the redesign. File names in them (`main.jsx`, `Sidebar.jsx`, `SellButtons.jsx`, …) refer to the code as it was then, and §3's font picks were superseded by Onest._
 
 SocialPredict is a **forecasting instrument with a social layer**. It is not a landing page. Each screen should answer three questions quickly: what is the question, what does the crowd think (a number), and what can I do (Yes or No).
 
