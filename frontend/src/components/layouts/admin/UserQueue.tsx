@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../api/queryKeys';
+import { usePagedSearchQuery } from '../../../hooks/usePagedSearchQuery';
 import { useAuth } from '../../../helpers/AuthContent';
 import {
   listAdminUsers,
@@ -11,7 +14,8 @@ import { InlineAlert } from '../../trade/TradeFields';
 import { UserQueueCounts } from './users/UserQueueCounts';
 import { UserQueuePager } from './users/UserQueuePager';
 import { UserQueueRow } from './users/UserQueueRow';
-import type { AdminUser } from '../../../api/types';
+
+import type { AdminUser, AdminUsersResponse } from '../../../api/types';
 import type { UserAction } from './users/UserQueueRow';
 
 const USER_QUEUE_PAGE_SIZE = 20;
@@ -35,16 +39,34 @@ type UserQueueConfig = (typeof userQueueTabs)[number];
 
 const userMatchesTab = (user: AdminUser | null | undefined, usertype: string) => user?.usertype === usertype;
 
+const toPage = (result: AdminUsersResponse, page: number) => ({
+  users: (result.users || []).slice(0, USER_QUEUE_PAGE_SIZE),
+  hasNextPage: (result.users || []).length > USER_QUEUE_PAGE_SIZE || Number(result.total || 0) > (page + 1) * USER_QUEUE_PAGE_SIZE,
+});
+
 const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
   const { token } = useAuth();
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasNextPage, setHasNextPage] = useState(false);
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState('');
   const [pendingUsername, setPendingUsername] = useState('');
   const [reasonByUsername, setReasonByUsername] = useState<Record<string, string>>({});
-  const [searchQuery, setSearchQuery] = useState('');
+
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = usePagedSearchQuery({
+    filter: config.usertype,
+    queryKey: (params) => queryKeys.adminUsers(params),
+    fetchPage: ({ filter, search, page: pageNumber }) => listAdminUsers({
+      token,
+      usertype: filter,
+      query: search,
+      limit: USER_QUEUE_PAGE_SIZE + 1,
+      offset: pageNumber * USER_QUEUE_PAGE_SIZE,
+    }).then((result) => toPage(result, pageNumber)),
+    enabled: Boolean(token),
+  });
+  const users = useMemo(() => (!query.isError && query.data?.users) || [], [query.isError, query.data]);
+  const hasNextPage = !query.isError && Boolean(query.data?.hasNextPage);
+  const isLoading = query.isFetching;
+  const error = actionError || (query.isError ? query.error.message || 'Failed to load user queue.' : '');
 
   const counts = useMemo(() => users.reduce((acc, user) => {
     if (user.usertype === 'MODERATOR') {
@@ -58,48 +80,6 @@ const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
     return acc;
   }, { candidates: 0, moderators: 0, suspended: 0 }), [users]);
 
-  const loadUsers = useCallback(async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
-    setError('');
-    setIsLoading(true);
-    try {
-      const result = await listAdminUsers({
-        token,
-        usertype: config.usertype,
-        query,
-        limit: USER_QUEUE_PAGE_SIZE + 1,
-        offset: pageNumber * USER_QUEUE_PAGE_SIZE,
-      });
-      const rows = result.users || [];
-      const nextOffset = (pageNumber * USER_QUEUE_PAGE_SIZE) + USER_QUEUE_PAGE_SIZE;
-      setUsers(rows.slice(0, USER_QUEUE_PAGE_SIZE));
-      setHasNextPage(rows.length > USER_QUEUE_PAGE_SIZE || Number(result.total || 0) > nextOffset);
-    } catch (err) {
-      setError((err as Error).message || 'Failed to load user queue.');
-      setUsers([]);
-      setHasNextPage(false);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [config.usertype, page, searchQuery, token]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [config.usertype, searchQuery]);
-
-  useEffect(() => {
-    if (!token) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      loadUsers({ query: searchQuery, pageNumber: page });
-    }, 300);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [config.usertype, loadUsers, page, searchQuery, token]);
-
   const reasonFor = (username: string) => reasonByUsername[username] || '';
 
   const setReasonFor = (username: string, reason: string) => {
@@ -109,19 +89,15 @@ const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
     }));
   };
 
-  const updateUserInQueue = (updatedUser: AdminUser) => {
-    setUsers((current) => {
-      if (!userMatchesTab(updatedUser, config.usertype)) {
-        return current.filter((user) => user.username !== updatedUser.username);
-      }
-      return current.map((user) => (
-        user.username === updatedUser.username ? updatedUser : user
-      ));
-    });
-  };
+  const updateUserInQueue = (updatedUser: AdminUser) => patch((data) => ({
+    ...data,
+    users: userMatchesTab(updatedUser, config.usertype)
+      ? data.users.map((user) => (user.username === updatedUser.username ? updatedUser : user))
+      : data.users.filter((user) => user.username !== updatedUser.username),
+  }));
 
   const runUserAction = async (username: string, action: UserAction) => {
-    setError('');
+    setActionError('');
     setPendingUsername(username);
     try {
       const reason = reasonFor(username);
@@ -134,10 +110,14 @@ const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
         updatedUser = await updateModeratorSuspension({ token, username, suspended: false, reason });
       }
       updateUserInQueue(updatedUser);
-      await loadUsers({ query: searchQuery, pageNumber: page });
+      // Both user tabs, the stewardship moderator picker and the user's own cached profile.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin('users') }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.user(username) }),
+      ]);
       setReasonFor(username, '');
     } catch (err) {
-      setError((err as Error).message || 'User action failed.');
+      setActionError((err as Error).message || 'User action failed.');
     } finally {
       setPendingUsername('');
     }
