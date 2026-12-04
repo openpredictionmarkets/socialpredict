@@ -6,53 +6,46 @@ import {
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import LoadingSpinner from '../loaders/LoadingSpinner';
-import { MAX_SERIES, answerProbability } from '../charts/GroupedMarketChart';
-import ProbabilityChart, { SERIES } from '../charts/ProbabilityChart';
+import { answerProbability } from '../charts/GroupedMarketChart';
 import { stewardUsernameFor } from '../markets/StewardTag';
 import { creatorEmoji as emojiFor } from '../markets/MarketList';
 import Dialog from '../ui/Dialog';
-import Icon from '../ui/Icon';
 import { toast } from '../ui/Toast';
-import { CoinAmount } from '../ui/Market';
 import { InlineAlert } from '../trade/TradeFields';
 import GroupedAnswers from '../marketGroups/GroupedAnswers';
 import GroupedActivityTabs from '../marketGroups/GroupedActivity';
 import GroupedResolveDialog from '../marketGroups/GroupedResolveDialog';
-import { AddAnswerForm, AnswerReview, GroupAmendmentForm } from '../marketGroups/GroupedStewardTools';
-import MarketAbout from './MarketAbout';
 import { LoginToTrade, TradeBarShell } from './MarketTradeBar';
 import {
   ClosedTicket,
   DetailHeader,
-  PANEL,
   RelatedMarkets,
   TicketCard,
   useRelated,
   useTradeIntent,
 } from './DetailKit';
-import { historyFromDetails, pct } from '../markets/MarketKit';
 import { topicForMarket } from '../markets/topics';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import { openLogin } from '../modals/login/LoginModal';
 import { resolveMarketGroup } from '../modals/resolution/ResolveUtils';
-import { summarizeGroupedResolutions } from '../../helpers/marketGroups';
 import { getJson } from '../../api/queryFetch';
 import { invalidateAfterResolve, queryKeys } from '../../api/queryKeys';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
-import { formatDate, formatNumber } from '../../utils/format';
 import {
   EMPTY_ANSWERS,
   answerLabelFor,
   isOpenForTrading,
   selectGroup,
   toNumber,
-  uniqueGroupedAmendments,
-  uniqueTagsBySlug,
 } from './grouped/groupAnswers';
 import { GroupedResolutionAlert } from './grouped/GroupedResolutionAlert';
 import { GroupedTradePanel } from './grouped/GroupedTradePanel';
-import type { ComponentProps, ReactNode } from 'react';
-import type { Creator, Market, MarketGroup } from '../../api/types';
+import { GroupedAboutPanel } from './grouped/GroupedAboutPanel';
+import { GroupedChancePanel } from './grouped/GroupedChancePanel';
+import { GroupedStewardPanel } from './grouped/GroupedStewardPanel';
+import { useGroupAnswerStats } from './grouped/useGroupAnswerStats';
+import type { ComponentProps } from 'react';
+import type { Creator, MarketGroup } from '../../api/types';
 import type { AnswerResolution, GroupResolveMode } from '../marketGroups/GroupedResolveDialog';
 import type { NormalizedCreator, NormalizedMarket, NormalizedMarketGroupLink } from '../../hooks/useMarketDetails';
 import type { GroupDetailsBody, Side } from './grouped/groupAnswers';
@@ -69,13 +62,6 @@ interface GroupedMarketDetailsLayoutProps {
   usertype?: string | null;
   moderatorStatus?: string | null;
 }
-
-const Fact = ({ label, children }: { label: ReactNode; children?: ReactNode }) => (
-  <div className='min-w-0'>
-    <dt className='text-caption text-fg-muted'>{label}</dt>
-    <dd className='mt-0.5 truncate text-body-sm font-semibold text-fg'>{children}</dd>
-  </div>
-);
 
 export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket, creator, isLoggedIn, token, username, usertype, moderatorStatus }: GroupedMarketDetailsLayoutProps) {
   const { frontendConfig } = useFrontendConfig();
@@ -142,35 +128,9 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const groupId = (group.id || marketGroup.id)!;
   const groupCreator: Partial<Creator> = groupData?.creator || creator || {};
   const creatorUsername = group.creatorUsername || groupCreator.username || fallbackMarket.creatorUsername || 'unknown';
-  const tags = useMemo(() => uniqueTagsBySlug(answers), [answers]);
-  const aggregate = useMemo(
-    () => ({
-      users: Math.max(0, ...answers.map((a) => toNumber(a?.summary?.numUsers ?? a?.market?.numUsers))),
-      volume: answers.reduce((sum, a) => sum + toNumber(a?.summary?.totalVolume ?? a?.market?.totalVolume), 0),
-      dust: answers.reduce((sum, a) => sum + toNumber(a?.summary?.marketDust ?? a?.market?.marketDust), 0),
-    }),
-    [answers]
-  );
   const closeDate = fallbackMarket?.resolutionDateTime || group?.resolutionDateTime;
   const sortedAnswers = answers;
-  const descriptionAmendments = useMemo(() => uniqueGroupedAmendments(sortedAnswers), [sortedAnswers]);
-  const resolutionSummary = useMemo(
-    () =>
-      summarizeGroupedResolutions(
-        sortedAnswers.map((a) => ({
-          marketId: a.marketId,
-          answerLabel: answerLabelFor(a),
-          isResolved: Boolean(a?.market?.market?.isResolved),
-          resolutionResult: a?.market?.market?.resolutionResult,
-        }))
-      ),
-    [sortedAnswers]
-  );
-  // Chart colours go to the leading answers by chance, so the list can reuse them.
-  const seriesIndexById = useMemo(() => {
-    const ranked = [...sortedAnswers].sort((a, b) => answerProbability(b) - answerProbability(a)).slice(0, MAX_SERIES);
-    return new Map(ranked.map((a, i) => [Number(a.marketId), i]));
-  }, [sortedAnswers]);
+  const { tags, aggregate, descriptionAmendments, resolutionSummary, seriesIndexById, chartSeries } = useGroupAnswerStats(sortedAnswers, group.createdAt);
 
   const lifecycle = String(group.lifecycleStatus || '').toLowerCase();
   const anyOpenAnswer = sortedAnswers.some((a) => isOpenForTrading(a?.market?.market || {}));
@@ -252,22 +212,6 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
   const topicSource = sortedAnswers[0]?.market?.market || fallbackMarket;
   const topic = useMemo(() => topicForMarket({ ...topicSource, tags: topicSource?.tags?.length ? topicSource.tags : tags }), [topicSource, tags]);
   const related = useRelated(topic.slug, '');
-  const chartSeries = useMemo(
-    () =>
-      [...sortedAnswers]
-        .sort((x, y) => answerProbability(y) - answerProbability(x))
-        .slice(0, MAX_SERIES)
-        .map((a) => ({
-          label: answerLabelFor(a),
-          history: historyFromDetails({
-            probabilityChanges: a.probabilityChanges,
-            market: { createdAt: group.createdAt || a?.market?.market?.createdAt, initialProbability: a?.market?.market?.initialProbability ?? a.probabilityChanges?.[0]?.probability },
-          }),
-        }))
-        .filter((x) => x.history.length > 1),
-    [sortedAnswers, group.createdAt]
-  );
-
   if (loading) return <LoadingSpinner label='Loading market' />;
   if (error) return <InlineAlert>{error}</InlineAlert>;
 
@@ -307,24 +251,7 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
 
           <GroupedResolutionAlert summary={resolutionSummary} />
 
-          <section aria-labelledby='group-chance-heading' className={`${PANEL} p-5 sm:p-6`}>
-            <h2 id='group-chance-heading' className='sr-only'>Chance over time</h2>
-            {chartSeries.length > 0 && (
-              <ul className='mb-4 flex flex-wrap gap-x-5 gap-y-1.5' aria-hidden='true'>
-                {chartSeries.map((x, i) => (
-                  <li key={x.label} className='flex items-center gap-2 text-body-sm text-fg-secondary'>
-                    <span className='h-2.5 w-2.5 rounded-full' style={{ background: SERIES[i] }} />
-                    {x.label} <span className='font-semibold tabular-nums text-fg'>{pct(x.history[x.history.length - 1].p)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {chartSeries.length > 0 ? (
-              <ProbabilityChart series={chartSeries} height={wide ? 300 : 200} label={`Chance over time for the leading answers of ${title}`} />
-            ) : (
-              <p className='rounded-xl bg-surface-2 px-4 py-10 text-center text-body-sm text-fg-muted'>The chart appears after the first trade.</p>
-            )}
-          </section>
+          <GroupedChancePanel series={chartSeries} title={title} height={wide ? 300 : 200} />
 
           <GroupedAnswers
             answers={sortedAnswers}
@@ -337,43 +264,32 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
           />
 
           {(canResolveGroup || canManageAnswerAdditions || canProposeAnswerAddition || canProposeDescriptionAmendment) && (
-            <section aria-labelledby='steward-heading' className={`${PANEL} space-y-4 p-5 sm:p-6`}>
-              <div className='flex flex-wrap items-center justify-between gap-3'>
-                <h2 id='steward-heading' className='section-title'>
-                  {isSteward ? 'Steward tools' : 'Moderator tools'}
-                </h2>
-                {canResolveGroup && (
-                  <button type='button' className='btn btn-secondary' onClick={() => setShowResolveModal(true)}>
-                    <Icon name='check' size={18} />
-                    Resolve market
-                  </button>
-                )}
-              </div>
-              {canManageAnswerAdditions && <AnswerReview groupId={groupId} token={token} initialAutoApprove={group.autoApproveAnswerAdditions} onChanged={refreshGroup} />}
-              {canProposeAnswerAddition && (
-                <AddAnswerForm
-                  groupId={groupId}
-                  token={token}
-                  // Read only for truthiness.
-                  canManage={canManageAnswerAdditions as boolean}
-                  autoApprove={Boolean(group.autoApproveAnswerAdditions)}
-                  cost={addAnswerCost}
-                  onAdded={refreshGroup}
-                />
-              )}
-              {canProposeDescriptionAmendment && <GroupAmendmentForm token={token} answers={sortedAnswers} />}
-            </section>
+            <GroupedStewardPanel
+              isSteward={isSteward}
+              groupId={groupId}
+              token={token}
+              autoApproveAnswerAdditions={group.autoApproveAnswerAdditions}
+              answers={sortedAnswers}
+              addAnswerCost={addAnswerCost}
+              canResolve={Boolean(canResolveGroup)}
+              canManageAnswerAdditions={Boolean(canManageAnswerAdditions)}
+              canProposeAnswerAddition={Boolean(canProposeAnswerAddition)}
+              canProposeDescriptionAmendment={Boolean(canProposeDescriptionAmendment)}
+              onResolve={() => setShowResolveModal(true)}
+              onChanged={refreshGroup}
+            />
           )}
 
-          <section className={`${PANEL} space-y-6 p-5 sm:p-6`}>
-            <MarketAbout description={group.description || ''} amendments={descriptionAmendments} canAmend={false} />
-            <dl className='grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border-subtle pt-5 sm:grid-cols-4'>
-              <Fact label='Created'>{group.createdAt ? formatDate(group.createdAt) : '—'}</Fact>
-              <Fact label={anyResolved || !isFutureClose ? 'Closed' : 'Closes'}>{closeDate ? formatDate(closeDate) : '—'}</Fact>
-              <Fact label='Answers'>{formatNumber(sortedAnswers.length)}</Fact>
-              {aggregate.dust > 0 ? <Fact label='Dust'><CoinAmount value={aggregate.dust} /></Fact> : <Fact label='Volume'><CoinAmount value={Math.round(aggregate.volume)} compact /></Fact>}
-            </dl>
-          </section>
+          <GroupedAboutPanel
+            description={group.description || ''}
+            amendments={descriptionAmendments}
+            createdAt={group.createdAt}
+            closeDate={closeDate}
+            closed={anyResolved || !isFutureClose}
+            answerCount={sortedAnswers.length}
+            volume={aggregate.volume}
+            dust={aggregate.dust}
+          />
 
           <section aria-label='Activity'>
             <GroupedActivityTabs key={groupId} groupId={groupId} token={token} />
