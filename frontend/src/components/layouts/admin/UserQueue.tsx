@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../helpers/AuthContent';
 import {
   listAdminUsers,
@@ -7,13 +7,14 @@ import {
 } from '../../../api/adminUsersApi';
 import SiteTabs from '../../tabs/SiteTabs';
 import AdminAddUser from './AddUser';
-import { CHIP_CLASS } from '../../ui/Market';
 import { InlineAlert } from '../../trade/TradeFields';
+import { UserQueueCounts } from './users/UserQueueCounts';
+import { UserQueuePager } from './users/UserQueuePager';
+import { UserQueueRow } from './users/UserQueueRow';
 import type { AdminUser } from '../../../api/types';
+import type { UserAction } from './users/UserQueueRow';
 
 const USER_QUEUE_PAGE_SIZE = 20;
-
-const paginationButtonClass = 'btn btn-sm btn-secondary';
 
 const userQueueTabs = [
   {
@@ -31,18 +32,6 @@ const userQueueTabs = [
 ];
 
 type UserQueueConfig = (typeof userQueueTabs)[number];
-
-const roleBadgeClass = (user: AdminUser) => {
-  if (user.usertype === 'ADMIN') return CHIP_CLASS.info;
-  if (user.usertype === 'MODERATOR' && user.moderatorStatus === 'suspended') return CHIP_CLASS.no;
-  if (user.usertype === 'MODERATOR') return CHIP_CLASS.yes;
-  return CHIP_CLASS.neutral;
-};
-
-const moderatorLabel = (user: AdminUser) => {
-  if (user.usertype !== 'MODERATOR') return 'not approved';
-  return user.moderatorStatus || 'active';
-};
 
 const userMatchesTab = (user: AdminUser | null | undefined, usertype: string) => user?.usertype === usertype;
 
@@ -131,7 +120,7 @@ const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
     });
   };
 
-  const runUserAction = async (username: string, action: string) => {
+  const runUserAction = async (username: string, action: UserAction) => {
     setError('');
     setPendingUsername(username);
     try {
@@ -175,58 +164,22 @@ const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
         </div>
       </div>
 
-      {config.usertype === 'REGULAR' && (
-        <dl className="panel p-3">
-          <dt className="text-caption text-fg-muted">Non-moderator users on this page</dt>
-          <dd className="mt-1 text-num-lg font-bold tabular text-fg">{counts.candidates}</dd>
-        </dl>
-      )}
-      {config.usertype === 'MODERATOR' && (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="panel p-3">
-            <dt className="text-caption text-fg-muted">Moderators on this page</dt>
-            <dd className="mt-1 text-num-lg font-bold tabular text-fg">{counts.moderators}</dd>
-          </div>
-          <div className="panel p-3">
-            <dt className="text-caption text-fg-muted">Suspended on this page</dt>
-            <dd className="mt-1 text-num-lg font-bold tabular text-fg">{counts.suspended}</dd>
-          </div>
-        </dl>
-      )}
+      <UserQueueCounts usertype={config.usertype} counts={counts} />
 
       {error && (
         <InlineAlert>{error}</InlineAlert>
       )}
 
       <div className="panel min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-2.5">
-          <div className="text-caption text-fg-muted tabular">
-            Showing page {page + 1}
-            {users.length > 0 && (
-              <span className="ml-1.5 text-fg-secondary">
-                ({page * USER_QUEUE_PAGE_SIZE + 1}-{page * USER_QUEUE_PAGE_SIZE + users.length})
-              </span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={isLoading || page === 0}
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
-              className={paginationButtonClass}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={isLoading || !hasNextPage}
-              onClick={() => setPage((current) => current + 1)}
-              className={paginationButtonClass}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <UserQueuePager
+          page={page}
+          pageSize={USER_QUEUE_PAGE_SIZE}
+          visibleCount={users.length}
+          hasNext={hasNextPage}
+          loading={isLoading}
+          onPrevious={() => setPage((current) => Math.max(0, current - 1))}
+          onNext={() => setPage((current) => current + 1)}
+        />
         <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-border-subtle text-left text-body-sm">
           <caption className="sr-only">{config.label}</caption>
@@ -240,83 +193,16 @@ const UserQueueTab = ({ config }: { config: UserQueueConfig }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-border-subtle">
-            {users.map((user) => {
-              const isModerator = user.usertype === 'MODERATOR';
-              const isSuspended = isModerator && user.moderatorStatus === 'suspended';
-              const isAdmin = user.usertype === 'ADMIN';
-              const pending = pendingUsername === user.username;
-
-              return (
-                <tr key={user.username}>
-                  <td className="min-w-[10rem] px-4 py-3 align-top">
-                    <div className="font-semibold text-fg wrap-anywhere">{user.displayName || user.username}</div>
-                    <div className="font-mono text-caption text-fg-muted">{user.username}</div>
-                  </td>
-                  <td className="px-4 py-3 align-top">
-                    <span className={roleBadgeClass(user)}>
-                      {user.usertype}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 align-top">
-                    <div className="whitespace-nowrap font-medium text-fg first-letter:uppercase">{moderatorLabel(user)}</div>
-                    {user.moderatorSuspensionReason && (
-                      <div className="mt-1 text-caption text-fg-secondary">
-                        {user.moderatorSuspensionReason}
-                      </div>
-                    )}
-                    {user.moderatorSuspendedAt && (
-                      <div className="mt-1 text-caption text-fg-muted">
-                        Suspended {new Date(user.moderatorSuspendedAt).toLocaleString()}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 align-top">
-                    <input
-                      type="text"
-                      value={reasonFor(user.username)}
-                      onChange={(event) => setReasonFor(user.username, event.target.value)}
-                      placeholder="Reason for audit log"
-                      aria-label={`Reason for ${user.username}`}
-                      className="input h-9 w-56"
-                    />
-                  </td>
-                  <td className="px-4 py-3 align-top">
-                    <div className="flex flex-wrap gap-2">
-                      {!isAdmin && !isModerator && (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => runUserAction(user.username, 'promote')}
-                          className="btn btn-sm btn-yes"
-                        >
-                          Approve moderator
-                        </button>
-                      )}
-                      {isModerator && !isSuspended && (
-                        <button
-                          type="button"
-                          disabled={pending || !reasonFor(user.username).trim()}
-                          onClick={() => runUserAction(user.username, 'suspend')}
-                          className="btn btn-sm btn-danger"
-                        >
-                          Suspend
-                        </button>
-                      )}
-                      {isModerator && isSuspended && (
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => runUserAction(user.username, 'unsuspend')}
-                          className="btn btn-sm btn-secondary"
-                        >
-                          Unsuspend
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
+            {users.map((user) => (
+              <UserQueueRow
+                key={user.username}
+                user={user}
+                reason={reasonFor(user.username)}
+                pending={pendingUsername === user.username}
+                onReasonChange={(reason) => setReasonFor(user.username, reason)}
+                onAction={(action) => runUserAction(user.username, action)}
+              />
+            ))}
             {!isLoading && users.length === 0 && (
               <tr>
                 <td className="px-4 py-8 text-center text-fg-muted" colSpan={5}>
