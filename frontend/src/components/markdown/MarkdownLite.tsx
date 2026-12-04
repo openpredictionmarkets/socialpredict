@@ -1,8 +1,9 @@
 import React from 'react';
+import type { ReactNode } from 'react';
 
 const inlineTokenPattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^\s)]+\))/g;
 
-const renderInlineToken = (token, key) => {
+const renderInlineToken = (token: string, key: string): ReactNode => {
   if (token.startsWith('**') && token.endsWith('**')) {
     return <strong key={key}>{token.slice(2, -2)}</strong>;
   }
@@ -31,15 +32,20 @@ const renderInlineToken = (token, key) => {
   return token;
 };
 
-const renderInline = (text) => {
+const renderInline = (text: string) => {
   const pieces = String(text || '').split(inlineTokenPattern).filter((piece) => piece !== '');
   return pieces.map((piece, index) => renderInlineToken(piece, `${index}-${piece}`));
 };
 
-const MarkdownLite = ({ children, className = '' }) => {
+interface MarkdownLiteProps {
+  children?: string | null;
+  className?: string;
+}
+
+const MarkdownLite = ({ children, className = '' }: MarkdownLiteProps) => {
   const lines = String(children || '').split(/\r?\n/);
-  const blocks = [];
-  let listItems = [];
+  const blocks: ReactNode[] = [];
+  let listItems: string[] = [];
   let orderedList = false;
 
   const flushList = () => {
@@ -64,7 +70,7 @@ const MarkdownLite = ({ children, className = '' }) => {
         flushList();
       }
       orderedList = nextOrdered;
-      listItems.push((ordered || unordered)[1]);
+      listItems.push((ordered || unordered)![1]);
       return;
     }
 

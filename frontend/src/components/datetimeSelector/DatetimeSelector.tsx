@@ -1,4 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import type { ChangeEvent } from 'react';
+
+interface DatetimeSelectorProps {
+    value?: string | null;
+    onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+    id?: string;
+    label?: string;
+}
 
 const formatNow = () => {
     const now = new Date();
@@ -10,7 +18,7 @@ const formatNow = () => {
     return `${year}-${formattedMonth}-${formattedDay}T23:59`;
 };
 
-const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = 'Date and time' }) => {
+const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = 'Date and time' }: DatetimeSelectorProps) => {
     const [internalValue, setInternalValue] = useState(() => value ?? formatNow());
 
     useEffect(() => {
@@ -21,7 +29,7 @@ const DatetimeSelector = ({ value, onChange, id = 'datetime-selector', label = '
         }
     }, [value]);
 
-    const handleChange = (event) => {
+    const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         setInternalValue(event.target.value);
         if (onChange) {
             onChange(event);

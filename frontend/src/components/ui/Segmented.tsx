@@ -1,10 +1,28 @@
 import React, { useId } from 'react';
+import type { ReactNode } from 'react';
+
+export interface SegmentedOption<Value extends string | number> {
+  value: Value;
+  label: ReactNode;
+  icon?: ReactNode;
+}
+
+interface SegmentedProps<Value extends string | number> {
+  legend: ReactNode;
+  options: SegmentedOption<Value>[];
+  value: Value;
+  onChange: (value: Value) => void;
+  size?: 'sm' | 'md';
+  fill?: boolean;
+  hideLegend?: boolean;
+  className?: string;
+}
 
 /**
  * Segmented control built on native radios, so arrow keys and screen readers work for free.
  * options: [{ value, label, icon? }]
  */
-const Segmented = ({ legend, options, value, onChange, size = 'md', fill = false, hideLegend = true, className = '' }) => {
+const Segmented = <Value extends string | number>({ legend, options, value, onChange, size = 'md', fill = false, hideLegend = true, className = '' }: SegmentedProps<Value>) => {
   const name = useId();
   const height = size === 'sm' ? 'h-8 text-caption' : 'h-9 text-body-sm';
   return (

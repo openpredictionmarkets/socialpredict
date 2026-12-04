@@ -6,7 +6,7 @@ export function getEndofDayDateTime() {
 };
 
 // format the time for the main display grid, showing resolution time
-export function formatDateTimeForGrid(dateTimeString) {
+export function formatDateTimeForGrid(dateTimeString: string | number | Date) {
     const date = new Date(dateTimeString);
 
     // Check if there are any seconds

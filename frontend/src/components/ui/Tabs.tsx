@@ -1,23 +1,43 @@
 import React, { useId, useRef } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+
+export interface TabItem {
+  id: string;
+  label: ReactNode;
+  badge?: ReactNode;
+  content: ReactNode;
+}
+
+interface TabsProps {
+  tabs: TabItem[];
+  value: string;
+  onChange: (id: string) => void;
+  label: string;
+  className?: string;
+  panelClassName?: string;
+  fill?: boolean;
+  size?: 'sm' | 'md';
+  variant?: 'line' | 'pills';
+}
 
 /**
  * APG tabs: roving tabindex, Left/Right with wrap, Home/End.
  * tabs: [{ id, label, badge?, content }]
  */
-const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = 'pt-4', fill = false, size = 'md', variant = 'line' }) => {
+const Tabs = ({ tabs, value, onChange, label, className = '', panelClassName = 'pt-4', fill = false, size = 'md', variant = 'line' }: TabsProps) => {
   const pills = variant === 'pills';
   const baseId = useId();
-  const listRef = useRef(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === value));
 
-  const focusTab = (index) => {
+  const focusTab = (index: number) => {
     const next = (index + tabs.length) % tabs.length;
     onChange(tabs[next].id);
-    listRef.current?.querySelectorAll('[role="tab"]')[next]?.focus();
+    listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
   };
 
-  const onKeyDown = (event) => {
-    const keys = { ArrowRight: activeIndex + 1, ArrowLeft: activeIndex - 1, Home: 0, End: tabs.length - 1 };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keys: Record<string, number> = { ArrowRight: activeIndex + 1, ArrowLeft: activeIndex - 1, Home: 0, End: tabs.length - 1 };
     if (event.key in keys) {
       event.preventDefault();
       focusTab(keys[event.key]);

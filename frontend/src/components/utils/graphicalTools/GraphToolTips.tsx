@@ -1,7 +1,14 @@
-const Tooltip = ({ content, position }) => {
+import type { CSSProperties, ReactNode } from 'react';
+
+interface TooltipProps {
+  content?: ReactNode;
+  position: { x: number; y: number };
+}
+
+const Tooltip = ({ content, position }: TooltipProps) => {
   if (!content) return null;
 
-  const style = {
+  const style: CSSProperties = {
     display: 'block',
     position: 'absolute',
     top: `${position.y}px`,

@@ -1,14 +1,25 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export const stewardUsernameFor = (market = {}, fallbackUsername = '') => (
+interface StewardSource {
+  stewardUsername?: string | null;
+  StewardUsername?: string | null;
+}
+
+interface StewardTagProps {
+  username?: string | null;
+  creatorUsername?: string | null;
+  className?: string;
+}
+
+export const stewardUsernameFor = (market: StewardSource = {}, fallbackUsername: string | null | undefined = '') => (
   market.stewardUsername
   ?? market.StewardUsername
   ?? fallbackUsername
   ?? ''
 );
 
-const StewardTag = ({ username, creatorUsername = '', className = '' }) => {
+const StewardTag = ({ username, creatorUsername = '', className = '' }: StewardTagProps) => {
   const normalizedUsername = String(username || '').trim();
   const normalizedCreatorUsername = String(creatorUsername || '').trim();
   if (!normalizedUsername || normalizedUsername === 'unknown') {

@@ -3,15 +3,28 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../helpers/AuthContent';
 import useFrontendConfig from '../../hooks/useFrontendConfig';
 import { getPendingAdminReviewCounts, totalPendingReviewCount } from '../../api/adminReviewCountsApi';
+import type { PendingAdminReviewCounts } from '../../api/adminReviewCountsApi';
+import type { AuthContextValue } from '../../helpers/AuthContent';
 
-const usePendingReviewCount = ({ isLoggedIn, usertype, token, changePasswordNeeded }) => {
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  exact?: boolean;
+  shortLabel?: string;
+  badge?: number;
+}
+
+type ReviewCountInput = Pick<AuthContextValue, 'isLoggedIn' | 'usertype' | 'token' | 'changePasswordNeeded'>;
+
+const usePendingReviewCount = ({ isLoggedIn, usertype, token, changePasswordNeeded }: ReviewCountInput) => {
   const location = useLocation();
   const [count, setCount] = useState(0);
   const reviewPageOwnsCounts =
     usertype === 'ADMIN' && (location.pathname === '/admin' || location.pathname.startsWith('/admin/markets'));
 
   useEffect(() => {
-    const onCounts = (event) => setCount(totalPendingReviewCount(event.detail));
+    const onCounts = (event: Event) => setCount(totalPendingReviewCount((event as CustomEvent<PendingAdminReviewCounts>).detail));
     window.addEventListener('socialpredict:admin-review-counts', onCounts);
     return () => window.removeEventListener('socialpredict:admin-review-counts', onCounts);
   }, []);
@@ -59,22 +72,22 @@ const useNavigation = () => {
   const canCreateMarket =
     isLoggedIn && !isAdmin && !changePasswordNeeded && !isSuspendedModerator && (!isModeratorMode || isActiveModerator);
 
-  const home = { to: '/', label: 'Home', icon: 'home', exact: true };
-  const markets = { to: '/markets', label: 'Markets', icon: 'markets' };
-  const polls = { to: '/polls', label: 'Polls', icon: 'poll' };
-  const stats = { to: '/stats', label: isAdmin ? 'System stats' : 'Stats', shortLabel: isAdmin ? 'Stats' : undefined, icon: 'stats' };
-  const about = { to: '/about', label: 'About', icon: 'info' };
-  const create = { to: '/create', label: 'Create', icon: 'plus' };
-  const profile = { to: '/profile', label: 'Profile', icon: 'user' };
-  const notifications = { to: '/notifications', label: 'Notifications', icon: 'bell' };
+  const home: NavItem = { to: '/', label: 'Home', icon: 'home', exact: true };
+  const markets: NavItem = { to: '/markets', label: 'Markets', icon: 'markets' };
+  const polls: NavItem = { to: '/polls', label: 'Polls', icon: 'poll' };
+  const stats: NavItem = { to: '/stats', label: isAdmin ? 'System stats' : 'Stats', shortLabel: isAdmin ? 'Stats' : undefined, icon: 'stats' };
+  const about: NavItem = { to: '/about', label: 'About', icon: 'info' };
+  const create: NavItem = { to: '/create', label: 'Create', icon: 'plus' };
+  const profile: NavItem = { to: '/profile', label: 'Profile', icon: 'user' };
+  const notifications: NavItem = { to: '/notifications', label: 'Notifications', icon: 'bell' };
 
   if (isLoggedIn && changePasswordNeeded) {
-    const changePassword = { to: '/changepassword', label: 'Change password', icon: 'lock' };
+    const changePassword: NavItem = { to: '/changepassword', label: 'Change password', icon: 'lock' };
     return { ...auth, primary: [changePassword], admin: [], mobileTabs: [changePassword], canCreateMarket: false, pendingReviewCount };
   }
 
   if (isAdmin) {
-    const admin = [
+    const admin: NavItem[] = [
       { to: '/admin/markets/review', label: 'Review markets', shortLabel: 'Reviews', icon: 'shield', badge: pendingReviewCount },
       { to: '/admin/users', label: 'User governance', shortLabel: 'Users', icon: 'users' },
       { to: '/admin/cms', label: 'CMS', icon: 'settings' },
@@ -94,7 +107,7 @@ const useNavigation = () => {
   }
 
   const primary = [home, markets, ...(canCreateMarket ? [create] : []), stats, profile, about];
-  const admin = isActiveModerator ? [{ to: '/profile?tab=Markets', label: 'My market reviews', icon: 'shield' }] : [];
+  const admin: NavItem[] = isActiveModerator ? [{ to: '/profile?tab=Markets', label: 'My market reviews', icon: 'shield' }] : [];
   const mobileTabs = [home, markets, ...(canCreateMarket ? [create] : [stats]), profile];
   return { ...auth, primary, admin, mobileTabs, canCreateMarket, pendingReviewCount };
 };

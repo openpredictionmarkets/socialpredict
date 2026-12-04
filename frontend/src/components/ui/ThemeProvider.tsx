@@ -1,30 +1,40 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+
+export type ThemePreference = 'dark' | 'light' | 'system';
+export type Theme = 'dark' | 'light';
+
+interface ThemeContextValue {
+  preference: ThemePreference;
+  theme: Theme;
+  setPreference: (next: ThemePreference) => void;
+}
 
 const STORAGE_KEY = 'sp-theme';
-const PREFERENCES = ['dark', 'light', 'system'];
+const PREFERENCES: ThemePreference[] = ['dark', 'light', 'system'];
 
 const readPreference = () => {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return PREFERENCES.includes(stored) ? stored : 'dark';
+    return PREFERENCES.includes(stored as ThemePreference) ? (stored as ThemePreference) : 'dark';
   } catch {
     return 'dark';
   }
 };
 
-const systemTheme = () =>
+const systemTheme = (): Theme =>
   window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 
-const applyTheme = (theme) => {
+const applyTheme = (theme: Theme) => {
   const root = document.documentElement;
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
 };
 
-const ThemeContext = createContext({ preference: 'dark', theme: 'dark', setPreference: () => {} });
+const ThemeContext = createContext<ThemeContextValue>({ preference: 'dark', theme: 'dark', setPreference: () => {} });
 
-export const ThemeProvider = ({ children }) => {
-  const [preference, setPreferenceState] = useState(readPreference);
+export const ThemeProvider = ({ children }: { children: ReactNode }) => {
+  const [preference, setPreferenceState] = useState<ThemePreference>(readPreference);
   const [system, setSystem] = useState(systemTheme);
   const theme = preference === 'system' ? system : preference;
   const preferenceRef = useRef(preference);
@@ -46,7 +56,7 @@ export const ThemeProvider = ({ children }) => {
     applyTheme(theme);
   }, [theme]);
 
-  const setPreference = useCallback((next) => {
+  const setPreference = useCallback((next: ThemePreference) => {
     if (!PREFERENCES.includes(next)) return;
     try {
       localStorage.setItem(STORAGE_KEY, next);
@@ -65,7 +75,7 @@ export const ThemeProvider = ({ children }) => {
 export const useTheme = () => useContext(ThemeContext);
 
 // Reads a token as a CSS color string for libraries that cannot use CSS variables directly.
-export const tokenColor = (name, alpha = 1) => {
+export const tokenColor = (name: string, alpha = 1) => {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
   return raw ? `rgb(${raw} / ${alpha})` : undefined;
 };

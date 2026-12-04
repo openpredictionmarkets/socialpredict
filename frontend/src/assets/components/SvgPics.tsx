@@ -1,5 +1,5 @@
 const BrierFoxForecastLogoSVG = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="79.57291" height="63.09047" viewBox="0 0 79.57291 63.09047">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlnsXlink="http://www.w3.org/1999/xlink" version="1.1" width="79.57291" height="63.09047" viewBox="0 0 79.57291 63.09047">
         <defs>
             <clipPath id="clip_0">
             <path transform="matrix(1,0,0,-1,-162.941,133.6884)" d="M162.941 70.59793H242.5139V133.6884H162.941Z" fill-rule="evenodd"/>
@@ -30,7 +30,7 @@ const BrierFoxForecastLogoSVG = () => (
             </clipPath>
             <mask id="mask_9">
             <g transform="matrix(.19840117,0,0,.19845358,6.4673006,4.0884134)">
-            <image id="image_10" width="344" height="291" xlink:href="data:image/png;base64,
+            <image id="image_10" width="344" height="291" xlinkHref="data:image/png;base64,
             iVBORw0KGgoAAAANSUhEUgAAAVgAAAEjCAAAAABS4kaeAAAACXBIWXMAAA7EAAAO
             xAGVKw4bAAAYdklEQVR4nO1da5AU1RU+3T0s8l5LXJ4RAV0JCQiRkEIplKKCvIJG
             AkhSxFiCW1lBBBNe8VUVCyIGgmCKh6aoQArDQ4QsiChSCgKlyEME4rJEqAjyUFhY
@@ -230,7 +230,7 @@ const BrierFoxForecastLogoSVG = () => (
             <g clip-path="url(#clip_8)">
             <g mask="url(#mask_9)">
             <g transform="matrix(.19840117,0,0,.19845358,6.4673006,4.0884134)">
-            <image id="image_11" width="344" height="291" xlink:href="data:image/png;base64,
+            <image id="image_11" width="344" height="291" xlinkHref="data:image/png;base64,
             iVBORw0KGgoAAAANSUhEUgAAAVgAAAEjCAIAAAD4644VAAAACXBIWXMAAA7EAAAO
             xAGVKw4bAACYdElEQVR4nOy9eXQcx5kniD93d3p6Z3d8jKdlCyDuQgHEjTpQuIFC
             4T6rAJAED/C+L5wkgMJBSjwlUaZOUiQBSnZL8tF227psS5ZkSbb7mJ623bYl2d3u
@@ -1066,7 +1066,7 @@ const BrierFoxForecastLogoSVG = () => (
             <g clip-path="url(#clip_18)">
             <g clip-path="url(#clip_19)">
             <g transform="matrix(.16234756,0,0,.16234756,13.966705,64.88445)">
-            <image id="image_20" width="328" height="328" xlink:href="data:image/png;base64,
+            <image id="image_20" width="328" height="328" xlinkHref="data:image/png;base64,
             iVBORw0KGgoAAAANSUhEUgAAAUgAAAFICAIAAAC9dvBkAAAACXBIWXMAAA7EAAAO
             xAGVKw4bAAAv2klEQVR4nO1dSag1R/W/Lw5JPr0quBAVUSIRBBEDzgOCRnHARVYK
             ARFEQdCNC4eVC3cKDtmIIHFAEQVdiBOIRMlGxRjFIZ/6qVE0zpCnMQ75v+5/vdfv
@@ -1330,7 +1330,7 @@ const BrierFoxForecastLogoSVG = () => (
             <g clip-path="url(#clip_21)">
             <g clip-path="url(#clip_22)">
             <g transform="matrix(.16234756,0,0,.16234756,-130.85892,44.29785)">
-            <image id="image_23" width="328" height="328" xlink:href="data:image/png;base64,
+            <image id="image_23" width="328" height="328" xlinkHref="data:image/png;base64,
             iVBORw0KGgoAAAANSUhEUgAAAUgAAAFICAIAAAC9dvBkAAAACXBIWXMAAA7EAAAO
             xAGVKw4bAAAv7UlEQVR4nO1dSag1RxV+Lw6J0aeCCzEiSiSCIGLAeUDQKA64yEoh
             IIIoCLpx4bBy4U7BIRsRJA4ooqALcQKRKNmoGKM45Ff/aJQYZ8jTJA7xdVu5/d9+
@@ -1594,73 +1594,73 @@ const BrierFoxForecastLogoSVG = () => (
             </g>
             <g clip-path="url(#clip_24)">
             <g clip-path="url(#clip_25)">
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="0">P</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="8.616058">o</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="16.14011">w</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="26.68819">e</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="33.93623">r</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="38.74826">e</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="45.99631">d</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="54.13237"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="57.2764">b</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="65.41246">y</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="71.9165"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="75.06053">S</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="82.44058">o</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="89.96463">c</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="96.72067">i</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="99.9487">a</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="107.0287">l</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="110.2568">P</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="118.8728">r</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="123.6849">e</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="130.9329">d</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="139.069">i</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="142.297">c</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" font-size="12" font-family="Montserrat"><tspan y="11" x="149.053">t</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="0">B</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="16.08147">r</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="24.63408">i</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="30.37137">e</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="43.2536">r</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="51.80621"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="57.39421">F</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="70.89497">o</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="84.26776">x</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="95.65703"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="101.245">F</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="114.7458">o</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="128.1186">r</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="136.6712">e</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="149.5534">c</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="161.5612">a</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="174.1449">s</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" font-size="21.33" font-family="Montserrat"><tspan y="21" x="184.5743">t</tspan></text>
-            <text fill="#ffffff" xml:space="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" font-size="12" font-family="Montserrat"><tspan y="11" x="0">G</tspan></text>
-            <text fill="#ffffff" xml:space="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" font-size="12" font-family="Montserrat"><tspan y="11" x="9.276062">i</tspan></text>
-            <text fill="#ffffff" xml:space="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" font-size="12" font-family="Montserrat"><tspan y="11" x="12.50409">t</tspan></text>
-            <text fill="#ffffff" xml:space="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" font-size="12" font-family="Montserrat"><tspan y="11" x="17.37613">h</tspan></text>
-            <text fill="#ffffff" xml:space="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" font-size="12" font-family="Montserrat"><tspan y="11" x="25.50018">u</tspan></text>
-            <text fill="#ffffff" xml:space="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" font-size="12" font-family="Montserrat"><tspan y="11" x="33.57623">b</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="0">S</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="9.225067">c</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="17.67012">a</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="26.52019">n</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="36.67526"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="40.60529">t</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="46.69533">o</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="56.10039"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="60.03041">j</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="64.14044">o</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="73.5455">i</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="77.58054">n</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="87.73561"> </tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="91.66563">a</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="100.5157">l</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="104.5507">p</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="114.7208">h</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="124.8759">a</tspan></text>
-            <text fill="#fbfffc" xml:space="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" font-size="15" font-family="Montserrat"><tspan y="16" x="133.726">:</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="0">P</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="8.616058">o</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="16.14011">w</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="26.68819">e</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="33.93623">r</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="38.74826">e</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="45.99631">d</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="54.13237"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="57.2764">b</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="65.41246">y</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="71.9165"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="75.06053">S</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="82.44058">o</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="89.96463">c</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="96.72067">i</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="99.9487">a</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="107.0287">l</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="110.2568">P</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="118.8728">r</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="123.6849">e</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="130.9329">d</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="139.069">i</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="142.297">c</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 109.42171)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="149.053">t</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="0">B</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="16.08147">r</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="24.63408">i</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="30.37137">e</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="43.2536">r</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="51.80621"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="57.39421">F</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="70.89497">o</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="84.26776">x</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="95.65703"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="101.245">F</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="114.7458">o</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="128.1186">r</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="136.6712">e</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="149.5534">c</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="161.5612">a</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="174.1449">s</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.75 0 0 .75 -150.13475 2.4884034)" fontSize="21.33" fontFamily="Montserrat"><tspan y="21" x="184.5743">t</tspan></text>
+            <text fill="#ffffff" xmlSpace="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="0">G</tspan></text>
+            <text fill="#ffffff" xmlSpace="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="9.276062">i</tspan></text>
+            <text fill="#ffffff" xmlSpace="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="12.50409">t</tspan></text>
+            <text fill="#ffffff" xmlSpace="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="17.37613">h</tspan></text>
+            <text fill="#ffffff" xmlSpace="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="25.50018">u</tspan></text>
+            <text fill="#ffffff" xmlSpace="preserve" transform="matrix(.6160969 0 0 .6160969 -32.2164 80.87456)" fontSize="12" fontFamily="Montserrat"><tspan y="11" x="33.57623">b</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="0">S</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="9.225067">c</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="17.67012">a</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="26.52019">n</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="36.67526"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="40.60529">t</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="46.69533">o</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="56.10039"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="60.03041">j</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="64.14044">o</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="73.5455">i</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="77.58054">n</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="87.73561"> </tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="91.66563">a</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="100.5157">l</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="104.5507">p</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="114.7208">h</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="124.8759">a</tspan></text>
+            <text fill="#fbfffc" xmlSpace="preserve" transform="matrix(.6666687 0 0 .6666687 -150.13475 24.9656)" fontSize="15" fontFamily="Montserrat"><tspan y="16" x="133.726">:</tspan></text>
             </g>
             </g>
             </g>

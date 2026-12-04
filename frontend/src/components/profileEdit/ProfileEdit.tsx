@@ -1,10 +1,14 @@
 // EmojiSelector.js
 import React, { useState } from 'react';
 
-const ProfileEdit = ({ onSelectEmoji }) => {
+interface ProfileEditProps {
+  onSelectEmoji: (emoji: string) => void;
+}
+
+const ProfileEdit = ({ onSelectEmoji }: ProfileEditProps) => {
   const emojis = ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇'];
 
-  const handleEmojiSelect = (emoji) => {
+  const handleEmojiSelect = (emoji: string) => {
     onSelectEmoji(emoji);
   };
 

@@ -1,6 +1,20 @@
 // Visual identity for a market topic (its first tag): an icon from keywords, and the colour the admin
 // picked for the tag; tags without one get a stable hue derived from the slug.
-const KEYWORDS = [
+export interface Topic {
+  slug: string;
+  label: string;
+  icon: string;
+  hue: string;
+}
+
+export interface TopicTag {
+  slug?: string;
+  displayName?: string;
+  label?: string;
+  colorKey?: string;
+}
+
+const KEYWORDS: Array<[RegExp, string, string]> = [
   [/esport|gaming|game/, 'gamepad', 'orange'],
   [/crypto|bitcoin|btc|\beth\b|coin|defi/, 'coin', 'amber'],
   [/sport|football|soccer|nba|nfl|tennis|cycling|olymp|f1|racing|golf/, 'trophy', 'emerald'],
@@ -14,11 +28,11 @@ const KEYWORDS = [
 
 const HUES = ['amber', 'emerald', 'sky', 'cyan', 'rose', 'teal', 'lime', 'orange'];
 
-const hash = (text) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const hash = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-export const GENERAL_TOPIC = { slug: '', label: 'General', icon: 'spark', hue: 'slate' };
+export const GENERAL_TOPIC: Topic = { slug: '', label: 'General', icon: 'spark', hue: 'slate' };
 
-export const topicForTag = (tag) => {
+export const topicForTag = (tag: TopicTag | null | undefined): Topic => {
   if (!tag?.slug) return GENERAL_TOPIC;
   const label = tag.displayName || tag.label || tag.slug;
   const key = `${tag.slug} ${label}`.toLowerCase();
@@ -31,10 +45,10 @@ export const topicForTag = (tag) => {
   };
 };
 
-export const topicForMarket = (market) => topicForTag(market?.tags?.[0]);
+export const topicForMarket = (market: { tags?: TopicTag[] | null } | null | undefined) => topicForTag(market?.tags?.[0]);
 
 // Tinted tile + strong glyph colour per hue; light and dark variants keep 3:1+ icon contrast.
-export const TOPIC_TILE_CLASS = {
+export const TOPIC_TILE_CLASS: Record<string, string> = {
   amber: 'bg-amber-400/15 text-amber-700 dark:text-amber-300',
   emerald: 'bg-emerald-400/15 text-emerald-700 dark:text-emerald-300',
   sky: 'bg-sky-400/15 text-sky-700 dark:text-sky-300',

@@ -3,6 +3,38 @@ import { Area, AreaChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, 
 
 export const SERIES = ['rgb(var(--series-1))', 'rgb(var(--series-2))', 'rgb(var(--series-3))', 'rgb(var(--series-4))'];
 
+export interface ChartPoint {
+  t: number;
+  p: number;
+}
+
+export interface ChartSeries {
+  label: string;
+  history: ChartPoint[];
+}
+
+// One row per timestamp: `t` plus each series' price under `s0`, `s1`, ...
+interface ChartRow {
+  t: number;
+  [seriesKey: string]: number | undefined;
+}
+
+// What recharts passes to a custom tooltip; only the fields read here.
+interface ChartTipProps {
+  active?: boolean;
+  payload?: Array<{ dataKey: string; stroke: string; value: number }>;
+  label?: number;
+  series?: ChartSeries[];
+}
+
+interface ProbabilityChartProps {
+  series?: ChartSeries[];
+  height?: number;
+  accent?: string;
+  rangeClass?: string;
+  label?: string;
+}
+
 const RANGES = [
   { id: '1D', ms: 86400000 },
   { id: '1W', ms: 7 * 86400000 },
@@ -10,11 +42,11 @@ const RANGES = [
   { id: 'All', ms: Infinity },
 ];
 
-const ChartTip = ({ active, payload, label, series }) => {
+const ChartTip = ({ active, payload, label, series }: ChartTipProps) => {
   if (!active || !payload?.length) return null;
   return (
     <div className='rounded-md border border-border-subtle bg-surface-1 px-3 py-2 text-[13px] shadow-overlay'>
-      <p className='mb-1 text-fg-muted'>{new Date(label).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+      <p className='mb-1 text-fg-muted'>{new Date(label!).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
       {payload.map((p, i) => (
         <p key={p.dataKey} className='flex items-center gap-2 font-semibold text-fg'>
           <span className='h-2 w-2 rounded-full' style={{ background: p.stroke }} />
@@ -27,16 +59,16 @@ const ChartTip = ({ active, payload, label, series }) => {
 };
 
 // Probability over time. `series` is [{ label, history: [{t,p}] }]; one series renders as a filled area.
-const ProbabilityChart = ({ series = [], height = 320, accent = 'rgb(var(--yes))', rangeClass = '', label = 'Chance over time' }) => {
+const ProbabilityChart = ({ series = [], height = 320, accent = 'rgb(var(--yes))', rangeClass = '', label = 'Chance over time' }: ProbabilityChartProps) => {
   const [range, setRange] = useState('All');
   const gid = useId().replace(/:/g, '');
   const data = useMemo(() => {
-    const cutoff = Date.now() - RANGES.find((r) => r.id === range).ms;
+    const cutoff = Date.now() - RANGES.find((r) => r.id === range)!.ms;
     const times = [...new Set(series.flatMap((s) => s.history.map((h) => h.t)))].sort((a, b) => a - b);
     const inRange = times.filter((t) => t >= cutoff);
     // Each series at time t holds its last value at or before t, so the line starts at the price in effect at the cutoff.
-    const at = (t) => {
-      const row = { t };
+    const at = (t: number) => {
+      const row: ChartRow = { t };
       series.forEach((s, i) => {
         const last = [...s.history].reverse().find((h) => h.t <= t);
         row[`s${i}`] = last ? last.p : s.history[0]?.p;
@@ -50,7 +82,7 @@ const ProbabilityChart = ({ series = [], height = 320, accent = 'rgb(var(--yes))
   }, [series, range]);
   const single = series.length === 1;
   const axisTick = { fill: 'rgb(var(--fg-muted))', fontSize: 12 };
-  const fmtX = (t) => (range === '1D' ? new Date(t).toLocaleTimeString('en', { hour: 'numeric' }) : new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric' }));
+  const fmtX = (t: number) => (range === '1D' ? new Date(t).toLocaleTimeString('en', { hour: 'numeric' }) : new Date(t).toLocaleDateString('en', { month: 'short', day: 'numeric' }));
   return (
     <div>
       <div style={{ height }} role='img' aria-label={`${label}: ${series.map((s) => `${s.label} ${Math.round((s.history[s.history.length - 1]?.p ?? 0) * 100)}%`).join(', ')}`}>

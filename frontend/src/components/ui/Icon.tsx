@@ -1,7 +1,8 @@
 import React from 'react';
+import type { SVGProps } from 'react';
 
 // One outline icon set (Tabler geometry, MIT), drawn at a single stroke weight.
-const PATHS = {
+const PATHS: Record<string, string[]> = {
   home: ['M5 12H3l9-9 9 9h-2', 'M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7', 'M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6'],
   markets: ['M4 19h16', 'M4 15l4-6 4 2 4-5 4 4'],
   plus: ['M12 5v14', 'M5 12h14'],
@@ -58,7 +59,16 @@ const PATHS = {
   message: ['M4 5h16v11H8l-4 4z'],
 };
 
-const Icon = ({ name, size = 20, strokeWidth = 1.75, className = '', title, ...rest }) => {
+// `name` stays a string: callers pass topic and navigation icon names held as data, and an unknown name renders nothing.
+interface IconProps extends SVGProps<SVGSVGElement> {
+  name: string;
+  size?: number | string;
+  strokeWidth?: number | string;
+  className?: string;
+  title?: string;
+}
+
+const Icon = ({ name, size = 20, strokeWidth = 1.75, className = '', title, ...rest }: IconProps) => {
   const paths = PATHS[name];
   if (!paths) return null;
   return (

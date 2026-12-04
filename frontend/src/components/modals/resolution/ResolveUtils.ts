@@ -1,7 +1,10 @@
 import { API_URL } from '../../../config';
 import { getApiErrorMessage, parseApiResponseText } from '../../../utils/apiResponse';
 
-export const resolveMarket = (marketId, token, selectedResolution) => {
+type Id = string | number;
+
+// Callers only wait for these to settle; the response body is not read.
+export const resolveMarket = (marketId: Id, token: string | null | undefined, selectedResolution: string): Promise<unknown> => {
     const resolutionData = {
         resolution: selectedResolution,
     };
@@ -35,7 +38,7 @@ export const resolveMarket = (marketId, token, selectedResolution) => {
         });
 };
 
-export const resolveMarketGroup = (groupId, token, resolutionData) => {
+export const resolveMarketGroup = (groupId: Id, token: string | null | undefined, resolutionData: object): Promise<unknown> => {
     const requestOptions = {
         method: 'POST',
         headers: {

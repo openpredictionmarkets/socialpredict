@@ -1,4 +1,48 @@
 // Pure helpers for market discovery pages (layout normalisation and chart samples).
+import type { DiscoveryLayout, DiscoveryPin } from '../../api/types';
+
+// The helpers below accept both camelCase and Go-capitalised payloads, and tolerate missing parts.
+interface LooseProbabilityChange {
+    probability?: unknown;
+    Probability?: unknown;
+    timestamp?: string;
+    Timestamp?: string;
+    createdAt?: string;
+    CreatedAt?: string;
+}
+
+interface LooseMarket {
+    initialProbability?: number;
+    createdAt?: string;
+    CreatedAt?: string;
+    marketGroup?: { answerLabel?: string } | null;
+}
+
+export type LooseDetails = {
+    probabilityChanges?: unknown;
+    ProbabilityChanges?: unknown;
+    lastProbability?: number;
+    LastProbability?: number;
+    market?: LooseMarket | null;
+} | null | undefined;
+
+export type LooseAnswer = {
+    answerLabel?: string;
+    probabilityChanges?: unknown;
+    ProbabilityChanges?: unknown;
+    summary?: { lastProbability?: number } | null;
+    market?: { lastProbability?: number; market?: LooseMarket | null } | null;
+} | null | undefined;
+
+export interface ChartSample {
+    probability: number;
+    timestamp: number;
+}
+
+export interface Point {
+    x: number;
+    y: number;
+}
 export const defaultDiscoveryLayout = {
   title: 'Markets',
   description: '',
@@ -10,13 +54,13 @@ export const defaultDiscoveryLayout = {
   pins: [],
 };
 
-export const hasCuratedBlocks = (layout) => (
+export const hasCuratedBlocks = (layout: Partial<DiscoveryLayout> | null | undefined) => (
     layout?.featuredTopicsEnabled || layout?.featuredMarketsEnabled
 );
 
-export const sortBySortOrder = (items = []) => [...items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+export const sortBySortOrder = <T extends { sortOrder?: number | string | null }>(items: T[] = []) => [...items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
 
-export const toNumber = (value, fallback = 0) => {
+export const toNumber = (value: unknown, fallback = 0) => {
     if (typeof value === 'number') {
         return Number.isFinite(value) ? value : fallback;
     }
@@ -30,25 +74,25 @@ export const slugTitle = (slug = '') => slug
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 
-export const normalizeDiscoveryLayout = (layout, fallback = {}) => ({
+export const normalizeDiscoveryLayout = (layout: Partial<DiscoveryLayout> | null | undefined, fallback: Partial<DiscoveryLayout> = {}) => ({
     ...defaultDiscoveryLayout,
     ...fallback,
     ...layout,
     pins: sortBySortOrder(layout?.pins || []),
 });
 
-export const attachTagsToPins = (pins = [], tagsBySlug = {}) => (
+export const attachTagsToPins = <Tag,>(pins: Array<DiscoveryPin & { tag?: Tag }> = [], tagsBySlug: Record<string, Tag> = {}) => (
     sortBySortOrder(pins).map((pin) => (
         pin.pinType === 'discovery_page'
-            ? { ...pin, tag: tagsBySlug[pin.targetPageSlug] || pin.tag }
+            ? { ...pin, tag: tagsBySlug[pin.targetPageSlug!] || pin.tag }
             : pin
     ))
 );
 
-export const normalizeProbabilityChanges = (raw = []) => (
+export const normalizeProbabilityChanges = (raw: unknown = []) => (
     Array.isArray(raw)
         ? raw
-            .map((change) => ({
+            .map((change: LooseProbabilityChange | null | undefined) => ({
                 probability: toNumber(change?.probability ?? change?.Probability),
                 timestamp: change?.timestamp ?? change?.Timestamp ?? change?.createdAt ?? change?.CreatedAt,
             }))
@@ -56,7 +100,7 @@ export const normalizeProbabilityChanges = (raw = []) => (
         : []
 );
 
-export const currentProbabilityFromDetails = (details) => {
+export const currentProbabilityFromDetails = (details: LooseDetails) => {
     const changes = normalizeProbabilityChanges(details?.probabilityChanges ?? details?.ProbabilityChanges);
     if (changes.length > 0) {
         return toNumber(changes[changes.length - 1].probability);
@@ -64,15 +108,15 @@ export const currentProbabilityFromDetails = (details) => {
     return toNumber(details?.lastProbability ?? details?.LastProbability ?? details?.market?.initialProbability);
 };
 
-export const chartSamplesFromDetails = (details) => {
+export const chartSamplesFromDetails = (details: LooseDetails): ChartSample[] => {
     const changes = normalizeProbabilityChanges(details?.probabilityChanges ?? details?.ProbabilityChanges);
     const currentProbability = currentProbabilityFromDetails(details);
-    const market = details?.market || {};
+    const market: LooseMarket = details?.market || {};
     const fallbackTimestamp = market.createdAt || market.CreatedAt || new Date().toISOString();
     const samples = changes.length > 0
         ? changes.map((change) => ({
             probability: toNumber(change.probability, currentProbability),
-            timestamp: new Date(change.timestamp).getTime(),
+            timestamp: new Date(change.timestamp!).getTime(),
         }))
         : [{
             probability: currentProbability,
@@ -93,11 +137,11 @@ export const chartSamplesFromDetails = (details) => {
     return validSamples;
 };
 
-export const answerLabel = (answer, index) => (
+export const answerLabel = (answer: LooseAnswer, index: number) => (
     answer?.answerLabel || answer?.market?.market?.marketGroup?.answerLabel || `Answer ${index + 1}`
 );
 
-export const currentProbabilityFromAnswer = (answer) => {
+export const currentProbabilityFromAnswer = (answer: LooseAnswer) => {
     const changes = normalizeProbabilityChanges(answer?.probabilityChanges ?? answer?.ProbabilityChanges);
     if (changes.length > 0) {
         return toNumber(changes[changes.length - 1].probability, 0.5);
@@ -110,15 +154,15 @@ export const currentProbabilityFromAnswer = (answer) => {
     );
 };
 
-export const chartSamplesFromAnswer = (answer) => {
+export const chartSamplesFromAnswer = (answer: LooseAnswer): ChartSample[] => {
     const changes = normalizeProbabilityChanges(answer?.probabilityChanges ?? answer?.ProbabilityChanges);
     const currentProbability = currentProbabilityFromAnswer(answer);
-    const market = answer?.market?.market || {};
+    const market: LooseMarket = answer?.market?.market || {};
     const fallbackTimestamp = market.createdAt || market.CreatedAt || new Date().toISOString();
     const samples = changes.length > 0
         ? changes.map((change) => ({
             probability: toNumber(change.probability, currentProbability),
-            timestamp: new Date(change.timestamp).getTime(),
+            timestamp: new Date(change.timestamp!).getTime(),
         }))
         : [{
             probability: currentProbability,
@@ -130,7 +174,7 @@ export const chartSamplesFromAnswer = (answer) => {
         .sort((left, right) => left.timestamp - right.timestamp);
 };
 
-export const sampleToPoint = (sample, minTime, maxTime, width, height, inset) => {
+export const sampleToPoint = (sample: ChartSample, minTime: number, maxTime: number, width: number, height: number, inset: number): Point => {
     const usableWidth = width - inset * 2;
     const usableHeight = height - inset * 2;
     const timeSpan = Math.max(maxTime - minTime, 1);
@@ -142,7 +186,7 @@ export const sampleToPoint = (sample, minTime, maxTime, width, height, inset) =>
     };
 };
 
-export const buildStepPath = (points) => {
+export const buildStepPath = (points: Point[]) => {
     if (points.length === 0) {
         return '';
     }
@@ -161,7 +205,7 @@ export const buildStepPath = (points) => {
     return commands.join(' ');
 };
 
-export const answerLinePath = (answer, minTime, maxTime, width, height, inset) => {
+export const answerLinePath = (answer: LooseAnswer, minTime: number, maxTime: number, width: number, height: number, inset: number) => {
     const samples = chartSamplesFromAnswer(answer);
     const fallbackProbability = currentProbabilityFromAnswer(answer);
     const validSamples = samples.length > 0

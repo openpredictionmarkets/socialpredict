@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { userCreditQuery } from '../../../api/userQueries';
 import { useAuth } from '../../../helpers/AuthContent';
 
-const useUserCredit = (username) => {
+const useUserCredit = (username: string | null | undefined) => {
   const { token } = useAuth();
   const query = useQuery(userCreditQuery(username, token));
 
