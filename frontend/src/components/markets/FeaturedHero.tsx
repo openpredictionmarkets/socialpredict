@@ -7,9 +7,26 @@ import { PointChange, TopicTile, changeOver, noText, pct, useHistories, yesText 
 import { cardFromRow, useGroupCard } from './useMarketFeed';
 import { isOpen } from './MarketCard';
 import useMediaQuery from '../../hooks/useMediaQuery';
+import type { ReactNode } from 'react';
+import type { BinaryCard, GroupCardAnswer, MarketCard } from './useMarketFeed';
+import type { MarketDetails } from '../../api/types';
+
+export interface RailRow {
+  card: MarketCard;
+  value: ReactNode;
+  delta?: number | null;
+}
+
+interface RailListProps {
+  title: ReactNode;
+  icon: string;
+  rows: RailRow[];
+  empty: ReactNode;
+}
 
 // Pinned entries carry market details; a pinned child of a market group features the whole group.
-export const cardFromPin = ({ details }) => {
+// Details carry no lastProbability; the read below is a fallback that stays undefined.
+export const cardFromPin = ({ details }: { details?: (MarketDetails & { lastProbability?: number }) | null }) => {
   const market = details?.market;
   if (!market) return null;
   if (market.marketGroup?.id) {
@@ -18,11 +35,12 @@ export const cardFromPin = ({ details }) => {
   return cardFromRow({ market, lastProbability: details.lastProbability, totalVolume: details.totalVolume, numUsers: details.numUsers });
 };
 
-const Slide = ({ card }) => {
+const Slide = ({ card }: { card: MarketCard }) => {
   const wide = useMediaQuery('(min-width: 1280px)');
   const { data: group, isError: groupFailed } = useGroupCard(card.kind === 'group' ? card.groupId : null, card.kind === 'group');
-  const histories = useHistories(card.kind === 'binary' ? [card.marketId] : []);
-  const history = card.kind === 'binary' ? histories[card.marketId] : null;
+  // Binary cards always carry their market id.
+  const histories = useHistories(card.kind === 'binary' ? [card.marketId!] : []);
+  const history = card.kind === 'binary' ? histories[card.marketId!] : null;
   const answers = group?.answers || [];
   const series = card.kind === 'group'
     ? answers.slice(0, 4).map((a) => ({ label: a.label, history: a.history })).filter((s) => s.history.length > 1)
@@ -30,7 +48,8 @@ const Slide = ({ card }) => {
   const open = isOpen(card.market);
   const delta = changeOver(history);
   // Pinned details carry no current price, so prefer the last point of the fetched history.
-  const p = history?.length ? history[history.length - 1].p : card.p;
+  // Only the binary branch below reads p.
+  const p = history?.length ? history[history.length - 1].p : (card as BinaryCard).p;
 
   return (
     <div className='grid flex-1 grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
@@ -39,7 +58,7 @@ const Slide = ({ card }) => {
           <p className='rounded-md bg-surface-2 px-4 py-6 text-center text-body-sm text-fg-secondary'>The answers could not be loaded. Open the market to see them.</p>
         ) : card.kind === 'group' ? (
           <ul className='divide-y divide-border-subtle'>
-            {(answers.length ? answers.slice(0, 4) : [0, 1, 2]).map((a, k) => (
+            {(answers.length ? answers.slice(0, 4) : ([0, 1, 2] as Array<Partial<GroupCardAnswer>>)).map((a, k) => (
               <li key={a.marketId || k} className='flex items-center gap-3 py-3'>
                 {a.marketId ? (
                   <>
@@ -92,7 +111,7 @@ const Slide = ({ card }) => {
   );
 };
 
-export const FeaturedHero = ({ cards, label = 'Featured' }) => {
+export const FeaturedHero = ({ cards, label = 'Featured' }: { cards: MarketCard[]; label?: string }) => {
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [cards.length]);
   if (!cards.length) return null;
@@ -140,7 +159,7 @@ export const FeaturedHero = ({ cards, label = 'Featured' }) => {
   );
 };
 
-export const RailList = ({ title, icon, rows, empty }) => (
+export const RailList = ({ title, icon, rows, empty }: RailListProps) => (
   <section className='rounded-3xl border border-border-subtle bg-surface-1 p-5'>
     <h2 className='mb-2 flex items-center gap-2 text-[1.0625rem] font-bold text-fg'>
       <Icon name={icon} size={18} className='text-accent-fg' />
@@ -169,17 +188,18 @@ export const RailList = ({ title, icon, rows, empty }) => (
 );
 
 // Movers need each market's history; only the most-traded open binaries are checked.
-export const useMovers = (cards, limit = 4) => {
+export const useMovers = (cards: MarketCard[], limit = 4) => {
   const candidates = useMemo(
-    () => cards.filter((c) => c.kind === 'binary' && isOpen(c.market)).sort((a, b) => b.volume - a.volume).slice(0, 8),
+    () => cards.filter((c): c is BinaryCard => c.kind === 'binary' && isOpen(c.market)).sort((a, b) => b.volume - a.volume).slice(0, 8),
     [cards],
   );
-  const histories = useHistories(candidates.map((c) => c.marketId));
+  // Binary cards always carry their market id; the filter drops null deltas.
+  const histories = useHistories(candidates.map((c) => c.marketId!));
   return useMemo(
     () => candidates
-      .map((card) => ({ card, value: pct(card.p), delta: changeOver(histories[card.marketId]) }))
+      .map((card) => ({ card, value: pct(card.p), delta: changeOver(histories[card.marketId!]) }))
       .filter((r) => r.delta !== null && r.delta !== 0)
-      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+      .sort((a, b) => Math.abs(b.delta!) - Math.abs(a.delta!))
       .slice(0, limit),
     [candidates, histories, limit],
   );

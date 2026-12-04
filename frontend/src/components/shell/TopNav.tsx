@@ -7,8 +7,11 @@ import LoginModalButton from '../modals/login/LoginModalClick';
 import useNavigation from './useNavigation';
 import useUserCredit from '../utils/userFinanceTools/FetchUserCredit';
 import { formatNumber } from '../../utils/format';
+import type { NavItem } from './useNavigation';
 
-export const isActivePath = (item, location) => {
+type RouteLocation = ReturnType<typeof useLocation>;
+
+export const isActivePath = (item: Pick<NavItem, 'to' | 'exact'>, location: Pick<RouteLocation, 'pathname' | 'search'>) => {
   if (item.to.includes('?')) return `${location.pathname}${location.search}` === item.to;
   if (item.exact) return location.pathname === item.to;
   return location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
@@ -16,7 +19,7 @@ export const isActivePath = (item, location) => {
 
 const BAR_LINKS = new Set(['/markets', '/stats', '/about', '/polls', '/notifications']);
 
-const BalancePill = ({ username, className = '' }) => {
+const BalancePill = ({ username, className = '' }: { username: string | null | undefined; className?: string }) => {
   const { userCredit, loading } = useUserCredit(username);
   const known = !loading && userCredit !== null && userCredit !== undefined;
   return (
@@ -36,14 +39,14 @@ const BalancePill = ({ username, className = '' }) => {
 const SearchPill = () => {
   const history = useHistory();
   const location = useLocation();
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const urlQuery = new URLSearchParams(location.search).get('q') || '';
   const [value, setValue] = useState(urlQuery);
 
   useEffect(() => setValue(urlQuery), [urlQuery]);
 
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
       if (e.key === '/' && !e.metaKey && !e.ctrlKey && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
         e.preventDefault();
@@ -56,7 +59,7 @@ const SearchPill = () => {
 
   // Inside a topic the search stays scoped to it; anywhere else it searches every market.
   const searchBase = location.pathname.startsWith('/markets/topic/') ? location.pathname : '/markets';
-  const go = (q, replace = false) => {
+  const go = (q: string, replace = false) => {
     const target = q.trim() ? `${searchBase}?q=${encodeURIComponent(q.trim())}` : searchBase;
     (replace ? history.replace : history.push)(target);
   };
@@ -91,7 +94,7 @@ const SearchPill = () => {
   );
 };
 
-const MenuLink = ({ item, onNavigate }) => (
+const MenuLink = ({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) => (
   <li>
     <Link to={item.to} onClick={onNavigate} className='flex h-11 items-center gap-3 rounded-md px-3 text-body-sm text-fg hover:bg-surface-2'>
       <Icon name={item.icon} size={18} className='text-fg-muted' />
@@ -107,23 +110,23 @@ const AccountMenu = () => {
   const nav = useNavigation();
   const { isLoggedIn, username, usertype, primary, admin, mobileTabs, logout, changePasswordNeeded, pendingReviewCount } = nav;
   const [open, setOpen] = useState(false);
-  const buttonRef = useRef(null);
-  const panelRef = useRef(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
 
   useEffect(() => setOpen(false), [location.pathname, location.search]);
 
   useEffect(() => {
     if (!open) return undefined;
-    panelRef.current?.querySelector('a, button')?.focus();
-    const onKey = (e) => {
+    panelRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
         buttonRef.current?.focus();
       }
     };
-    const onPointer = (e) => {
-      if (!panelRef.current?.contains(e.target) && !buttonRef.current?.contains(e.target)) setOpen(false);
+    const onPointer = (e: PointerEvent) => {
+      if (!panelRef.current?.contains(e.target as Node) && !buttonRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer);

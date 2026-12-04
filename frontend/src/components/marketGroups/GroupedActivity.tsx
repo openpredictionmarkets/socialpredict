@@ -8,15 +8,27 @@ import LoginModalButton from '../modals/login/LoginModalClick';
 import { queryKeys } from '../../api/queryKeys';
 import { usePagedActivity } from '../activity/usePagedActivity';
 import { formatDateTime, formatNumber, formatProbability, formatRelative } from '../../utils/format';
+import type { Freshness, MarketGroupBet, MarketGroupLeaderboardRow, MarketGroupPosition } from '../../api/types';
 
-const toNumber = (value, fallback = 0) => {
+type Id = string | number;
+
+interface GroupedRows {
+  bets: MarketGroupBet;
+  positions: MarketGroupPosition;
+  leaderboard: MarketGroupLeaderboardRow;
+}
+
+// Each grouped endpoint lists its rows under its own name.
+type GroupedPayload<R extends keyof GroupedRows> = Record<R, GroupedRows[R][]> & { total: number; freshness?: Freshness };
+
+const toNumber = (value: unknown, fallback = 0) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
 // Paged fetch of one grouped activity endpoint, under the group's key so a trade on any answer refreshes it.
-const useGroupedPage = (groupId, resource, token = '', requiresAuth = false) => {
-  const state = usePagedActivity({
+const useGroupedPage = <R extends keyof GroupedRows>(groupId: Id, resource: R, token: string | null | undefined = '', requiresAuth = false) => {
+  const state = usePagedActivity<GroupedPayload<R>, GroupedRows[R]>({
     baseKey: queryKeys.group(groupId).concat(resource),
     path: `/v0/market-groups/${groupId}/${resource}`,
     token,
@@ -27,7 +39,7 @@ const useGroupedPage = (groupId, resource, token = '', requiresAuth = false) => 
   return { ...state, error };
 };
 
-const AnswerLink = ({ marketId, label }) => (
+const AnswerLink = ({ marketId, label }: { marketId: number; label: string }) => (
   <Link to={`/markets/${marketId}`} className='block truncate rounded-sm text-fg-secondary underline-offset-2 hover:text-fg hover:underline'>
     {label}
   </Link>
@@ -42,7 +54,7 @@ const BET_COLUMNS = [
   { key: 'time', label: 'When', className: 'w-[22%] text-right sm:w-[13%]' },
 ];
 
-const GroupedBets = ({ groupId }) => {
+const GroupedBets = ({ groupId }: { groupId: Id }) => {
   const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'bets');
   return (
     <ActivityState loading={loading && rows.length === 0} error={error} empty={rows.length === 0} emptyText='No trades yet.'>
@@ -87,7 +99,7 @@ const POSITION_COLUMNS = [
   { key: 'value', label: 'Value', className: 'w-[24%] text-right sm:w-[14%]' },
 ];
 
-const GroupedPositions = ({ groupId, token }) => {
+const GroupedPositions = ({ groupId, token }: { groupId: Id; token: string | null | undefined }) => {
   const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'positions', token, true);
   if (!token) {
     return (
@@ -99,10 +111,10 @@ const GroupedPositions = ({ groupId, token }) => {
   }
   const holdings = rows.flatMap((position) =>
     (position.answers || []).flatMap((answer) =>
-      [
+      ([
         ['YES', toNumber(answer.yesSharesOwned)],
         ['NO', toNumber(answer.noSharesOwned)],
-      ]
+      ] as const)
         .filter(([, shares]) => shares > 0)
         .map(([side, shares]) => ({ username: position.username, answerLabel: answer.answerLabel, answerMarketId: answer.answerMarketId, side, shares, value: toNumber(answer.value) }))
     )
@@ -142,7 +154,7 @@ const LEADER_COLUMNS = [
   { key: 'spent', label: 'Spent', className: 'hidden w-24 text-right md:table-cell' },
 ];
 
-const GroupedLeaderboard = ({ groupId }) => {
+const GroupedLeaderboard = ({ groupId }: { groupId: Id }) => {
   const { rows, hasNext, freshness, error, loading, page, setPage } = useGroupedPage(groupId, 'leaderboard');
   return (
     <ActivityState loading={loading && rows.length === 0} error={error} empty={rows.length === 0} emptyText='No participants yet.'>
@@ -176,7 +188,7 @@ const GroupedLeaderboard = ({ groupId }) => {
   );
 };
 
-const GroupedActivityTabs = ({ groupId, token }) => {
+const GroupedActivityTabs = ({ groupId, token }: { groupId: Id; token: string | null | undefined }) => {
   const [tab, setTab] = useState('bets');
   return (
     <Tabs
