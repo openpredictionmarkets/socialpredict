@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { mergeMarketDetailsWithSummary } from '../hooks/useMarketDetails';
+import type { NormalizedMarketDetails } from '../hooks/useMarketDetails';
 
+// The merge reads only the accounting fields, so the fixtures leave out market, creator and amendments.
 const liveDetails = {
   probabilityChanges: [{ probability: 0.58 }],
   numUsers: 2,
   totalVolume: 25,
   marketDust: 1,
   freshness: null,
-};
+} as NormalizedMarketDetails;
 
 describe('mergeMarketDetailsWithSummary', () => {
   it('does not let stale summaries overwrite live market accounting', () => {
@@ -20,7 +22,7 @@ describe('mergeMarketDetailsWithSummary', () => {
         isStale: true,
         staleReason: 'bet_accepted',
       },
-    };
+    } as NormalizedMarketDetails;
 
     expect(mergeMarketDetailsWithSummary(liveDetails, staleSummary)).toEqual(liveDetails);
   });
@@ -34,7 +36,7 @@ describe('mergeMarketDetailsWithSummary', () => {
       freshness: {
         isStale: false,
       },
-    };
+    } as NormalizedMarketDetails;
 
     expect(mergeMarketDetailsWithSummary(liveDetails, freshSummary)).toEqual({
       ...liveDetails,

@@ -3,12 +3,12 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, cleanup } from '@testing-library/react';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
-function getMeta(property) {
+function getMeta(property: string) {
   const el = document.querySelector(`meta[property="${property}"]`);
   return el ? el.getAttribute('content') : null;
 }
 
-function getNameMeta(name) {
+function getNameMeta(name: string) {
   const el = document.querySelector(`meta[name="${name}"]`);
   return el ? el.getAttribute('content') : null;
 }
