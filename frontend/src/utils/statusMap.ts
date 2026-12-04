@@ -8,7 +8,7 @@ export const TAB_TO_STATUS = {
   Closed: "closed", 
   Resolved: "resolved",
   All: "all", // Backend interprets "all" as no filter
-};
+} as const;
 
 /**
  * Reverse mapping from status to tab labels
@@ -19,4 +19,4 @@ export const STATUS_TO_TAB = {
   closed: "Closed",
   resolved: "Resolved", 
   all: "All",
-};
+} as const;

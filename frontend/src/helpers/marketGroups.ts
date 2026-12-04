@@ -1,10 +1,48 @@
-const toNumber = (value, fallback = 0) => {
+import type { Market, MarketOverview, MarketTag } from '../api/types';
+
+export interface ChildResolution {
+  marketId?: number;
+  answerLabel: string;
+  isResolved: boolean;
+  resolutionResult: string;
+}
+
+// List rows as the feeds hand them over. The helpers also accept `marketId` and per-market counts,
+// which some older payloads carried on the market itself.
+export interface LooseMarket extends Omit<Partial<Market>, 'groupChildResolutions' | 'tags'> {
+  marketId?: number;
+  numUsers?: number;
+  totalVolume?: number;
+  marketDust?: number;
+  tags?: Array<Partial<MarketTag> | null | undefined>;
+  groupChildResolutions?: Array<ChildResolution | null | undefined>;
+}
+
+export interface MarketRow extends Partial<Omit<MarketOverview, 'market'>> {
+  market?: LooseMarket;
+}
+
+export interface GroupedMarketRow extends MarketRow {
+  numUsers: number;
+  totalVolume: number;
+  marketDust: number;
+}
+
+export interface GroupedResolutionSummary {
+  isResolved: true;
+  yesAnswers: string[];
+  naResolved?: true;
+  label: string;
+  className: string;
+}
+
+const toNumber = (value: unknown, fallback = 0) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
-const uniqueTagsBySlug = (tags = []) => {
-  const seen = new Set();
+const uniqueTagsBySlug = (tags: LooseMarket['tags'] = []) => {
+  const seen = new Set<string | number>();
   return tags.filter((tag) => {
     const key = tag?.slug || tag?.id || tag?.displayName;
     if (!key || seen.has(key)) {
@@ -15,17 +53,17 @@ const uniqueTagsBySlug = (tags = []) => {
   });
 };
 
-const normalizeResolution = (value) => String(value || '').trim().toUpperCase();
+const normalizeResolution = (value: unknown) => String(value || '').trim().toUpperCase();
 
-const childResolutionFromMarket = (market = {}) => ({
+const childResolutionFromMarket = (market: LooseMarket = {}): ChildResolution => ({
   marketId: market.id || market.marketId,
   answerLabel: market.marketGroup?.answerLabel || market.questionTitle || `Market #${market.id || market.marketId}`,
   isResolved: Boolean(market.isResolved),
   resolutionResult: normalizeResolution(market.resolutionResult),
 });
 
-export const summarizeGroupedResolutions = (items = []) => {
-  const children = items.filter(Boolean);
+export const summarizeGroupedResolutions = (items: Array<ChildResolution | null | undefined> = []): GroupedResolutionSummary | null => {
+  const children = items.filter((item): item is ChildResolution => Boolean(item));
   const isResolved = children.length > 0 && children.every((item) => Boolean(item.isResolved));
   if (!isResolved) {
     return null;
@@ -67,20 +105,20 @@ export const summarizeGroupedResolutions = (items = []) => {
   };
 };
 
-export const groupedMarketResolutionSummary = (marketData) => (
+export const groupedMarketResolutionSummary = (marketData: MarketRow | null | undefined) => (
   summarizeGroupedResolutions(marketData?.market?.groupChildResolutions || [])
 );
 
-export const isGroupedMarketAggregate = (marketData) => (
+export const isGroupedMarketAggregate = (marketData: MarketRow | null | undefined) => (
   Boolean(marketData?.market?.isMarketGroupAggregate && marketData?.market?.marketGroup?.id)
 );
 
-export const marketDisplayRoute = (marketData) => {
-  const market = marketData?.market || {};
+export const marketDisplayRoute = (marketData: MarketRow | null | undefined) => {
+  const market: LooseMarket = marketData?.market || {};
   return market.id || market.marketId ? `/markets/${market.id || market.marketId}` : '#';
 };
 
-export const marketProbabilityDisplay = (marketData) => {
+export const marketProbabilityDisplay = (marketData: MarketRow | null | undefined) => {
   if (isGroupedMarketAggregate(marketData)) {
     return 'Group';
   }
@@ -88,7 +126,7 @@ export const marketProbabilityDisplay = (marketData) => {
   return Number.isFinite(probability) ? probability.toFixed(2) : '—';
 };
 
-export const groupedMarketBadgeLabel = (marketData) => {
+export const groupedMarketBadgeLabel = (marketData: MarketRow | null | undefined) => {
   const count = toNumber(marketData?.market?.marketGroup?.answerCount, 0);
   if (count <= 0) {
     return 'Grouped market';
@@ -96,12 +134,16 @@ export const groupedMarketBadgeLabel = (marketData) => {
   return `${count} answers`;
 };
 
-export const groupMarketRows = (marketRows = []) => {
-  const groupedRows = [];
-  const groupsById = new Map();
+type AggregateRow = GroupedMarketRow & { market: LooseMarket };
+
+const isPresentId = (id: number | undefined): id is number => Boolean(id);
+
+export const groupMarketRows = (marketRows: Array<MarketRow | null | undefined> = []): GroupedMarketRow[] => {
+  const groupedRows: GroupedMarketRow[] = [];
+  const groupsById = new Map<number, AggregateRow>();
 
   marketRows.forEach((row) => {
-    const market = row?.market || {};
+    const market: LooseMarket = row?.market || {};
     const rowNumUsers = toNumber(row?.numUsers ?? market.numUsers);
     const rowTotalVolume = toNumber(row?.totalVolume ?? market.totalVolume);
     const rowMarketDust = toNumber(row?.marketDust ?? market.marketDust);
@@ -134,7 +176,7 @@ export const groupMarketRows = (marketRows = []) => {
 
     const existing = groupsById.get(group.id);
     if (!existing) {
-      const aggregate = {
+      const aggregate: AggregateRow = {
         ...row,
         market: {
           ...market,
@@ -142,7 +184,7 @@ export const groupMarketRows = (marketRows = []) => {
           questionTitle: group.questionTitle || market.questionTitle,
           marketGroup: group,
           isMarketGroupAggregate: true,
-          groupChildMarketIds: [market.id || market.marketId].filter(Boolean),
+          groupChildMarketIds: [market.id || market.marketId].filter(isPresentId),
           groupChildResolutions: [childResolution],
         },
         numUsers: rowNumUsers,
@@ -157,7 +199,7 @@ export const groupMarketRows = (marketRows = []) => {
     existing.market.groupChildMarketIds = [
       ...(existing.market.groupChildMarketIds || []),
       market.id || market.marketId,
-    ].filter(Boolean);
+    ].filter(isPresentId);
     existing.market.groupChildResolutions = [
       ...(existing.market.groupChildResolutions || []),
       childResolution,

@@ -5,15 +5,23 @@
  * and custom display labels while preserving business logic.
  */
 
+// Anything carrying a market's custom outcome labels.
+export type LabelSource = { yesLabel?: string | null; noLabel?: string | null } | null | undefined;
+
+export interface OutcomeLabels {
+  yes: string;
+  no: string;
+}
+
 // Emoji in custom labels render inconsistently in buttons and chips, so labels are shown as text only.
-const clean = (label) => {
+const clean = (label: string) => {
   const text = String(label || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
   const upper = text.toUpperCase();
   return upper === 'YES' ? 'Yes' : upper === 'NO' ? 'No' : text;
 };
 
 // Keep the raw labels when stripping would leave one empty or make the two indistinguishable.
-const displayPair = (market) => {
+const displayPair = (market: LabelSource): OutcomeLabels => {
   const rawYes = String(market?.yesLabel || '').trim();
   const rawNo = String(market?.noLabel || '').trim();
   const yes = clean(rawYes);
@@ -24,10 +32,10 @@ const displayPair = (market) => {
 
 /**
  * Get the display labels for a market
- * @param {Object} market - Market object with yesLabel and noLabel fields
- * @returns {Object} Object with yes and no display labels
+ * @param market - Market object with yesLabel and noLabel fields
+ * @returns Object with yes and no display labels
  */
-export const getMarketLabels = (market) => {
+export const getMarketLabels = (market: LabelSource): OutcomeLabels => {
   if (!market) {
     return { yes: "Yes", no: "No" };
   }
@@ -40,11 +48,11 @@ export const getMarketLabels = (market) => {
 
 /**
  * Map internal YES/NO values to display labels
- * @param {string} internalValue - Internal value ("YES", "NO", or other)
- * @param {Object} market - Market object with label fields
- * @returns {string} Display label for the internal value
+ * @param internalValue - Internal value ("YES", "NO", or other)
+ * @param market - Market object with label fields
+ * @returns Display label for the internal value
  */
-export const mapInternalToDisplay = (internalValue, market) => {
+export const mapInternalToDisplay = (internalValue: string | null | undefined, market: LabelSource) => {
   if (!internalValue || !market) {
     return internalValue || "";
   }
@@ -65,11 +73,11 @@ export const mapInternalToDisplay = (internalValue, market) => {
 
 /**
  * Map display label back to internal YES/NO value
- * @param {string} displayValue - Display label
- * @param {Object} market - Market object with label fields
- * @returns {string} Internal value ("YES" or "NO")
+ * @param displayValue - Display label
+ * @param market - Market object with label fields
+ * @returns Internal value ("YES" or "NO")
  */
-export const mapDisplayToInternal = (displayValue, market) => {
+export const mapDisplayToInternal = (displayValue: string | null | undefined, market: LabelSource) => {
   if (!displayValue || !market) {
     return displayValue || "";
   }
@@ -96,10 +104,10 @@ export const mapDisplayToInternal = (displayValue, market) => {
 
 /**
  * Get the appropriate CSS class for a result based on internal value
- * @param {string} internalValue - Internal value ("YES" or "NO")
- * @returns {string} CSS class name
+ * @param internalValue - Internal value ("YES" or "NO")
+ * @returns CSS class name
  */
-export const getResultCssClass = (internalValue) => {
+export const getResultCssClass = (internalValue: string | null | undefined) => {
   if (!internalValue) return "";
   
   const upperValue = internalValue.toUpperCase();
@@ -117,11 +125,11 @@ export const getResultCssClass = (internalValue) => {
 
 /**
  * Get the resolved text with custom labels
- * @param {string} internalValue - Internal resolution result ("YES" or "NO")
- * @param {Object} market - Market object with label fields
- * @returns {string} Resolved text with custom labels
+ * @param internalValue - Internal resolution result ("YES" or "NO")
+ * @param market - Market object with label fields
+ * @returns Resolved text with custom labels
  */
-export const getResolvedText = (internalValue, market) => {
+export const getResolvedText = (internalValue: string | null | undefined, market: LabelSource) => {
   if (!internalValue || !market) {
     return "Pending";
   }
@@ -132,10 +140,10 @@ export const getResolvedText = (internalValue, market) => {
 
 /**
  * Validate that market has required label fields
- * @param {Object} market - Market object to validate
- * @returns {boolean} True if market has valid label fields
+ * @param market - Market object to validate
+ * @returns True if market has valid label fields
  */
-export const hasValidLabels = (market) => {
+export const hasValidLabels = (market: LabelSource) => {
   return market && 
          typeof displayPair(market).yes === 'string' && 
          typeof displayPair(market).no === 'string' &&
@@ -145,10 +153,10 @@ export const hasValidLabels = (market) => {
 
 /**
  * Get fallback labels if market labels are invalid
- * @param {Object} market - Market object
- * @returns {Object} Object with fallback labels
+ * @param market - Market object
+ * @returns Object with fallback labels
  */
-export const getFallbackLabels = (market) => {
+export const getFallbackLabels = (market: LabelSource): OutcomeLabels => {
   const labels = getMarketLabels(market);
   
   // If labels are empty or just whitespace, use defaults

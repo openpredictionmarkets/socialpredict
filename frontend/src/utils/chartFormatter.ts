@@ -2,7 +2,7 @@ export const MIN_SIG_FIGS = 2;
 export const MAX_SIG_FIGS = 9;
 export const DEFAULT_SIG_FIGS = 4;
 
-export const clampSigFigs = (value) => {
+export const clampSigFigs = (value: number) => {
   if (!Number.isFinite(value)) {
     return DEFAULT_SIG_FIGS;
   }
@@ -18,7 +18,7 @@ export const clampSigFigs = (value) => {
   return Math.round(value);
 };
 
-export const createFormatter = (sigFigs) => (rawValue) => {
+export const createFormatter = (sigFigs: number) => (rawValue: unknown) => {
   if (rawValue === null || rawValue === undefined) {
     return '';
   }
@@ -42,7 +42,7 @@ export const loadChartFormatter = async () => {
     });
 
     if (response.ok) {
-      const data = await response.json();
+      const data: { charts?: { sigFigs?: number } } | null = await response.json();
       requestedSigFigs = Number(data?.charts?.sigFigs ?? DEFAULT_SIG_FIGS);
     }
   } catch (error) {

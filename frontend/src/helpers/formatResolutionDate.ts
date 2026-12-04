@@ -1,4 +1,4 @@
-const formatResolutionDate = (resolutionDateTime) => {
+const formatResolutionDate = (resolutionDateTime: string | number | Date) => {
   const now = new Date();
   const resolutionDate = new Date(resolutionDateTime);
 

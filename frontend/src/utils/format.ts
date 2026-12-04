@@ -3,12 +3,14 @@ const MINUS = '−';
 const integerFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const compactFormat = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
-const toFinite = (value) => {
+type DateInput = Date | string | number;
+
+const toFinite = (value: unknown): number | null => {
   const n = typeof value === 'string' ? Number(value) : value;
-  return Number.isFinite(n) ? n : null;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
 };
 
-export const formatNumber = (value, { compact = false, signed = false } = {}) => {
+export const formatNumber = (value: unknown, { compact = false, signed = false } = {}) => {
   const n = toFinite(value);
   if (n === null) return '—';
   const body = (compact && Math.abs(n) >= 10000 ? compactFormat : integerFormat).format(Math.abs(n));
@@ -18,7 +20,7 @@ export const formatNumber = (value, { compact = false, signed = false } = {}) =>
 };
 
 // Probability in 0..1 → "63%". Open markets never claim certainty.
-export const formatProbability = (value, { open = true } = {}) => {
+export const formatProbability = (value: unknown, { open = true } = {}) => {
   const n = toFinite(value);
   if (n === null) return '—';
   const pct = n * 100;
@@ -27,14 +29,14 @@ export const formatProbability = (value, { open = true } = {}) => {
   return `${Math.round(pct)}%`;
 };
 
-export const probabilityPoints = (from, to) => {
+export const probabilityPoints = (from: unknown, to: unknown) => {
   const a = toFinite(from);
   const b = toFinite(to);
   if (a === null || b === null) return null;
   return Math.round((b - a) * 100);
 };
 
-const RELATIVE_UNITS = [
+const RELATIVE_UNITS: Array<[string, number]> = [
   ['year', 365 * 24 * 3600],
   ['month', 30 * 24 * 3600],
   ['week', 7 * 24 * 3600],
@@ -43,10 +45,10 @@ const RELATIVE_UNITS = [
   ['minute', 60],
 ];
 
-const SHORT_UNIT = { year: 'y', month: 'mo', week: 'w', day: 'd', hour: 'h', minute: 'm' };
+const SHORT_UNIT: Record<string, string> = { year: 'y', month: 'mo', week: 'w', day: 'd', hour: 'h', minute: 'm' };
 
 // "in 3d" / "2h ago"
-export const formatRelative = (date, now = new Date()) => {
+export const formatRelative = (date: DateInput, now = new Date()) => {
   const d = date instanceof Date ? date : new Date(date);
   if (Number.isNaN(d.getTime())) return '—';
   const diff = (d.getTime() - now.getTime()) / 1000;
@@ -69,12 +71,12 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
-export const formatDate = (date) => {
+export const formatDate = (date: DateInput) => {
   const d = date instanceof Date ? date : new Date(date);
   return Number.isNaN(d.getTime()) ? '—' : dateFormat.format(d);
 };
 
-export const formatDateTime = (date) => {
+export const formatDateTime = (date: DateInput) => {
   const d = date instanceof Date ? date : new Date(date);
   return Number.isNaN(d.getTime()) ? '—' : dateTimeFormat.format(d);
 };
