@@ -51,7 +51,7 @@ export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, 
         {label} <span className='font-normal text-fg-muted'>credits</span>
       </label>
       <div className='flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-2 px-4 transition-colors focus-within:border-fg focus-within:shadow-[0_0_0_1px_rgb(var(--fg))]'>
-        <Coin size={20} />
+        <Coin />
         <input
           id={inputId}
           type='number'
