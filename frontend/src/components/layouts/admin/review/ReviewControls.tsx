@@ -92,3 +92,18 @@ export const ReviewPaginationControls = ({
     </div>
   );
 };
+
+export const ReviewNotices = ({ error, success }: { error: string; success: string }) => (
+  <>
+    {error && (
+      <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
+        {error}
+      </div>
+    )}
+    {success && (
+      <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
+        {success}
+      </div>
+    )}
+  </>
+);

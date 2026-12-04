@@ -5,15 +5,12 @@ import LoadingSpinner from '../../../loaders/LoadingSpinner';
 import { reassignMarketGroupSteward, reassignMarketSteward } from '../../../../api/moderationApi';
 import { listAdminLifecycleMarkets } from '../../../../api/lifecycleMarketsApi';
 import { listAdminUsers } from '../../../../api/adminUsersApi';
-import { ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
+import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize, reviewRowKey } from './reviewUtils';
+import { StewardshipActions } from './StewardshipActions';
 import type { LifecycleRow } from '../../profile/MarketLifecycleTable';
 import type { AdminUser, LifecycleMarket, MarketGroupReview } from '../../../../api/types';
-
-interface StewardForm {
-  stewardUsername?: string;
-  reason?: string;
-}
+import type { StewardForm } from './StewardshipActions';
 
 const isActiveModerator = (user: AdminUser | null | undefined) => (
   user?.usertype === 'MODERATOR' && (user.moderatorStatus || 'active') === 'active'
@@ -192,53 +189,15 @@ export const MarketStewardshipQueue = () => {
 
   const renderStewardshipActions = (market: LifecycleRow) => {
     const key = reviewRowKey(market);
-    const form = stewardFormFor(market);
-    const currentSteward = market.stewardUsername || market.creatorUsername || '';
-    const selectedSteward = String(form.stewardUsername || '').trim();
-    const reason = String(form.reason || '').trim();
-    const canSubmit = selectedSteward && reason && selectedSteward !== currentSteward;
-    const stewardListId = `steward-options-${key}`;
-
     return (
-      <div className="grid min-w-0 gap-3">
-        <label className="grid gap-1.5">
-          <span className="text-body-sm font-medium text-fg">New steward</span>
-          <input
-            list={stewardListId}
-            value={form.stewardUsername}
-            onChange={(event) => updateStewardForm(key, { stewardUsername: event.target.value })}
-            placeholder="Search active moderators by username"
-            className="input"
-          />
-          <datalist id={stewardListId}>
-            {moderators.map((moderator) => (
-              <option
-                key={moderator.username}
-                value={moderator.username}
-                label={moderator.displayName || moderator.username}
-              />
-            ))}
-          </datalist>
-        </label>
-        <textarea
-          value={form.reason}
-          onChange={(event) => updateStewardForm(key, { reason: event.target.value })}
-          rows={3}
-          placeholder="Reason for stewardship reassignment"
-          className="input"
-        />
-        <button
-          type="button"
-          disabled={busyMarketId === key || !canSubmit}
-          onClick={() => reassignSteward(market)}
-          className="btn btn-secondary"
-        >
-          Reassign steward
-        </button>
-        {selectedSteward === currentSteward && (
-          <p className="text-caption text-fg-muted">Choose a different active moderator to enable reassignment.</p>
-        )}
-      </div>
+      <StewardshipActions
+        market={market}
+        form={stewardFormFor(market)}
+        moderators={moderators}
+        busy={busyMarketId === key}
+        onChange={(updates) => updateStewardForm(key, updates)}
+        onSubmit={() => reassignSteward(market)}
+      />
     );
   };
 
@@ -267,16 +226,7 @@ export const MarketStewardshipQueue = () => {
           Rejected and cancelled markets are excluded from stewardship governance.
         </p>
       </div>
-      {error && (
-        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
-          {error}
-        </div>
-      )}
-      {successMessage && (
-        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
-          {successMessage}
-        </div>
-      )}
+      <ReviewNotices error={error} success={successMessage} />
       {!moderatorsLoading && moderators.length === 0 && (
         <div role="status" className="rounded-md border border-warning/40 bg-warning-subtle px-3 py-2.5 text-body-sm text-fg">
           No active moderators are available for stewardship reassignment.

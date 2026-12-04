@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../../helpers/AuthContent';
-import Icon from '../../../ui/Icon';
 import MarketLifecycleTable from '../../profile/MarketLifecycleTable';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
 import {
@@ -14,31 +13,13 @@ import {
 import { listAdminLifecycleMarkets } from '../../../../api/lifecycleMarketsApi';
 import { listAdminMarketTags } from '../../../../api/marketTagsApi';
 import { GovernanceAutoApprovalSetting } from './GovernanceAutoApprovalSetting';
-import { ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
+import { MarketTagEditor } from './MarketTagEditor';
+import { marketTagSlugs, reviewMarketTagTargetIds } from './marketTags';
+import { ProposalDecision } from './ProposalDecision';
+import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize, reviewRowKey, withAdminReviewRateLimitRetry } from './reviewUtils';
 import type { LifecycleRow } from '../../profile/MarketLifecycleTable';
 import type { AdminMarketTag, LifecycleMarket } from '../../../../api/types';
-
-const maxMarketTagsPerMarket = 5;
-const marketTagSlugs = (market: LifecycleRow) => (market.tags || [])
-  .map((tag) => tag.slug)
-  .filter(Boolean)
-  .sort();
-
-const sameTagSlugs = (left: string[], right: string[]) => (
-  JSON.stringify([...left].sort()) === JSON.stringify([...right].sort())
-);
-
-const reviewMarketTagTargetIds = (market: LifecycleRow) => {
-  if (market?.isMarketGroup) {
-    return Array.from(new Set(
-      (market.childMarkets || [])
-        .map((child) => child.id)
-        .filter(Boolean),
-    ));
-  }
-  return market?.id ? [market.id] : [];
-};
 
 export const AdminMarketQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
@@ -223,74 +204,6 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
     }
   };
 
-  const renderTagEditor = (market: LifecycleRow) => {
-    if (!tagEditingEnabled) {
-      return null;
-    }
-    const activeBySlug = new Map(activeTags.map((tag) => [tag.slug, tag]));
-    const tagChoices = [
-      ...activeTags,
-      ...(market.tags || []).filter((tag) => tag.slug && !activeBySlug.has(tag.slug)),
-    ];
-    const selectedSlugs = tagSlugsForForm(market);
-    const originalSlugs = marketTagSlugs(market);
-    const changed = !sameTagSlugs(selectedSlugs, originalSlugs);
-    const atLimit = selectedSlugs.length >= maxMarketTagsPerMarket;
-    const key = reviewRowKey(market);
-    const targetCount = reviewMarketTagTargetIds(market).length;
-
-    return (
-      <div className="grid gap-2 rounded-md bg-surface-2 p-3">
-        <div>
-          <div className="text-body-sm font-medium text-fg">
-            Admin tag adjustment
-          </div>
-          <p className="mt-0.5 text-caption text-fg-muted">
-            {market.isMarketGroup
-              ? `Add or remove active tags across all ${targetCount || 'grouped'} answer markets.`
-              : 'Add or remove active tags before or after publication.'}
-          </p>
-        </div>
-        {tagChoices.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {tagChoices.map((tag) => {
-              const selected = selectedSlugs.includes(tag.slug);
-              const disabled = !selected && (atLimit || !tag.isActive);
-              return (
-                <button
-                  key={tag.slug}
-                  type="button"
-                  disabled={disabled || busyMarketId === key}
-                  onClick={() => toggleMarketTag(market, tag.slug)}
-                  aria-pressed={selected}
-                  className={`inline-flex h-8 max-w-full items-center gap-1 rounded-sm border px-2.5 text-caption font-semibold transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50 ${
-                    selected
-                      ? 'border-fg bg-surface-3 text-fg'
-                      : 'border-border-subtle bg-surface-1 text-fg-secondary hover:border-border-strong'
-                  }`}
-                  title={disabled ? `A market can have up to ${maxMarketTagsPerMarket} active tags.` : tag.description || tag.displayName}
-                >
-                  {selected && <Icon name='check' size={14} aria-hidden='true' />}
-                  <span className='truncate'>{tag.displayName || tag.slug}{!tag.isActive ? ' (inactive)' : ''}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-caption text-warning">Create active tags in the Tags tab before assigning them to markets.</p>
-        )}
-        <button
-          type="button"
-          disabled={busyMarketId === key || !changed}
-          onClick={() => saveMarketTags(market)}
-          className="btn btn-sm btn-secondary justify-self-start"
-        >
-          Save tags
-        </button>
-      </div>
-    );
-  };
-
   const renderActions = (market: LifecycleRow) => {
     if (!tagEditingEnabled) {
       return null;
@@ -299,37 +212,26 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
 
     return (
       <div className="grid min-w-0 gap-3">
-        {renderTagEditor(market)}
+        <MarketTagEditor
+          market={market}
+          activeTags={activeTags}
+          selectedSlugs={tagSlugsForForm(market)}
+          busy={busyMarketId === key}
+          onToggle={(slug) => toggleMarketTag(market, slug)}
+          onSave={() => saveMarketTags(market)}
+        />
         {status === 'proposed' && (
-          <>
-            <button
-              type="button"
-              disabled={busyMarketId === key}
-              onClick={() => approveMarket(market)}
-              className="btn btn-yes"
-            >
-              {market.isMarketGroup ? 'Approve group' : 'Approve'}
-            </button>
-            <textarea
-              value={rejectionReasons[key] || ''}
-              onChange={(event) => setRejectionReasons((current) => ({
-                ...current,
-                [key]: event.target.value,
-              }))}
-              rows={3}
-              placeholder="Reason for rejection"
-              aria-label={`Reason for rejecting ${market.questionTitle || 'this market'}`}
-              className="input"
-            />
-            <button
-              type="button"
-              disabled={busyMarketId === key || !(rejectionReasons[key] || '').trim()}
-              onClick={() => rejectMarket(market)}
-              className="btn btn-danger"
-            >
-              {market.isMarketGroup ? 'Reject group and refund' : 'Reject and refund'}
-            </button>
-          </>
+          <ProposalDecision
+            market={market}
+            busy={busyMarketId === key}
+            reason={rejectionReasons[key] || ''}
+            onReasonChange={(reason) => setRejectionReasons((current) => ({
+              ...current,
+              [key]: reason,
+            }))}
+            onApprove={() => approveMarket(market)}
+            onReject={() => rejectMarket(market)}
+          />
         )}
       </div>
     );
@@ -349,16 +251,7 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
           savedMessage="Market proposal auto-approval setting saved."
         />
       )}
-      {error && (
-        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
-          {error}
-        </div>
-      )}
-      {successMessage && (
-        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
-          {successMessage}
-        </div>
-      )}
+      <ReviewNotices error={error} success={successMessage} />
       <ReviewSearchBox
         id={`market-review-search-${status}`}
         label="Search markets"

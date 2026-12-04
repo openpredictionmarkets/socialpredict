@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../../../helpers/AuthContent';
 import { getMarketGovernanceSettings, updateMarketGovernanceSettings } from '../../../../api/marketDescriptionAmendmentsApi';
 import { normalizeAnswerAdditionApprovalPolicy } from './governance';
+import { ReviewNotices } from './ReviewControls';
 import type { ReactNode } from 'react';
 import type { GovernanceSettingsState, GovernanceToggleKey } from './governance';
 
@@ -133,8 +134,7 @@ export const GovernanceAutoApprovalSetting = ({
         </button>
       </div>
       <span className="text-caption text-fg-muted">Version {settings.version || 1}</span>
-      {error && <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">{error}</div>}
-      {message && <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">{message}</div>}
+      <ReviewNotices error={error} success={message} />
     </div>
   );
 };

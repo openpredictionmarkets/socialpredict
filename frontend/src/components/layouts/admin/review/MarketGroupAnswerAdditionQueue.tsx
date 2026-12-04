@@ -4,9 +4,10 @@ import SiteTabs from '../../../tabs/SiteTabs';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
 import { listAdminMarketGroupAnswerAdditions, reviewMarketGroupAnswerAddition } from '../../../../api/moderationApi';
 import { AnswerAdditionApprovalPolicySetting } from './AnswerAdditionApprovalPolicySetting';
-import { ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
+import { AnswerAdditionCard } from './AnswerAdditionCard';
+import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize, withAdminReviewRateLimitRetry } from './reviewUtils';
-import type { AdminMarketGroupAnswerAddition, MarketGroupReview } from '../../../../api/types';
+import type { AdminMarketGroupAnswerAddition } from '../../../../api/types';
 
 const answerAdditionReviewTabs = [
   { label: 'Pending Answers', status: 'pending' },
@@ -104,16 +105,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) =>
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      {error && (
-        <div role="alert" className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
-          {error}
-        </div>
-      )}
-      {successMessage && (
-        <div role="status" className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
-          {successMessage}
-        </div>
-      )}
+      <ReviewNotices error={error} success={successMessage} />
       <ReviewSearchBox
         id={`answer-addition-search-${status}`}
         label="Search answer options"
@@ -137,77 +129,17 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) =>
           No {status} answer additions found.
         </div>
       )}
-      {additions.map((addition) => {
-        const group: Partial<MarketGroupReview> = addition.marketGroup || {};
-        const marketHref = addition.marketId
-          ? `/markets/${addition.marketId}`
-          : (group.id ? `/markets/group/${group.id}` : '#');
-        const reason = reasonById[addition.id] || '';
-        return (
-          <article key={addition.id} className="panel panel-pad grid min-w-0 gap-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted">
-              <span className="chip chip-neutral">
-                Group #{addition.groupId}
-              </span>
-              <span className="chip chip-warning">
-                {addition.status}
-              </span>
-              <span>Proposed by <a href={`/user/${addition.proposedBy}`} className="font-medium text-fg-secondary hover:text-fg hover:underline">@{addition.proposedBy}</a></span>
-              <span>{addition.createdAt ? new Date(addition.createdAt).toLocaleString() : ''}</span>
-            </div>
-            <div className="grid grid-cols-1 gap-2">
-              <a
-                href={marketHref}
-                className="text-body font-semibold text-fg underline-offset-2 wrap-anywhere hover:underline"
-              >
-                {group.questionTitle || addition.groupTitle || `Grouped market #${addition.groupId}`}
-              </a>
-              <div className="rounded-md bg-surface-2 p-3">
-                <p className="text-caption text-fg-muted">Answer option</p>
-                <p className="mt-0.5 text-title-sm font-semibold text-fg wrap-anywhere">{addition.answerLabel}</p>
-                <p className="mt-1 text-caption text-fg-secondary tabular">Configured add-answer cost: {addition.additionCost} credits</p>
-              </div>
-            </div>
-            {addition.status === 'rejected' && addition.rejectionReason && (
-              <div className="rounded-md border border-no/40 bg-no-subtle px-3 py-2.5 text-body-sm text-fg">
-                Rejection reason: {addition.rejectionReason}
-              </div>
-            )}
-            {addition.status === 'approved' && (
-              <div className="rounded-md border border-yes/40 bg-yes-subtle px-3 py-2.5 text-body-sm text-fg">
-                Approved by @{addition.reviewedBy || 'admin'}{addition.reviewedAt ? ` at ${new Date(addition.reviewedAt).toLocaleString()}` : ''}.
-              </div>
-            )}
-            {canReview && (
-              <div className="grid gap-3 md:grid-cols-[minmax(0,1fr),auto,auto] md:items-start">
-                <textarea
-                  value={reason}
-                  onChange={(event) => updateReason(addition.id, event.target.value)}
-                  rows={3}
-                  placeholder="Decision reason required for rejection"
-                  className="input"
-                />
-                <button
-                  type="button"
-                  disabled={busyAdditionId === addition.id}
-                  onClick={() => reviewAddition(addition, 'approved')}
-                  className="btn btn-yes"
-                >
-                  Approve Answer
-                </button>
-                <button
-                  type="button"
-                  disabled={busyAdditionId === addition.id || !reason.trim()}
-                  onClick={() => reviewAddition(addition, 'rejected')}
-                  className="btn btn-danger"
-                >
-                  Reject
-                </button>
-              </div>
-            )}
-          </article>
-        );
-      })}
+      {additions.map((addition) => (
+        <AnswerAdditionCard
+          key={addition.id}
+          addition={addition}
+          canReview={canReview}
+          reason={reasonById[addition.id] || ''}
+          busy={busyAdditionId === addition.id}
+          onReasonChange={(reason) => updateReason(addition.id, reason)}
+          onReview={(nextStatus) => reviewAddition(addition, nextStatus)}
+        />
+      ))}
     </div>
   );
 };
