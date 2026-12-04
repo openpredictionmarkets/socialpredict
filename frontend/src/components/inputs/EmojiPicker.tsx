@@ -183,6 +183,7 @@ const EmojiPickerInput = ({
             width="min(320px, calc(100vw - 2rem))"
             height={400}
             theme={(theme === 'light' ? 'light' : 'dark') as Theme}
+            emojiStyle='apple'
             previewConfig={{
               showPreview: false
             }}
@@ -197,7 +198,7 @@ const EmojiPickerInput = ({
               'objects',
               'symbols',
               'flags'
-              // The picker merges category names (its UserCategoryConfig), but its props type only CategoryConfig objects.
+              // The picker accepts category names at runtime, but its props type only the Categories enum and CategoryConfig objects.
             ] as unknown as CategoryConfig[]}
           />
           </Suspense>
