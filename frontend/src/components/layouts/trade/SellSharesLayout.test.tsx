@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ProjectionErrorDetails, SaleQuotePanel } from './SellSharesLayout';
+import { ProjectionErrorDetails, SaleQuotePanel } from './SaleQuotePanel';
 
 const primaryMessage = 'This value is not sellable yet. Wait for more market activity, then try again.';
 const moreInfoMessage = 'Your position still has value but is not sellable yet. This protects the market from users immediately cashing out value created by their own order. More market activity can unlock additional sellable value.';
