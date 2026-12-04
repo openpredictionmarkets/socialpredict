@@ -12,7 +12,8 @@ import { LoginDialogHost } from './components/modals/login/LoginModal';
 import type { FallbackProps } from 'react-error-boundary';
 
 function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
-  const showDiagnosticDetails = import.meta.env.DEV && error?.message;
+  // FallbackProps types error as unknown (anything can be thrown); the details render only when it carries a message.
+  const showDiagnosticDetails = import.meta.env.DEV && (error as Error | undefined)?.message;
 
   return (
     <div className='flex min-h-dvh flex-col items-center justify-center bg-canvas p-6 text-center text-fg' role='alert' aria-live='assertive'>
@@ -21,7 +22,7 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
       {showDiagnosticDetails && (
         <details className='mb-8 max-w-2xl text-left'>
           <summary className='cursor-pointer text-body-sm text-fg-muted'>Development error details</summary>
-          <pre className='mt-3 overflow-auto rounded-md bg-surface-2 p-4 text-body-sm'>{error.message}</pre>
+          <pre className='mt-3 overflow-auto rounded-md bg-surface-2 p-4 text-body-sm'>{(error as Error).message}</pre>
         </details>
       )}
       <button onClick={resetErrorBoundary} className='btn btn-primary'>
