@@ -423,7 +423,15 @@ export interface FrontendSetup {
 // --- Users ---------------------------------------------------------------------------------------
 
 // GET /v0/userinfo/:username, a user's public profile.
-export interface UserInfo {
+// Sent only when set (omitempty), spelled as the backend spells them.
+export interface PersonalLinkFields {
+  personalink1?: string;
+  personalink2?: string;
+  personalink3?: string;
+  personalink4?: string;
+}
+
+export interface UserInfo extends PersonalLinkFields {
   username: string;
   displayname: string;
   usertype: string;
@@ -441,7 +449,7 @@ export interface LoginResponse {
   mustChangePassword: boolean;
 }
 
-export interface PrivateProfile {
+export interface PrivateProfile extends PersonalLinkFields {
   id: number;
   username: string;
   displayname: string;
