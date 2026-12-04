@@ -7,13 +7,15 @@ export interface ChildResolution {
   resolutionResult: string;
 }
 
-// List rows as the feeds hand them over. The helpers also accept `marketId` and per-market counts,
-// which some older payloads carried on the market itself.
+// List rows as the feeds hand them over. The helpers also accept `marketId`, per-market counts and
+// probabilities, which some older payloads carried on the market itself.
 export interface LooseMarket extends Omit<Partial<Market>, 'groupChildResolutions' | 'tags'> {
   marketId?: number;
   numUsers?: number;
   totalVolume?: number;
   marketDust?: number;
+  lastProbability?: number;
+  initialProbability?: number;
   tags?: Array<Partial<MarketTag> | null | undefined>;
   groupChildResolutions?: Array<ChildResolution | null | undefined>;
 }

@@ -45,7 +45,7 @@ export const topicForTag = (tag: TopicTag | null | undefined): Topic => {
   };
 };
 
-export const topicForMarket = (market: { tags?: TopicTag[] | null } | null | undefined) => topicForTag(market?.tags?.[0]);
+export const topicForMarket = (market: { tags?: Array<TopicTag | null | undefined> | null } | null | undefined) => topicForTag(market?.tags?.[0]);
 
 // Tinted tile + strong glyph colour per hue; light and dark variants keep 3:1+ icon contrast.
 export const TOPIC_TILE_CLASS: Record<string, string> = {

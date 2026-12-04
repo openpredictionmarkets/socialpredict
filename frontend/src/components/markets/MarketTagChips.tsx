@@ -27,8 +27,9 @@ export const marketTagChipClassFor = (tag: ChipTag | null | undefined) => {
   return TOPIC_TILE_CLASS[key] || TOPIC_TILE_CLASS.slate;
 };
 
-const MarketTagChips = ({ tags = [], className = '' }: { tags?: ChipTag[] | null; className?: string }) => {
-  const visibleTags = (tags || []).filter((tag) => tag?.slug || tag?.displayName);
+const MarketTagChips = ({ tags = [], className = '' }: { tags?: Array<ChipTag | null | undefined> | null; className?: string }) => {
+  // The filter drops empty entries.
+  const visibleTags = (tags || []).filter((tag) => tag?.slug || tag?.displayName) as ChipTag[];
   if (!visibleTags.length) {
     return null;
   }

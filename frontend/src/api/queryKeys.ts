@@ -19,7 +19,7 @@ export const queryKeys = {
 
   group: (id: Id): QueryKey => ['group', String(id)],
   // One cached body per group; the card and the group page each read it through their own `select`.
-  groupData: (id: Id): QueryKey => ['group', String(id), 'data'],
+  groupData: (id: Id | null | undefined): QueryKey => ['group', String(id), 'data'],
   groupActivity: (id: Id, resource: string, page: number): QueryKey => ['group', String(id), resource, page],
 
   feeds: (): QueryKey => ['feed'],
