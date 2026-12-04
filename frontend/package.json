@@ -7,21 +7,15 @@
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@tanstack/react-query": "^5.108.4",
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
-    "d3": "^7.9.2",
     "emoji-picker-react": "^5.1.4",
-    "jwt-decode": "^4.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-error-boundary": "^6.1.6",
     "react-is": "^19.3.1",
     "react-router": "^7.18.7",
     "recharts": "^3.11.3",
-    "rollup": ">=4.69.3",
-    "vite-plugin-commonjs": "^0.10.4",
-    "web-vitals": "^6.2.3"
+    "rollup": ">=4.69.3"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
@@ -58,7 +52,6 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@types/d3": "^7.4.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
