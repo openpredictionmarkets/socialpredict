@@ -12,7 +12,6 @@ export const queryKeys = {
 
   market: (id: Id) => ['market', String(id)],
   marketDetails: (id: Id) => ['market', String(id), 'details'],
-  marketRaw: (id: Id) => ['market', String(id), 'raw'],
   marketHistory: (id: Id) => ['market', String(id), 'history'],
   marketActivity: (id: Id, resource: string, page: number) => ['market', String(id), resource, page],
 
