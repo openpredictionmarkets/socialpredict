@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../../../api/queryKeys';
+import { usePagedSearchQuery } from '../../../../hooks/usePagedSearchQuery';
 import { useAuth } from '../../../../helpers/AuthContent';
 import MarketLifecycleTable from '../../profile/MarketLifecycleTable';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -9,7 +10,7 @@ import { listAdminLifecycleMarkets } from '../../../../api/lifecycleMarketsApi';
 import { listAdminUsers } from '../../../../api/adminUsersApi';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize, reviewRowKey } from './reviewUtils';
-import { useReviewList } from './useReviewList';
+
 import { StewardshipActions } from './StewardshipActions';
 import type { LifecycleRow } from '../../profile/MarketLifecycleTable';
 import type { AdminUser, AdminUsersResponse, LifecycleMarket, MarketGroupReview } from '../../../../api/types';
@@ -40,7 +41,7 @@ export const MarketStewardshipQueue = () => {
   const moderators = moderatorsQuery.data || [];
   const moderatorsLoading = moderatorsQuery.isPending;
 
-  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = useReviewList({
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = usePagedSearchQuery({
     filter: 'all',
     queryKey: (params) => queryKeys.reviewQueue('stewardship', params),
     fetchPage: ({ filter, search, page: pageNumber }) => listAdminLifecycleMarkets({

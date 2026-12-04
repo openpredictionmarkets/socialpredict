@@ -1,28 +1,28 @@
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey } from '@tanstack/react-query';
-import { useDebouncedValue } from '../../../../hooks/useDebouncedValue';
+import { useDebouncedValue } from './useDebouncedValue';
 
-export interface ReviewListParams {
+export interface PagedSearchParams {
   filter: string;
   search: string;
   page: number;
 }
 
-interface ReviewListOptions<Data> {
+interface PagedSearchOptions<Data> {
   filter: string;
-  queryKey: (params: ReviewListParams) => QueryKey;
-  fetchPage: (params: ReviewListParams) => Promise<Data>;
+  queryKey: (params: PagedSearchParams) => QueryKey;
+  fetchPage: (params: PagedSearchParams) => Promise<Data>;
   enabled?: boolean;
 }
 
 /**
- * One page of a searchable governance list. The filter (a status or user type), search and page settle
+ * One page of a searchable list (admin review queues, the user list, profile market lists). The filter (a status or user type), search and page settle
  * for 300 ms together before a request, and a new filter or search starts again at the first page.
  * The previous rows stay on screen while the next page loads; a failed load shows none.
  * Every visit loads fresh, as these lists change under other admins and moderators.
  */
-export const useReviewList = <Data>({ filter, queryKey, fetchPage, enabled = true }: ReviewListOptions<Data>) => {
+export const usePagedSearchQuery = <Data>({ filter, queryKey, fetchPage, enabled = true }: PagedSearchOptions<Data>) => {
   const queryClient = useQueryClient();
   const [search, setSearchValue] = useState('');
   const [page, setPage] = useState(0);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateAfterReview, queryKeys } from '../../../../api/queryKeys';
+import { usePagedSearchQuery } from '../../../../hooks/usePagedSearchQuery';
 import { useAuth } from '../../../../helpers/AuthContent';
 import SiteTabs from '../../../tabs/SiteTabs';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -9,7 +10,7 @@ import { AnswerAdditionApprovalPolicySetting } from './AnswerAdditionApprovalPol
 import { AnswerAdditionCard } from './AnswerAdditionCard';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize } from './reviewUtils';
-import { useReviewList } from './useReviewList';
+
 import type { AdminMarketGroupAnswerAddition } from '../../../../api/types';
 
 const answerAdditionReviewTabs = [
@@ -27,7 +28,7 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) =>
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
   const canReview = status === 'pending';
 
-  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage } = useReviewList({
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage } = usePagedSearchQuery({
     filter: status,
     queryKey: (params) => queryKeys.reviewQueue('answers', params),
     fetchPage: ({ filter, search, page: pageNumber }) => listAdminMarketGroupAnswerAdditions({

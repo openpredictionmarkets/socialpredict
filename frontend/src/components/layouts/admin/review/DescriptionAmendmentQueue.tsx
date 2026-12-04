@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { invalidateAfterReview, queryKeys } from '../../../../api/queryKeys';
+import { usePagedSearchQuery } from '../../../../hooks/usePagedSearchQuery';
 import { useAuth } from '../../../../helpers/AuthContent';
 import SiteTabs from '../../../tabs/SiteTabs';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -9,7 +10,7 @@ import { DescriptionAmendmentCard } from './DescriptionAmendmentCard';
 import { GovernanceAutoApprovalSetting } from './GovernanceAutoApprovalSetting';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize } from './reviewUtils';
-import { useReviewList } from './useReviewList';
+
 import type { AdminMarketDescriptionAmendment } from '../../../../api/types';
 
 const amendmentReviewTabs = [
@@ -34,7 +35,7 @@ const DescriptionAmendmentStatusQueue = ({ status }: { status: string }) => {
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
   const canReview = status === 'pending';
 
-  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage } = useReviewList({
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage } = usePagedSearchQuery({
     filter: status,
     queryKey: (params) => queryKeys.reviewQueue('amendments', params),
     fetchPage: ({ filter, search, page: pageNumber }) => listAdminMarketDescriptionAmendments({

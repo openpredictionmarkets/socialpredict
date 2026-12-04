@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidateAfterReview, queryKeys } from '../../../../api/queryKeys';
+import { usePagedSearchQuery } from '../../../../hooks/usePagedSearchQuery';
 import { useAuth } from '../../../../helpers/AuthContent';
 import MarketLifecycleTable from '../../profile/MarketLifecycleTable';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -20,7 +21,7 @@ import { marketTagSlugs, reviewMarketTagTargetIds } from './marketTags';
 import { ProposalDecision } from './ProposalDecision';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize, reviewRowKey } from './reviewUtils';
-import { useReviewList } from './useReviewList';
+
 import type { LifecycleRow } from '../../profile/MarketLifecycleTable';
 import type { LifecycleMarket } from '../../../../api/types';
 
@@ -35,7 +36,7 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
 
   const tagEditingEnabled = status === 'proposed' || status === 'published';
 
-  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = useReviewList({
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = usePagedSearchQuery({
     filter: status,
     queryKey: (params) => queryKeys.reviewQueue('markets', params),
     fetchPage: ({ filter, search, page: pageNumber }) => listAdminLifecycleMarkets({
