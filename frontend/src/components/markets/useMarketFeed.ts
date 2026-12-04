@@ -209,6 +209,8 @@ const groupCardFromBody = (body: MarketGroupDetails) => {
   return { ...data, answers };
 };
 
+export type GroupCardAnswer = ReturnType<typeof groupCardFromBody>['answers'][number];
+
 // The card preview of a group, fetched through the background queue. Callers read `isError` to stop showing skeletons.
 export const useGroupCard = (groupId: number | string | null | undefined, enabled = true) =>
   useQuery({
