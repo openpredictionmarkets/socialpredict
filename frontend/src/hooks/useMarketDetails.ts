@@ -197,11 +197,11 @@ const normalizeMarketTags = (raw: unknown): NormalizedMarketTag[] => {
     .filter((tag): tag is NormalizedMarketTag => tag !== null);
 };
 
-const normalizeMarketGroupLink = (input: unknown): NormalizedMarketGroupLink | null => {
-  if (!input || typeof input !== 'object') {
+const normalizeMarketGroupLink = (value: unknown): NormalizedMarketGroupLink | null => {
+  if (!value || typeof value !== 'object') {
     return null;
   }
-  const raw = input as RawMarketGroupLink;
+  const raw = value as RawMarketGroupLink;
 
   return {
     id: raw.id ?? raw.ID ?? null,
@@ -246,11 +246,11 @@ const normalizeDescriptionAmendments = (raw: unknown): NormalizedDescriptionAmen
     .filter((amendment): amendment is NormalizedDescriptionAmendment => amendment !== null);
 };
 
-const normalizeFreshness = (input: unknown): NormalizedFreshness | null => {
-  if (!input || typeof input !== 'object') {
+const normalizeFreshness = (value: unknown): NormalizedFreshness | null => {
+  if (!value || typeof value !== 'object') {
     return null;
   }
-  const raw = input as Loose<Freshness>;
+  const raw = value as Loose<Freshness>;
 
   return {
     generatedAt: raw.generatedAt ?? raw.GeneratedAt ?? null,
@@ -324,11 +324,11 @@ const normalizeCreator = (raw: unknown, fallbackUsername: string | null | undefi
   };
 };
 
-const normalizeMarketDetails = (input: unknown): NormalizedMarketDetails | null => {
-  if (!input || typeof input !== 'object') {
+const normalizeMarketDetails = (value: unknown): NormalizedMarketDetails | null => {
+  if (!value || typeof value !== 'object') {
     return null;
   }
-  const raw = input as RawMarketDetails;
+  const raw = value as RawMarketDetails;
 
   const normalizedMarket = normalizeMarket(raw.market ?? raw.Market);
   const normalizedCreator = normalizeCreator(raw.creator ?? raw.Creator, normalizedMarket.creatorUsername);
