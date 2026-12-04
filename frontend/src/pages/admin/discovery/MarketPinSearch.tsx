@@ -7,7 +7,11 @@ import type { EditorPin } from './layoutModel';
 export const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }: { pin: EditorPin; onSelect: (marketId: number) => void; tagSlug?: string }) => {
   const [query, setQuery] = useState('');
   const marketId = Number(pin.marketId);
-  const { selectedTitle, selectedDescriptor, loadingSelectedTitle } = useSelectedPinMarket(marketId);
+  const selected = useSelectedPinMarket(marketId);
+  // A picked result names itself while its details load.
+  const [picked, setPicked] = useState<{ id: number; descriptor: string } | null>(null);
+  const { selectedTitle, loadingSelectedTitle } = selected;
+  const selectedDescriptor = loadingSelectedTitle && picked?.id === marketId ? picked.descriptor : selected.selectedDescriptor;
   const { results, searching, searchError } = usePinSearch(query, tagSlug);
 
   return (
@@ -44,6 +48,7 @@ export const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }: { pin: EditorPi
                 key={id}
                 type="button"
                 onClick={() => {
+                  setPicked({ id, descriptor: marketOverviewDescriptor(overview) });
                   onSelect(id);
                   setQuery('');
                 }}
