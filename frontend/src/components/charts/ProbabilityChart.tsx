@@ -88,7 +88,7 @@ const ProbabilityChart = ({ series = [], height = 320, accent = 'rgb(var(--yes))
       <div style={{ height }} role='img' aria-label={`${label}: ${series.map((s) => `${s.label} ${Math.round((s.history[s.history.length - 1]?.p ?? 0) * 100)}%`).join(', ')}`}>
         <ResponsiveContainer>
           {single ? (
-            <AreaChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+            <AreaChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={gid} x1='0' x2='0' y1='0' y2='1'>
                   <stop offset='0%' stopColor={accent} stopOpacity={0.25} />
@@ -101,7 +101,7 @@ const ProbabilityChart = ({ series = [], height = 320, accent = 'rgb(var(--yes))
               <Area type='stepAfter' dataKey='s0' stroke={accent} strokeWidth={2.25} fill={`url(#${gid})`} isAnimationActive={false} />
             </AreaChart>
           ) : (
-            <LineChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+            <LineChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
               <XAxis dataKey='t' type='number' scale='time' domain={['dataMin', 'dataMax']} tickFormatter={fmtX} tick={axisTick} axisLine={false} tickLine={false} minTickGap={48} />
               <YAxis orientation='right' domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={(v) => `${v * 100}%`} tick={axisTick} axisLine={false} tickLine={false} width={44} />
               <Tooltip content={<ChartTip series={series} />} cursor={{ stroke: 'rgb(var(--border-strong))', strokeDasharray: '3 3' }} />

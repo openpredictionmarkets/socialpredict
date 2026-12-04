@@ -171,7 +171,7 @@ export default function GroupedMarketChart({ answers = [], title = 'Chance over 
       </div>
       <div aria-hidden='true' style={{ height: 260 }} className='-mx-1'>
         <ResponsiveContainer width='100%' height='100%'>
-          <LineChart data={rows} margin={{ top: 6, right: 0, bottom: 0, left: 4 }}>
+          <LineChart accessibilityLayer={false} data={rows} margin={{ top: 6, right: 0, bottom: 0, left: 4 }}>
             <CartesianGrid vertical={false} stroke={colors.grid} />
             <XAxis
               dataKey='t'

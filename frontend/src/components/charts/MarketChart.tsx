@@ -176,7 +176,7 @@ const MarketChart = ({
       )}
       <div aria-hidden='true' style={{ height: chartHeight }} className='-mx-1'>
         <ResponsiveContainer width='100%' height='100%'>
-          <AreaChart data={points} margin={{ top: 6, right: 0, bottom: 0, left: 4 }}>
+          <AreaChart accessibilityLayer={false} data={points} margin={{ top: 6, right: 0, bottom: 0, left: 4 }}>
             {!compact && <CartesianGrid vertical={false} stroke={colors.grid} />}
             <XAxis
               dataKey='t'
