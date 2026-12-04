@@ -21,7 +21,7 @@
     "react-router-dom": "^5.3.0",
     "recharts": "^2.15.4",
     "rollup": ">=4.69.3",
-    "vite-plugin-commonjs": "^0.10.3",
+    "vite-plugin-commonjs": "^0.10.4",
     "web-vitals": "^2.1.4"
   },
   "engines": {
