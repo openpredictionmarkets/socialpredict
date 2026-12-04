@@ -77,8 +77,7 @@ All bootstrapped users receive password `password` and `must_change_password=fal
 
 ### Updating after a pull
 
-- Run `./SocialPredict down`, then `./SocialPredict up`.
-- The frontend container runs `npm ci` on start whenever `frontend/package-lock.json` has changed since its last install, so new frontend dependencies need no image rebuild.
+- Run `docker restart socialpredict-frontend-container`. If `frontend/package-lock.json` has changed, the container runs `npm ci` before it starts Vite, so new frontend dependencies need no image rebuild.
 
 ### Development Tools and Troubleshooting
 

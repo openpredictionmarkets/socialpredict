@@ -8,7 +8,7 @@ The SocialPredict web app: React 19 and TypeScript, built with Vite.
 
 Follow [README/LOCAL_SETUP.md](../README/LOCAL_SETUP.md): `./SocialPredict install` (choose Development), then `./SocialPredict up`. The frontend runs the Vite dev server with hot reload at `http://localhost:5173` (`FRONTEND_PORT` in `.env`), with `frontend/` mounted into the container.
 
-Dependencies live in the `socialpredict_dev_node_modules` Docker volume, not in `frontend/node_modules`. When `package-lock.json` changes (after a pull or a dependency update), the container runs `npm ci` on its next start, so `./SocialPredict down` followed by `./SocialPredict up` picks up new packages. No image rebuild is needed.
+Dependencies live in the `socialpredict_dev_node_modules` Docker volume, not in `frontend/node_modules`. When `package-lock.json` no longer matches that volume (after a pull or a dependency update), the container runs `npm ci` as it starts, so `docker restart socialpredict-frontend-container` picks up new packages without an image rebuild.
 
 To run frontend commands, use the container:
 
