@@ -57,6 +57,8 @@ services:
     volumes:
       - ../frontend:/app
       - socialpredict_dev_node_modules:/app/node_modules
+      # Mounted so an image built before an entrypoint change still runs the current one.
+      - ../docker/frontend/entrypoint.dev.sh:/entrypoint.sh:ro
     ports:
       - "${FRONTEND_PORT}:5173"
     depends_on:

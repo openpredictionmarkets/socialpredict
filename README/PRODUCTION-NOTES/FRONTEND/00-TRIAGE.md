@@ -101,11 +101,11 @@ This update does not mean the frontend platform work is complete. It means the b
 As of this triage pass, the frontend is a Vite React app under `frontend/` with:
 
 - React 18, Vite, Tailwind, React Router v5, charting libraries, and `react-error-boundary` in [package.json](../../../frontend/package.json).
-- App-level routing and auth context in [App.jsx](../../../frontend/src/App.jsx), [AppRoutes.jsx](../../../frontend/src/helpers/AppRoutes.jsx), and [AuthContent.jsx](../../../frontend/src/helpers/AuthContent.jsx).
-- A global error boundary in [App.jsx](../../../frontend/src/App.jsx) with user-safe production copy and development-only diagnostic details.
-- Persistent auth state still uses browser storage, but login/logout and stored auth state now go through [authStorage.js](../../../frontend/src/api/authStorage.js).
-- API transport and envelope handling now have a first preferred path in [httpClient.js](../../../frontend/src/api/httpClient.js), while direct `fetch(API_URL...)` call sites and duplicated `unwrapApiResponse` functions remain in several market, profile, stats, and trading surfaces.
-- One visible frontend test file, [useDocumentMeta.test.jsx](../../../frontend/src/test/useDocumentMeta.test.jsx), but [package.json](../../../frontend/package.json) has no `test` script and does not declare `vitest` or `jsdom`.
+- App-level routing and auth context in [App.tsx](../../../frontend/src/App.tsx), [AppRoutes.tsx](../../../frontend/src/helpers/AppRoutes.tsx), and [AuthContent.tsx](../../../frontend/src/helpers/AuthContent.tsx).
+- A global error boundary in [App.tsx](../../../frontend/src/App.tsx) with user-safe production copy and development-only diagnostic details.
+- Persistent auth state still uses browser storage, but login/logout and stored auth state now go through [authStorage.ts](../../../frontend/src/api/authStorage.ts).
+- API transport and envelope handling now have a first preferred path in [httpClient.ts](../../../frontend/src/api/httpClient.ts), while direct `fetch(API_URL...)` call sites and duplicated `unwrapApiResponse` functions remain in several market, profile, stats, and trading surfaces.
+- One visible frontend test file, [useDocumentMeta.test.ts](../../../frontend/src/test/useDocumentMeta.test.ts), but [package.json](../../../frontend/package.json) has no `test` script and does not declare `vitest` or `jsdom`.
 - Backend and Docker workflows exist, and [frontend.yml](../../../.github/workflows/frontend.yml) now adds a dedicated frontend PR install/build check with a non-blocking build-size report.
 - The current production build report is roughly `1201 kB` raw and `326 kB` gzip, with the main JavaScript chunk roughly `1101 kB` raw and `254 kB` gzip.
 - No current service worker, i18n runtime, product analytics runtime, browser APM client, or PWA installation surface in `frontend/src`.
