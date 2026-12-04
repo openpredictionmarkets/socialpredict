@@ -1,8 +1,8 @@
 import { apiRequest, authenticatedApiRequest } from './httpClient';
 import type { AdminMarketTag, AdminMarketTagsResponse, MarketTagsResponse } from './types';
 
-// The admin form's fields; the backend validates them.
-export type MarketTagInput = Partial<Pick<AdminMarketTag, 'slug' | 'displayName' | 'description' | 'colorKey' | 'sortOrder' | 'isActive'>>;
+// The admin form's fields; the backend validates them. Deactivating a tag also needs confirmDeactivate.
+export type MarketTagInput = Partial<Pick<AdminMarketTag, 'slug' | 'displayName' | 'description' | 'colorKey' | 'sortOrder' | 'isActive'>> & { confirmDeactivate?: boolean };
 
 const tagReasonMessages = {
   AUTHORIZATION_DENIED: 'Only admins can manage market tags.',

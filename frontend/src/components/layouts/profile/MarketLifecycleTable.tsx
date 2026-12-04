@@ -15,7 +15,7 @@ interface MarketLifecycleTableProps {
   emptyMessage?: ReactNode;
   showCreator?: boolean;
   showSteward?: boolean;
-  actions?: (market: LifecycleRow) => ReactNode;
+  actions?: ((market: LifecycleRow) => ReactNode) | null;
 }
 
 const formatDate = (value: string | undefined) => {
