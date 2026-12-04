@@ -211,7 +211,8 @@ export interface MarketDetails {
   numUsers: number;
   totalVolume: number;
   marketDust: number;
-  descriptionAmendments: MarketDescriptionAmendment[];
+  // A nil Go slice: the discovery read model's pinned details send null.
+  descriptionAmendments: MarketDescriptionAmendment[] | null;
 }
 
 // GET /v0/read/markets/:id/summary (enveloped): the details plus read-model freshness, without amendments.
@@ -607,4 +608,276 @@ export interface AdminUsersResponse {
   total: number;
   limit: number;
   offset: number;
+}
+
+// --- Market and group activity (enveloped, paged with limit/offset) ------------------------------
+
+export interface MarketBet {
+  username: string;
+  outcome: Outcome;
+  amount: number;
+  probability: number;
+  placedAt: string;
+}
+
+export interface MarketPosition {
+  username: string;
+  marketId: number;
+  yesSharesOwned: number;
+  noSharesOwned: number;
+  value: number;
+  totalSpent: number;
+  totalSpentInPlay: number;
+  isResolved: boolean;
+  resolutionResult: string;
+}
+
+export interface MarketPositionsResponse {
+  positions: MarketPosition[];
+  freshness?: Freshness;
+}
+
+export interface LeaderboardRow {
+  username: string;
+  profit: number;
+  currentValue: number;
+  totalSpent: number;
+  position: string;
+  yesSharesOwned: number;
+  noSharesOwned: number;
+  rank: number;
+}
+
+export interface MarketLeaderboardResponse {
+  marketId: number;
+  leaderboard: LeaderboardRow[];
+  total: number;
+  freshness?: Freshness;
+}
+
+export interface MarketGroupBet extends MarketBet {
+  answerMarketId: number;
+  answerLabel: string;
+  displayOrder: number;
+}
+
+export interface MarketGroupBetsResponse {
+  groupId: number;
+  bets: MarketGroupBet[];
+  total: number;
+  freshness?: Freshness;
+}
+
+export interface MarketGroupPositionAnswer {
+  answerMarketId: number;
+  answerLabel: string;
+  displayOrder: number;
+  marketId: number;
+  yesSharesOwned: number;
+  noSharesOwned: number;
+  value: number;
+  totalSpent: number;
+  totalSpentInPlay: number;
+  isResolved: boolean;
+  resolutionResult: string;
+}
+
+export interface MarketGroupPosition {
+  username: string;
+  yesSharesOwned: number;
+  noSharesOwned: number;
+  value: number;
+  totalSpent: number;
+  totalSpentInPlay: number;
+  answers: MarketGroupPositionAnswer[];
+}
+
+export interface MarketGroupPositionsResponse {
+  groupId: number;
+  positions: MarketGroupPosition[];
+  total: number;
+  freshness?: Freshness;
+}
+
+export interface MarketGroupLeaderboardAnswer {
+  answerMarketId: number;
+  answerLabel: string;
+  displayOrder: number;
+  profit: number;
+  currentValue: number;
+  totalSpent: number;
+  position: string;
+  yesSharesOwned: number;
+  noSharesOwned: number;
+}
+
+export interface MarketGroupLeaderboardRow extends LeaderboardRow {
+  answers: MarketGroupLeaderboardAnswer[];
+}
+
+export interface MarketGroupLeaderboardResponse {
+  groupId: number;
+  leaderboard: MarketGroupLeaderboardRow[];
+  total: number;
+  freshness?: Freshness;
+}
+
+// GET /v0/marketprojection/:id/:amount/:outcome/ (bare).
+export interface ProbabilityProjection {
+  marketId: number;
+  currentProbability: number;
+  projectedProbability: number;
+  amount: number;
+  outcome: Outcome;
+}
+
+// GET /v0/users/:username/owned-markets (enveloped).
+export interface OwnedMarketsResponse {
+  markets: Market[];
+  total: number;
+}
+
+// --- Market discovery (CMS layouts and the read model) -------------------------------------------
+
+export interface DiscoveryPin {
+  id?: number;
+  pinType: string;
+  marketId?: number;
+  targetPageSlug?: string;
+  label?: string;
+  sortOrder: number;
+}
+
+export interface DiscoveryLayout {
+  slug: string;
+  title: string;
+  description: string;
+  pageType: string;
+  primaryTagSlug: string;
+  searchScope: string;
+  featuredTopicsEnabled: boolean;
+  featuredMarketsEnabled: boolean;
+  defaultRecommendationLimit: number;
+  curatedRecommendationLimit: number;
+  recommendationLimit: number;
+  version: number;
+  updatedAt?: string;
+  pins: DiscoveryPin[];
+}
+
+export interface PinnedMarket {
+  pin: DiscoveryPin;
+  details: MarketDetails;
+  groupDetails?: MarketGroupDetails;
+}
+
+export interface MarketDiscoveryReadModel {
+  layout: DiscoveryLayout;
+  topicNav?: DiscoveryLayout;
+  markets: MarketOverview[];
+  pinnedMarkets: PinnedMarket[];
+  total: number;
+  freshness: Freshness;
+}
+
+// --- CMS content ---------------------------------------------------------------------------------
+
+export interface HomeContent {
+  title: string;
+  format: string; // 'markdown' or 'html'
+  markdown: string;
+  html: string;
+  version: number;
+  updatedAt: string;
+}
+
+export interface SocialShareSettings {
+  siteName: string;
+  defaultDescription: string;
+  defaultImageUrl: string;
+  imageEnabled: boolean;
+  imageAlt: string;
+  version: number;
+  updatedAt: string;
+}
+
+export interface ReportingVisibility {
+  systemMetricsPublic: boolean;
+  globalLeaderboardPublic: boolean;
+  version: number;
+  updatedAt: string;
+}
+
+// --- Stats and reporting -------------------------------------------------------------------------
+
+export interface Stats {
+  financialStats: {
+    totalMoney: number;
+    totalDebtExtended: number;
+    totalDebtUtilized: number;
+    totalFeesCollected: number;
+    totalBonusesPaid: number;
+    outstandingPayouts: number;
+    totalMoneyInCirculation: number;
+  };
+  setupConfiguration: {
+    initialMarketProbability: number;
+    initialMarketSubsidization: number;
+    initialMarketYes: number;
+    initialMarketNo: number;
+    createMarketCost: number;
+    traderBonus: number;
+    groupAddAnswerCost: number;
+    groupSoftAnswerThreshold: number;
+    groupHardAnswerSafetyCap: number;
+    initialAccountBalance: number;
+    maximumDebtAllowed: number;
+    minimumBet: number;
+    maxDustPerSale: number;
+    initialBetFee: number;
+    buySharesFee: number;
+    sellSharesFee: number;
+  };
+}
+
+export interface GlobalLeaderboardEntry {
+  username: string;
+  totalProfit: number;
+  totalCurrentValue: number;
+  totalSpent: number;
+  activeMarkets: number;
+  resolvedMarkets: number;
+  earliestBet: string;
+  rank: number;
+}
+
+export interface GlobalLeaderboard {
+  entries: GlobalLeaderboardEntry[];
+  freshness?: Freshness;
+}
+
+export interface Metric<V = number> {
+  value: V;
+  formula?: string;
+  explanation: string;
+}
+
+export interface SystemMetrics {
+  moneyCreated: {
+    userDebtCapacity: Metric;
+    numUsers: Metric;
+  };
+  moneyUtilized: {
+    unusedDebt: Metric;
+    activeBetVolume: Metric;
+    marketCreationFees: Metric;
+    participationFees: Metric;
+    bonusesPaid: Metric;
+    totalUtilized: Metric;
+  };
+  verification: {
+    balanced: Metric<boolean>;
+    surplus: Metric;
+  };
+  freshness?: Freshness;
 }
