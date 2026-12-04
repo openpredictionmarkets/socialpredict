@@ -7,8 +7,42 @@ import { getMarketDetails, searchMarkets } from '../../api/marketsApi';
 import { listAdminMarketTags } from '../../api/marketTagsApi';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
 import { InlineAlert } from '../../components/trade/TradeFields';
+import type { ReactNode } from 'react';
+import type { QueryFunctionContext } from '@tanstack/react-query';
+import type { AdminMarketTag, DiscoveryLayout, DiscoveryPin, MarketDetails, MarketOverview } from '../../api/types';
 
-const layoutModes = {
+type ModeKey = 'top' | 'secondary';
+
+interface LayoutMode {
+  slug: string;
+  label: string;
+  route: string;
+  purpose: string;
+  pageType: string;
+  fixedBlocks: string[];
+}
+
+// A pin being edited: a new market pin holds an empty marketId until a market is picked.
+type EditorPin = Omit<DiscoveryPin, 'marketId'> & { marketId?: number | string };
+type PageState = Omit<DiscoveryLayout, 'pins' | 'updatedAt'> & { pins: EditorPin[] };
+
+interface TagOption {
+  slug: string;
+  displayName?: string;
+  isActive?: boolean;
+}
+
+// A search row; the top-level id and title are read as fallbacks, though search rows don't send them.
+type PinOverview = MarketOverview & { questionTitle?: string; id?: number; marketId?: number };
+
+interface ToggleCardProps {
+  title: ReactNode;
+  description: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+const layoutModes: Record<ModeKey, LayoutMode> = {
   top: {
     slug: 'markets',
     label: 'Market page layout (TOP)',
@@ -40,7 +74,7 @@ const persistedTables = [
   'market_discovery_pins',
 ];
 
-const defaultPageState = {
+const defaultPageState: PageState = {
   slug: 'markets',
   title: 'Markets',
   description: 'Browse and search prediction markets.',
@@ -56,9 +90,9 @@ const defaultPageState = {
   pins: [],
 };
 
-const sortBySortOrder = (items = []) => [...items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
+const sortBySortOrder = <T extends { sortOrder?: number }>(items: T[] = []) => [...items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0));
 
-const normalizePage = (page = {}, modeKey = 'top') => {
+const normalizePage = (page: Partial<DiscoveryLayout> = {}, modeKey: ModeKey = 'top'): PageState => {
   const mode = layoutModes[modeKey];
   const hasCuratedBlocks = !!(page.featuredTopicsEnabled || page.featuredMarketsEnabled);
   const defaultRecommendationLimit = Number(page.defaultRecommendationLimit || 20);
@@ -82,9 +116,9 @@ const normalizePage = (page = {}, modeKey = 'top') => {
   };
 };
 
-const nextSortOrder = (items = []) => items.reduce((max, item) => Math.max(max, Number(item.sortOrder || 0)), 0) + 1;
+const nextSortOrder = (items: Array<{ sortOrder?: number }> = []) => items.reduce((max, item) => Math.max(max, Number(item.sortOrder || 0)), 0) + 1;
 
-const ToggleCard = ({ title, description, checked, onChange }) => (
+const ToggleCard = ({ title, description, checked, onChange }: ToggleCardProps) => (
   <label className={`flex cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors duration-fast ${
     checked
       ? 'border-fg bg-surface-2'
@@ -103,13 +137,13 @@ const ToggleCard = ({ title, description, checked, onChange }) => (
   </label>
 );
 
-const Pill = ({ children }) => (
+const Pill = ({ children }: { children?: ReactNode }) => (
   <span className='inline-flex max-w-full items-center rounded-sm bg-surface-3 px-2 py-0.5 font-mono text-caption text-fg-secondary wrap-anywhere'>
     {children}
   </span>
 );
 
-const Field = ({ label, children, className = '' }) => (
+const Field = ({ label, children, className = '' }: { label: ReactNode; children?: ReactNode; className?: string }) => (
   <label className={`grid min-w-0 gap-1.5 text-body-sm font-medium text-fg ${className}`}>
     {label}
     {children}
@@ -118,9 +152,9 @@ const Field = ({ label, children, className = '' }) => (
 
 const textInputClass = 'input min-w-0 font-normal';
 
-const tagOptionLabel = (tag) => `${tag.displayName || tag.slug} (${tag.slug})`;
+const tagOptionLabel = (tag: TagOption) => `${tag.displayName || tag.slug} (${tag.slug})`;
 
-const tagOptionsWithCurrent = (tags, currentSlug) => {
+const tagOptionsWithCurrent = (tags: TagOption[], currentSlug: string | undefined): TagOption[] => {
   const normalizedCurrent = String(currentSlug || '').trim();
   if (!normalizedCurrent || tags.some((tag) => tag.slug === normalizedCurrent)) {
     return tags;
@@ -136,18 +170,18 @@ const tagOptionsWithCurrent = (tags, currentSlug) => {
   ];
 };
 
-const marketOverviewTitle = (overview) => (
+const marketOverviewTitle = (overview: PinOverview) => (
   overview?.market?.marketGroup?.questionTitle
   || overview?.market?.questionTitle
   || overview?.questionTitle
   || `Market #${overview?.market?.id || overview?.id || 'unknown'}`
 );
 
-const marketOverviewId = (overview) => overview?.market?.id || overview?.id || overview?.marketId || 0;
+const marketOverviewId = (overview: PinOverview) => overview?.market?.id || overview?.id || overview?.marketId || 0;
 
-const marketOverviewGroup = (overview) => overview?.market?.marketGroup || null;
+const marketOverviewGroup = (overview: PinOverview) => overview?.market?.marketGroup || null;
 
-const marketOverviewDescriptor = (overview) => {
+const marketOverviewDescriptor = (overview: PinOverview) => {
   const group = marketOverviewGroup(overview);
   const id = marketOverviewId(overview);
   if (group?.id) {
@@ -157,9 +191,9 @@ const marketOverviewDescriptor = (overview) => {
   return `Active market #${id}`;
 };
 
-const uniqueMarketPinResults = (overviews = []) => {
-  const seen = new Set();
-  const results = [];
+const uniqueMarketPinResults = (overviews: PinOverview[] = []) => {
+  const seen = new Set<string>();
+  const results: PinOverview[] = [];
   overviews.forEach((overview) => {
     const group = marketOverviewGroup(overview);
     const id = marketOverviewId(overview);
@@ -173,13 +207,13 @@ const uniqueMarketPinResults = (overviews = []) => {
   return results;
 };
 
-const marketDetailsSelectedTitle = (details, marketId) => (
+const marketDetailsSelectedTitle = (details: MarketDetails, marketId: number) => (
   details?.market?.marketGroup?.questionTitle
   || details?.market?.questionTitle
   || `Market #${marketId}`
 );
 
-const marketDetailsSelectedDescriptor = (details, marketId) => {
+const marketDetailsSelectedDescriptor = (details: MarketDetails, marketId: number) => {
   const group = details?.market?.marketGroup;
   if (group?.id) {
     const answerCount = Number(group.answerCount || 0);
@@ -188,9 +222,9 @@ const marketDetailsSelectedDescriptor = (details, marketId) => {
   return `Market #${marketId}`;
 };
 
-const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }) => {
+const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }: { pin: EditorPin; onSelect: (marketId: number) => void; tagSlug?: string }) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
+  const [results, setResults] = useState<PinOverview[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [selectedTitle, setSelectedTitle] = useState('');
@@ -251,7 +285,7 @@ const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }) => {
         }
       } catch (err) {
         if (!ignore) {
-          setSearchError(err.message || 'Unable to search active markets.');
+          setSearchError((err as Error).message || 'Unable to search active markets.');
           setResults([]);
         }
       } finally {
@@ -325,7 +359,7 @@ const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }) => {
   );
 };
 
-const LayoutPreview = ({ mode, state }) => {
+const LayoutPreview = ({ mode, state }: { mode: LayoutMode; state: PageState }) => {
   const hasCuratedBlocks = state.featuredTopicsEnabled || state.featuredMarketsEnabled;
   const recommendationLimit = hasCuratedBlocks
     ? state.curatedRecommendationLimit
@@ -372,16 +406,16 @@ const LayoutPreview = ({ mode, state }) => {
   );
 };
 
-const NO_TAGS = [];
+const NO_TAGS: AdminMarketTag[] = [];
 
-const editorPageQuery = (slug) => ({
+const editorPageQuery = (slug: string) => ({
   queryKey: queryKeys.admin('editor', 'market-discovery', slug),
-  queryFn: ({ signal }) => getJson(`/v0/content/market-discovery/${slug}`, { signal, fallbackMessage: 'Failed to load market discovery layout.' }),
+  queryFn: ({ signal }: QueryFunctionContext) => getJson<DiscoveryLayout>(`/v0/content/market-discovery/${slug}`, { signal, fallbackMessage: 'Failed to load market discovery layout.' }),
   staleTime: 0,
   gcTime: 0,
 });
 
-const secondaryState = (page, slug) => ({
+const secondaryState = (page: Partial<DiscoveryLayout> | undefined, slug: string): PageState => ({
   ...normalizePage(page, 'secondary'),
   slug,
   primaryTagSlug: slug,
@@ -391,10 +425,10 @@ const secondaryState = (page, slug) => ({
 });
 
 function MarketDiscoveryLayoutEditor() {
-  const [selectedMode, setSelectedMode] = useState('top');
+  const [selectedMode, setSelectedMode] = useState<ModeKey>('top');
   const [pickedSecondarySlug, setSelectedSecondarySlug] = useState('');
   const [activeEditorTab, setActiveEditorTab] = useState('layout');
-  const [layoutState, setLayoutState] = useState({
+  const [layoutState, setLayoutState] = useState<Record<ModeKey, PageState>>({
     top: normalizePage({}, 'top'),
     secondary: normalizePage({}, 'secondary'),
   });
@@ -421,14 +455,14 @@ function MarketDiscoveryLayoutEditor() {
   if (!seeded.top && (topQuery.data || topQuery.isError)) {
     setSeeded((current) => ({ ...current, top: true }));
     if (topQuery.data) setLayoutState((current) => ({ ...current, top: normalizePage(topQuery.data, 'top') }));
-    else setError(topQuery.error.message || 'Unable to load market discovery layouts.');
+    else setError(topQuery.error!.message || 'Unable to load market discovery layouts.'); // isError holds here
   }
   if (selectedSecondarySlug && seeded.secondary !== selectedSecondarySlug && (secondaryQuery.data || secondaryQuery.isError)) {
     setSeeded((current) => ({ ...current, secondary: selectedSecondarySlug }));
     if (secondaryQuery.data) {
       setLayoutState((current) => ({ ...current, secondary: secondaryState(secondaryQuery.data, selectedSecondarySlug) }));
     } else {
-      setError(secondaryQuery.error.message || 'Unable to load topic page layout.');
+      setError(secondaryQuery.error!.message || 'Unable to load topic page layout.'); // isError holds here
     }
   }
   if (!seeded.tagsError && tagsQuery.isError) {
@@ -491,14 +525,14 @@ function MarketDiscoveryLayoutEditor() {
     }
   }, [activeEditorTab, editorTabs]);
 
-  const replaceSelectedState = (saved) => {
+  const replaceSelectedState = (saved: DiscoveryLayout) => {
     setLayoutState((current) => ({
       ...current,
       [selectedMode]: selectedMode === 'secondary' ? secondaryState(saved, selectedSecondarySlug) : normalizePage(saved, selectedMode),
     }));
   };
 
-  const updateState = (updates) => {
+  const updateState = (updates: Partial<PageState>) => {
     setLayoutState((current) => ({
       ...current,
       [selectedMode]: {
@@ -508,7 +542,7 @@ function MarketDiscoveryLayoutEditor() {
     }));
   };
 
-  const updatePin = (index, updates) => {
+  const updatePin = (index: number, updates: Partial<EditorPin>) => {
     updateState({
       pins: state.pins.map((pin, currentIndex) => (
         currentIndex === index ? { ...pin, ...updates } : pin
@@ -527,7 +561,7 @@ function MarketDiscoveryLayoutEditor() {
     setMessage('');
     setError('');
     try {
-      const saved = await authenticatedApiRequest(`/v0/admin/content/market-discovery/${selectedPageSlug}`, {
+      const saved = await authenticatedApiRequest<DiscoveryLayout>(`/v0/admin/content/market-discovery/${selectedPageSlug}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -544,7 +578,7 @@ function MarketDiscoveryLayoutEditor() {
       afterSave();
       setMessage(`${selectedPageLabel} saved.`);
     } catch (err) {
-      setError(err.message || 'Unable to save market discovery layout.');
+      setError((err as Error).message || 'Unable to save market discovery layout.');
     } finally {
       setSaving(false);
     }
@@ -558,7 +592,7 @@ function MarketDiscoveryLayoutEditor() {
       const pins = selectedMode === 'secondary'
         ? state.pins.filter((pin) => pin.pinType === 'market')
         : state.pins;
-      const saved = await authenticatedApiRequest(`/v0/admin/content/market-discovery/${selectedPageSlug}/pins`, {
+      const saved = await authenticatedApiRequest<DiscoveryLayout>(`/v0/admin/content/market-discovery/${selectedPageSlug}/pins`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pins }),
@@ -568,13 +602,13 @@ function MarketDiscoveryLayoutEditor() {
       afterSave();
       setMessage(`${selectedPageLabel} pins saved.`);
     } catch (err) {
-      setError(err.message || 'Unable to save discovery pins.');
+      setError((err as Error).message || 'Unable to save discovery pins.');
     } finally {
       setSavingPins(false);
     }
   };
 
-  const addPin = (pinType) => {
+  const addPin = (pinType: string) => {
     updateState({
       pins: [
         ...state.pins,
@@ -589,7 +623,7 @@ function MarketDiscoveryLayoutEditor() {
     });
   };
 
-  const removePin = (index) => {
+  const removePin = (index: number) => {
     updateState({ pins: state.pins.filter((_, currentIndex) => currentIndex !== index) });
   };
 
@@ -611,7 +645,8 @@ function MarketDiscoveryLayoutEditor() {
             <div className="panel p-4">
               <h4 className="text-body-sm font-semibold text-fg">Layout type</h4>
               <div className="mt-3 grid gap-2">
-                {Object.entries(layoutModes).map(([key, item]) => (
+                {// Object.entries widens the keys to string; they are the layoutModes keys.
+                (Object.entries(layoutModes) as Array<[ModeKey, LayoutMode]>).map(([key, item]) => (
                   <button
                     key={key}
                     type="button"
