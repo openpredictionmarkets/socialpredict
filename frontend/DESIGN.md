@@ -45,9 +45,6 @@ The look comes from four deliberate choices. Everything else stays quiet.
   - cards nested in cards;
   - multicolored side tabs;
   - status dots that mean nothing.
-- **Anthropic's own guidance** names Inter, Roboto, Open Sans, Lato and system fonts as generic, and warns against converging on picks like Space Grotesk (https://claude.com/resources/articles/improving-frontend-design-through-skills).
-  - A later revision of the skill reportedly also flags these as defaults rather than choices (https://dev.to/kenimo49/anthropic-rewrote-frontend-design-skill-3-ai-design-cliches-named-with-hex-codes-22m4): a near-black background with one bright acid-green or vermilion accent, a cream `#F4F1EA` background with a terracotta accent, and hairline broadsheet layouts.
-  - The same revision advises one real aesthetic risk with everything else restrained.
 
 ### 1.2 Banned and replacement rules (enforced in code review)
 
