@@ -329,6 +329,20 @@ export interface SellQuote {
 }
 
 // GET /v0/userposition/:id (enveloped). The core fields keep the Go struct's capitalised names.
+// The `details` of a failed sale projection (the sell and sell-quote endpoints).
+export interface SaleProjectionDetails {
+  outcome: string;
+  requestedCredits: number;
+  positionValue: number;
+  positionOutcomeShares: number;
+  nominalUnlockedValue: number;
+  nominalUnlockedOutcomeShares: number;
+  projectedPositionValue: number;
+  projectedOutcomeShares: number;
+  executableSaleValue: number;
+  hint: string;
+}
+
 export interface UserPosition {
   Username: string;
   MarketID: number;
