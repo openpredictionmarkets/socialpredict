@@ -1,95 +1,14 @@
-import { useEffect, useState } from 'react';
-import { getMarketDetails, searchMarkets } from '../../../api/marketsApi';
+import { useState } from 'react';
 import { Field, textInputClass } from './EditorKit';
-import {
-  marketDetailsSelectedDescriptor,
-  marketDetailsSelectedTitle,
-  marketOverviewDescriptor,
-  marketOverviewId,
-  marketOverviewTitle,
-  uniqueMarketPinResults,
-} from './pinOverview';
+import { marketOverviewDescriptor, marketOverviewId, marketOverviewTitle } from './pinOverview';
+import { usePinSearch, useSelectedPinMarket } from './usePinSearch';
 import type { EditorPin } from './layoutModel';
-import type { PinOverview } from './pinOverview';
 
 export const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }: { pin: EditorPin; onSelect: (marketId: number) => void; tagSlug?: string }) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<PinOverview[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
-  const [selectedTitle, setSelectedTitle] = useState('');
-  const [selectedDescriptor, setSelectedDescriptor] = useState('');
-  const [loadingSelectedTitle, setLoadingSelectedTitle] = useState(false);
-
-  useEffect(() => {
-    const marketId = Number(pin.marketId);
-    if (!marketId) {
-      setSelectedTitle('');
-      setSelectedDescriptor('');
-      setLoadingSelectedTitle(false);
-      return undefined;
-    }
-
-    let ignore = false;
-    setLoadingSelectedTitle(true);
-    getMarketDetails(marketId)
-      .then((details) => {
-        if (!ignore) {
-          setSelectedTitle(marketDetailsSelectedTitle(details, marketId));
-          setSelectedDescriptor(marketDetailsSelectedDescriptor(details, marketId));
-        }
-      })
-      .catch(() => {
-        if (!ignore) {
-          setSelectedTitle(`Market #${marketId}`);
-          setSelectedDescriptor(`Market #${marketId}`);
-        }
-      })
-      .finally(() => {
-        if (!ignore) {
-          setLoadingSelectedTitle(false);
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, [pin.marketId]);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setResults([]);
-      setSearchError('');
-      return undefined;
-    }
-
-    let ignore = false;
-    const timeoutId = setTimeout(async () => {
-      setSearching(true);
-      setSearchError('');
-      try {
-        const response = await searchMarkets(trimmed, 'active', 24, tagSlug ? { tagSlug } : {});
-        if (!ignore) {
-          setResults(uniqueMarketPinResults(response.primaryResults || []).slice(0, 8));
-        }
-      } catch (err) {
-        if (!ignore) {
-          setSearchError((err as Error).message || 'Unable to search active markets.');
-          setResults([]);
-        }
-      } finally {
-        if (!ignore) {
-          setSearching(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      ignore = true;
-      clearTimeout(timeoutId);
-    };
-  }, [query, tagSlug]);
+  const marketId = Number(pin.marketId);
+  const { selectedTitle, selectedDescriptor, loadingSelectedTitle } = useSelectedPinMarket(marketId);
+  const { results, searching, searchError } = usePinSearch(query, tagSlug);
 
   return (
     <div className="grid gap-3">
@@ -125,11 +44,8 @@ export const MarketPinSearch = ({ pin, onSelect, tagSlug = '' }: { pin: EditorPi
                 key={id}
                 type="button"
                 onClick={() => {
-                  setSelectedTitle(marketOverviewTitle(overview));
-                  setSelectedDescriptor(marketOverviewDescriptor(overview));
                   onSelect(id);
                   setQuery('');
-                  setResults([]);
                 }}
                 aria-pressed={Number(pin.marketId) === Number(id)}
                 className={`rounded-md border px-3 py-2 text-left text-body-sm transition-colors duration-fast ${
