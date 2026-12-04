@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateAfterReview, queryKeys } from '../../../../api/queryKeys';
 import { useAuth } from '../../../../helpers/AuthContent';
 import SiteTabs from '../../../tabs/SiteTabs';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -6,7 +8,8 @@ import { listAdminMarketDescriptionAmendments, reviewGroupedMarketDescriptionAme
 import { DescriptionAmendmentCard } from './DescriptionAmendmentCard';
 import { GovernanceAutoApprovalSetting } from './GovernanceAutoApprovalSetting';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
-import { reviewPageSize, withAdminReviewRateLimitRetry } from './reviewUtils';
+import { reviewPageSize } from './reviewUtils';
+import { useReviewList } from './useReviewList';
 import type { AdminMarketDescriptionAmendment } from '../../../../api/types';
 
 const amendmentReviewTabs = [
@@ -24,53 +27,29 @@ const amendmentRowKey = (amendment: AdminMarketDescriptionAmendment) => (
 
 const DescriptionAmendmentStatusQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [amendments, setAmendments] = useState<AdminMarketDescriptionAmendment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [busyAmendmentId, setBusyAmendmentId] = useState<string | null>(null);
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
-  const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(0);
-  const [totalAmendments, setTotalAmendments] = useState(0);
   const canReview = status === 'pending';
 
-  const loadAmendments = async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await withAdminReviewRateLimitRetry(() => listAdminMarketDescriptionAmendments({
-        token,
-        status,
-        query,
-        limit: reviewPageSize,
-        offset: pageNumber * reviewPageSize,
-      }));
-      setAmendments(data.amendments || []);
-      setTotalAmendments(Number(data.total || 0));
-    } catch (err) {
-      setError((err as Error).message || 'Unable to load description amendments.');
-      setAmendments([]);
-      setTotalAmendments(0);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!token) return;
-    const timeoutId = window.setTimeout(() => {
-      loadAmendments({ query: searchQuery, pageNumber: page });
-    }, 300);
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, status, searchQuery, page]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [status, searchQuery]);
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage } = useReviewList({
+    filter: status,
+    queryKey: (params) => queryKeys.reviewQueue('amendments', params),
+    fetchPage: ({ filter, search, page: pageNumber }) => listAdminMarketDescriptionAmendments({
+      token,
+      status: filter,
+      query: search,
+      limit: reviewPageSize,
+      offset: pageNumber * reviewPageSize,
+    }),
+    enabled: Boolean(token),
+  });
+  const amendments = (!query.isError && query.data?.amendments) || [];
+  const totalAmendments = query.isError ? 0 : Number(query.data?.total || 0);
+  const loading = query.isFetching;
+  const error = actionError || (query.isError ? query.error.message || 'Unable to load description amendments.' : '');
 
   const setReason = (amendmentKey: string, reason: string) => {
     setReasonById((current) => ({
@@ -86,7 +65,7 @@ const DescriptionAmendmentStatusQueue = ({ status }: { status: string }) => {
       ? amendment.childAmendments || []
       : [amendment];
     setBusyAmendmentId(key);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       if (amendment.isMarketGroupAmendment) {
@@ -106,9 +85,14 @@ const DescriptionAmendmentStatusQueue = ({ status }: { status: string }) => {
       }
       setReason(key, '');
       setSuccessMessage(`${amendment.isMarketGroupAmendment ? 'Grouped amendment' : `Amendment v${amendment.version}`} ${nextStatus}.`);
-      await loadAmendments({ query: searchQuery, pageNumber: page });
+      // An approved amendment shows on the public market pages; the submitter sees the decision on their profile.
+      await invalidateAfterReview(queryClient, {
+        marketIds: childAmendments.map((child) => child.marketId),
+        groupId: amendment.marketGroup?.id,
+        usernames: [amendment.createdBy],
+      });
     } catch (err) {
-      setError((err as Error).message || 'Unable to review description amendment.');
+      setActionError((err as Error).message || 'Unable to review description amendment.');
     } finally {
       setBusyAmendmentId(null);
     }

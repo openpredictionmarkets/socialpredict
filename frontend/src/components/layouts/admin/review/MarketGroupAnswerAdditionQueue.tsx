@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateAfterReview, queryKeys } from '../../../../api/queryKeys';
 import { useAuth } from '../../../../helpers/AuthContent';
 import SiteTabs from '../../../tabs/SiteTabs';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -6,7 +8,8 @@ import { listAdminMarketGroupAnswerAdditions, reviewMarketGroupAnswerAddition } 
 import { AnswerAdditionApprovalPolicySetting } from './AnswerAdditionApprovalPolicySetting';
 import { AnswerAdditionCard } from './AnswerAdditionCard';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
-import { reviewPageSize, withAdminReviewRateLimitRetry } from './reviewUtils';
+import { reviewPageSize } from './reviewUtils';
+import { useReviewList } from './useReviewList';
 import type { AdminMarketGroupAnswerAddition } from '../../../../api/types';
 
 const answerAdditionReviewTabs = [
@@ -17,53 +20,29 @@ const answerAdditionReviewTabs = [
 
 const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [additions, setAdditions] = useState<AdminMarketGroupAnswerAddition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [busyAdditionId, setBusyAdditionId] = useState<number | null>(null);
   const [reasonById, setReasonById] = useState<Record<string, string>>({});
-  const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(0);
-  const [totalAdditions, setTotalAdditions] = useState(0);
   const canReview = status === 'pending';
 
-  const loadAdditions = async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await withAdminReviewRateLimitRetry(() => listAdminMarketGroupAnswerAdditions({
-        token,
-        status,
-        query,
-        limit: reviewPageSize,
-        offset: pageNumber * reviewPageSize,
-      }));
-      setAdditions(data.additions || []);
-      setTotalAdditions(Number(data.total || 0));
-    } catch (err) {
-      setError((err as Error).message || 'Unable to load grouped answer additions.');
-      setAdditions([]);
-      setTotalAdditions(0);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!token) return;
-    const timeoutId = window.setTimeout(() => {
-      loadAdditions({ query: searchQuery, pageNumber: page });
-    }, 300);
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, status, searchQuery, page]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [status, searchQuery]);
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage } = useReviewList({
+    filter: status,
+    queryKey: (params) => queryKeys.reviewQueue('answers', params),
+    fetchPage: ({ filter, search, page: pageNumber }) => listAdminMarketGroupAnswerAdditions({
+      token,
+      status: filter,
+      query: search,
+      limit: reviewPageSize,
+      offset: pageNumber * reviewPageSize,
+    }),
+    enabled: Boolean(token),
+  });
+  const additions = (!query.isError && query.data?.additions) || [];
+  const totalAdditions = query.isError ? 0 : Number(query.data?.total || 0);
+  const loading = query.isFetching;
+  const error = actionError || (query.isError ? query.error.message || 'Unable to load grouped answer additions.' : '');
 
   const updateReason = (additionId: number, reason: string) => {
     setReasonById((current) => ({
@@ -75,11 +54,11 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) =>
   const reviewAddition = async (addition: AdminMarketGroupAnswerAddition, nextStatus: string) => {
     const reason = String(reasonById[addition.id] || '').trim();
     if (nextStatus === 'rejected' && !reason) {
-      setError('A rejection reason is required.');
+      setActionError('A rejection reason is required.');
       return;
     }
     setBusyAdditionId(addition.id);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       await reviewMarketGroupAnswerAddition({
@@ -91,9 +70,14 @@ const MarketGroupAnswerAdditionStatusQueue = ({ status }: { status: string }) =>
       });
       updateReason(addition.id, '');
       setSuccessMessage(`Answer option "${addition.answerLabel}" ${nextStatus}.`);
-      await loadAdditions({ query: searchQuery, pageNumber: page });
+      // An approved answer is a new child market of the group; the proposer pays for it.
+      await invalidateAfterReview(queryClient, {
+        groupId: addition.groupId,
+        usernames: [addition.proposedBy],
+        feeds: nextStatus === 'approved',
+      });
     } catch (err) {
-      setError((err as Error).message || 'Unable to review grouped answer addition.');
+      setActionError((err as Error).message || 'Unable to review grouped answer addition.');
     } finally {
       setBusyAdditionId(null);
     }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../../../api/queryKeys';
 import { useAuth } from '../../../../helpers/AuthContent';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -8,44 +8,33 @@ import { emptyTagForm, MarketTagForm } from './MarketTagForm';
 import { MarketTagRow } from './MarketTagRow';
 import { ReviewNotices } from './ReviewControls';
 import type { FormEvent } from 'react';
-import type { AdminMarketTag } from '../../../../api/types';
+import type { AdminMarketTag, AdminMarketTagsResponse } from '../../../../api/types';
 import type { MarketTagFormState } from './MarketTagForm';
 
 export const MarketTaxonomyAdmin = () => {
   const { token } = useAuth();
   const queryClient = useQueryClient();
-  // Public pages cache the tag list; editors list active tags.
+  // Public pages cache the tag list; editors list active tags. This page's own list is patched in place.
   const afterTagChange = () => {
     queryClient.invalidateQueries({ queryKey: queryKeys.marketTags() });
-    queryClient.invalidateQueries({ queryKey: queryKeys.admin('market-tags') });
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin('market-tags', 'active') });
   };
-  const [tags, setTags] = useState<AdminMarketTag[]>([]);
+  const tagsKey = queryKeys.admin('market-tags', 'all');
+  const tagsQuery = useQuery({
+    queryKey: tagsKey,
+    queryFn: () => listAdminMarketTags({ token, includeInactive: true }),
+    enabled: Boolean(token),
+    staleTime: 0,
+  });
+  const tags = tagsQuery.data?.tags || [];
+  const setTags = (update: (current: AdminMarketTag[]) => AdminMarketTag[]) =>
+    queryClient.setQueryData<AdminMarketTagsResponse>(tagsKey, (data) => data && { ...data, tags: update(data.tags || []) });
   const [form, setForm] = useState(emptyTagForm);
-  const [loading, setLoading] = useState(true);
   const [busySlug, setBusySlug] = useState('');
-  const [error, setError] = useState('');
+  const [actionError, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
-
-  const loadTags = async () => {
-    if (!token) {
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const result = await listAdminMarketTags({ token, includeInactive: true });
-      setTags(result.tags || []);
-    } catch (err) {
-      setError((err as Error).message || 'Unable to load market tags.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTags();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  const loading = tagsQuery.isPending;
+  const error = actionError || (tagsQuery.isError ? tagsQuery.error.message || 'Unable to load market tags.' : '');
 
   const updateForm = (updates: Partial<MarketTagFormState>) => {
     setForm((current) => ({ ...current, ...updates }));

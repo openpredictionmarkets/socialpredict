@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../../../api/queryKeys';
 import { useAuth } from '../../../../helpers/AuthContent';
 import MarketLifecycleTable from '../../profile/MarketLifecycleTable';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -7,105 +9,55 @@ import { listAdminLifecycleMarkets } from '../../../../api/lifecycleMarketsApi';
 import { listAdminUsers } from '../../../../api/adminUsersApi';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
 import { reviewPageSize, reviewRowKey } from './reviewUtils';
+import { useReviewList } from './useReviewList';
 import { StewardshipActions } from './StewardshipActions';
 import type { LifecycleRow } from '../../profile/MarketLifecycleTable';
-import type { AdminUser, LifecycleMarket, MarketGroupReview } from '../../../../api/types';
+import type { AdminUser, AdminUsersResponse, LifecycleMarket, MarketGroupReview } from '../../../../api/types';
 import type { StewardForm } from './StewardshipActions';
 
 const isActiveModerator = (user: AdminUser | null | undefined) => (
   user?.usertype === 'MODERATOR' && (user.moderatorStatus || 'active') === 'active'
 );
 
+const activeModerators = (data: AdminUsersResponse) => (data.users || []).filter(isActiveModerator);
+
 export const MarketStewardshipQueue = () => {
   const { token } = useAuth();
-  const [markets, setMarkets] = useState<LifecycleMarket[]>([]);
-  const [moderators, setModerators] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [moderatorsLoading, setModeratorsLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [busyMarketId, setBusyMarketId] = useState<string | null>(null);
   const [stewardForms, setStewardForms] = useState<Record<string, StewardForm>>({});
-  const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(0);
-  const [totalMarkets, setTotalMarkets] = useState(0);
 
-  useEffect(() => {
-    setPage(0);
-  }, [searchQuery]);
+  // Under ['admin', 'users'], so promoting or suspending a moderator refreshes this list too.
+  const moderatorsQuery = useQuery({
+    queryKey: queryKeys.adminUsers({ limit: 250 }),
+    queryFn: () => listAdminUsers({ token, limit: 250 }),
+    select: activeModerators,
+    enabled: Boolean(token),
+    staleTime: 0,
+  });
+  const moderators = moderatorsQuery.data || [];
+  const moderatorsLoading = moderatorsQuery.isPending;
 
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-
-    let ignore = false;
-
-    const loadModerators = async () => {
-      setModeratorsLoading(true);
-      try {
-        const usersResult = await listAdminUsers({ token, limit: 250 });
-        if (!ignore) {
-          setModerators((usersResult.users || []).filter(isActiveModerator));
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Unable to load active moderators.');
-        }
-      } finally {
-        if (!ignore) {
-          setModeratorsLoading(false);
-        }
-      }
-    };
-
-    loadModerators();
-
-    return () => {
-      ignore = true;
-    };
-  }, [token]);
-
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-
-    let ignore = false;
-    const timeoutId = window.setTimeout(async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const result = await listAdminLifecycleMarkets({
-          token,
-          status: 'all',
-          query: searchQuery,
-          limit: reviewPageSize,
-          offset: page * reviewPageSize,
-        });
-
-        if (!ignore) {
-          setMarkets(result.markets || []);
-          setTotalMarkets(Number(result.total || 0));
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Unable to load stewardship markets.');
-          setMarkets([]);
-          setTotalMarkets(0);
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    }, 300);
-
-    return () => {
-      ignore = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [token, searchQuery, page]);
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = useReviewList({
+    filter: 'all',
+    queryKey: (params) => queryKeys.reviewQueue('stewardship', params),
+    fetchPage: ({ filter, search, page: pageNumber }) => listAdminLifecycleMarkets({
+      token,
+      status: filter,
+      query: search,
+      limit: reviewPageSize,
+      offset: pageNumber * reviewPageSize,
+    }),
+    enabled: Boolean(token),
+  });
+  const markets = (!query.isError && query.data?.markets) || [];
+  const totalMarkets = query.isError ? 0 : Number(query.data?.total || 0);
+  const loading = query.isFetching;
+  const error = actionError
+    || (query.isError ? query.error.message || 'Unable to load stewardship markets.' : '')
+    || (moderatorsQuery.isError ? moderatorsQuery.error.message || 'Unable to load active moderators.' : '');
 
   const updateStewardForm = (marketKey: string, updates: StewardForm) => {
     setStewardForms((current) => ({
@@ -127,10 +79,12 @@ export const MarketStewardshipQueue = () => {
     };
   };
 
+  const patchRows = (update: (row: LifecycleMarket) => LifecycleMarket) => patch((data) => ({ ...data, markets: (data.markets || []).map(update) }));
+
   const updateMarketInQueues = (updatedMarket: LifecycleMarket | MarketGroupReview, originalMarket: LifecycleRow) => {
     if (originalMarket?.isMarketGroup) {
       const groupID = originalMarket.marketGroup?.id || updatedMarket.id;
-      setMarkets((current) => current.map((market) => (
+      patchRows((market) => (
         market.marketGroup?.id === groupID
           ? {
             ...market,
@@ -141,20 +95,20 @@ export const MarketStewardshipQueue = () => {
             },
           }
           : market
-      )));
+      ));
+      queryClient.invalidateQueries({ queryKey: queryKeys.group(groupID) });
       return;
     }
 
-    setMarkets((current) => current.map((market) => (
-      market.id === updatedMarket.id ? { ...market, ...updatedMarket } : market
-    )));
+    patchRows((market) => (market.id === updatedMarket.id ? { ...market, ...updatedMarket } : market));
+    queryClient.invalidateQueries({ queryKey: queryKeys.market(updatedMarket.id) });
   };
 
   const reassignSteward = async (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     const form = stewardFormFor(market);
     setBusyMarketId(key);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       const updatedMarket = market.isMarketGroup
@@ -181,7 +135,7 @@ export const MarketStewardshipQueue = () => {
       }));
       setSuccessMessage(`${market.isMarketGroup ? 'Market group' : 'Market'} ${updatedMarket.id} steward reassigned to ${updatedMarket.stewardUsername}.`);
     } catch (err) {
-      setError((err as Error).message || 'Unable to reassign market steward.');
+      setActionError((err as Error).message || 'Unable to reassign market steward.');
     } finally {
       setBusyMarketId(null);
     }

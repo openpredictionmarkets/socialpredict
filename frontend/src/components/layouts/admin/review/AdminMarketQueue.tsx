@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { invalidateAfterReview, queryKeys } from '../../../../api/queryKeys';
 import { useAuth } from '../../../../helpers/AuthContent';
 import MarketLifecycleTable from '../../profile/MarketLifecycleTable';
 import LoadingSpinner from '../../../loaders/LoadingSpinner';
@@ -17,93 +19,62 @@ import { MarketTagEditor } from './MarketTagEditor';
 import { marketTagSlugs, reviewMarketTagTargetIds } from './marketTags';
 import { ProposalDecision } from './ProposalDecision';
 import { ReviewNotices, ReviewPaginationControls, ReviewSearchBox } from './ReviewControls';
-import { reviewPageSize, reviewRowKey, withAdminReviewRateLimitRetry } from './reviewUtils';
+import { reviewPageSize, reviewRowKey } from './reviewUtils';
+import { useReviewList } from './useReviewList';
 import type { LifecycleRow } from '../../profile/MarketLifecycleTable';
-import type { AdminMarketTag, LifecycleMarket } from '../../../../api/types';
+import type { LifecycleMarket } from '../../../../api/types';
 
 export const AdminMarketQueue = ({ status }: { status: string }) => {
   const { token } = useAuth();
-  const [markets, setMarkets] = useState<LifecycleMarket[]>([]);
-  const [activeTags, setActiveTags] = useState<AdminMarketTag[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
   const [tagForms, setTagForms] = useState<Record<string, string[]>>({});
   const [busyMarketId, setBusyMarketId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(0);
-  const [totalMarkets, setTotalMarkets] = useState(0);
 
   const tagEditingEnabled = status === 'proposed' || status === 'published';
 
-  const loadMarkets = async ({ query = searchQuery, pageNumber = page }: { query?: string; pageNumber?: number } = {}) => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await withAdminReviewRateLimitRetry(() => listAdminLifecycleMarkets({
-        token,
-        status,
-        query,
-        limit: reviewPageSize,
-        offset: pageNumber * reviewPageSize,
-      }));
-      setMarkets(data.markets || []);
-      setTotalMarkets(Number(data.total || 0));
-    } catch (err) {
-      setError((err as Error).message || 'Unable to load market queue.');
-      setMarkets([]);
-      setTotalMarkets(0);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { query, search: searchQuery, setSearch: setSearchQuery, page, setPage, patch } = useReviewList({
+    filter: status,
+    queryKey: (params) => queryKeys.reviewQueue('markets', params),
+    fetchPage: ({ filter, search, page: pageNumber }) => listAdminLifecycleMarkets({
+      token,
+      status: filter,
+      query: search,
+      limit: reviewPageSize,
+      offset: pageNumber * reviewPageSize,
+    }),
+  });
+  const markets = (!query.isError && query.data?.markets) || [];
+  const totalMarkets = query.isError ? 0 : Number(query.data?.total || 0);
+  const loading = query.isFetching;
 
-  useEffect(() => {
-    setPage(0);
-  }, [status, searchQuery]);
+  // Shared with the CMS layout editor, which lists the same active tags.
+  const tagsQuery = useQuery({
+    queryKey: queryKeys.admin('market-tags', 'active'),
+    queryFn: () => listAdminMarketTags({ token, includeInactive: false }),
+    enabled: Boolean(token) && tagEditingEnabled,
+    staleTime: 0,
+  });
+  const activeTags = tagsQuery.data?.tags || [];
 
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      loadMarkets({ query: searchQuery, pageNumber: page });
-    }, 300);
+  const error = actionError
+    || (query.isError ? query.error.message || 'Unable to load market queue.' : '')
+    || (tagsQuery.isError ? tagsQuery.error.message || 'Unable to load active market tags.' : '');
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, token, searchQuery, page]);
-
-  useEffect(() => {
-    if (!token || !tagEditingEnabled) {
-      return;
-    }
-
-    let ignore = false;
-    const loadActiveTags = async () => {
-      try {
-        const result = await withAdminReviewRateLimitRetry(() => listAdminMarketTags({ token, includeInactive: false }));
-        if (!ignore) {
-          setActiveTags(result.tags || []);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Unable to load active market tags.');
-        }
-      }
-    };
-
-    loadActiveTags();
-
-    return () => {
-      ignore = true;
-    };
-  }, [token, tagEditingEnabled]);
+  // Publishing or rejecting changes the creator's lists and, once published, the public feeds and market pages.
+  const afterDecision = (market: LifecycleRow) => invalidateAfterReview(queryClient, {
+    marketIds: reviewMarketTagTargetIds(market),
+    groupId: market.marketGroup?.id,
+    usernames: [market.creatorUsername],
+    feeds: true,
+  });
 
   const approveMarket = async (market: LifecycleRow) => {
     const key = reviewRowKey(market);
     setBusyMarketId(key);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       if (market?.isMarketGroup) {
@@ -112,9 +83,9 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
       } else {
         await approveProposedMarket({ marketId: market.id, token });
       }
-      await loadMarkets({ query: searchQuery, pageNumber: page });
+      await afterDecision(market);
     } catch (err) {
-      setError((err as Error).message || 'Unable to approve market.');
+      setActionError((err as Error).message || 'Unable to approve market.');
     } finally {
       setBusyMarketId(null);
     }
@@ -124,7 +95,7 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
     const key = reviewRowKey(market);
     const reason = rejectionReasons[key];
     setBusyMarketId(key);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       if (market?.isMarketGroup) {
@@ -134,19 +105,15 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
         await rejectProposedMarket({ marketId: market.id, token, reason });
       }
       setRejectionReasons((current) => ({ ...current, [key]: '' }));
-      await loadMarkets({ query: searchQuery, pageNumber: page });
+      await afterDecision(market);
     } catch (err) {
-      setError((err as Error).message || 'Unable to reject market.');
+      setActionError((err as Error).message || 'Unable to reject market.');
     } finally {
       setBusyMarketId(null);
     }
   };
 
-  const updateMarketInQueue = (updatedMarket: LifecycleMarket) => {
-    setMarkets((current) => current.map((market) => (
-      market.id === updatedMarket.id ? { ...market, ...updatedMarket } : market
-    )));
-  };
+  const patchRows = (update: (row: LifecycleMarket) => LifecycleMarket) => patch((data) => ({ ...data, markets: (data.markets || []).map(update) }));
 
   const tagSlugsForForm = (market: LifecycleRow) => tagForms[reviewRowKey(market)] || marketTagSlugs(market);
 
@@ -166,7 +133,7 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
     const targetIds = reviewMarketTagTargetIds(market);
     const tagSlugs = tagSlugsForForm(market);
     setBusyMarketId(key);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       if (!market.isMarketGroup && !targetIds.length) {
@@ -178,15 +145,14 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
           throw new Error('No market group ID was found for tag assignment.');
         }
         const updatedGroup = await updateMarketGroupTags({ groupId, token, tagSlugs });
-        setMarkets((current) => current.map((row) => (
-          reviewRowKey(row) === key
-            ? { ...row, ...updatedGroup }
-            : row
-        )));
+        patchRows((row) => (reviewRowKey(row) === key ? { ...row, ...updatedGroup } : row));
+        queryClient.invalidateQueries({ queryKey: queryKeys.group(groupId) });
       } else {
         const updatedMarket = await updateMarketTags({ marketId: market.id, token, tagSlugs });
-        updateMarketInQueue(updatedMarket);
+        patchRows((row) => (row.id === updatedMarket.id ? { ...row, ...updatedMarket } : row));
       }
+      queryClient.invalidateQueries({ queryKey: queryKeys.feeds() });
+      targetIds.forEach((id) => queryClient.invalidateQueries({ queryKey: queryKeys.market(id) }));
       setTagForms((current) => {
         const next = { ...current };
         delete next[key];
@@ -198,7 +164,7 @@ export const AdminMarketQueue = ({ status }: { status: string }) => {
           : `Updated tags for market ${market.id}.`,
       );
     } catch (err) {
-      setError((err as Error).message || 'Unable to update market tags.');
+      setActionError((err as Error).message || 'Unable to update market tags.');
     } finally {
       setBusyMarketId(null);
     }

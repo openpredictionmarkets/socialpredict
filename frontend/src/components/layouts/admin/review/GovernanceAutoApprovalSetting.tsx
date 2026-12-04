@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useAuth } from '../../../../helpers/AuthContent';
-import { getMarketGovernanceSettings, updateMarketGovernanceSettings } from '../../../../api/marketDescriptionAmendmentsApi';
+import { useState } from 'react';
 import { normalizeAnswerAdditionApprovalPolicy } from './governance';
 import { ReviewNotices } from './ReviewControls';
+import { useGovernanceSettings } from './useGovernanceSettings';
 import type { ReactNode } from 'react';
-import type { GovernanceSettingsState, GovernanceToggleKey } from './governance';
+import type { GovernanceToggleKey } from './governance';
 
 interface GovernanceAutoApprovalSettingProps {
   settingKey: GovernanceToggleKey;
@@ -19,60 +18,20 @@ export const GovernanceAutoApprovalSetting = ({
   description,
   savedMessage,
 }: GovernanceAutoApprovalSettingProps) => {
-  const { token } = useAuth();
-  const [settings, setSettings] = useState<GovernanceSettingsState>({
-    autoApproveDescriptionAmendments: false,
-    autoApproveMarketProposals: false,
-    autoApproveMarketGroupAnswers: false,
-    marketGroupAnswerAdditionApprovalPolicy: 'moderator',
-    version: 0,
-  });
-  const [draft, setDraft] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { settings, loading, loadError, save } = useGovernanceSettings('Unable to load governance settings.');
+  const [draftOverride, setDraft] = useState<boolean | null>(null);
+  const draft = draftOverride ?? Boolean(settings[settingKey]);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    if (!token) return;
-    let ignore = false;
-    const loadSettings = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const data = await getMarketGovernanceSettings({ token });
-        if (!ignore) {
-          setSettings({
-            ...data,
-            marketGroupAnswerAdditionApprovalPolicy: normalizeAnswerAdditionApprovalPolicy(
-              data.marketGroupAnswerAdditionApprovalPolicy,
-              data.autoApproveMarketGroupAnswers,
-            ),
-          });
-          setDraft(Boolean(data[settingKey]));
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Unable to load governance settings.');
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-    loadSettings();
-    return () => {
-      ignore = true;
-    };
-  }, [token, settingKey]);
+  const error = saveError || loadError;
 
   const saveSettings = async () => {
     setSaving(true);
-    setError('');
+    setSaveError('');
     setMessage('');
     try {
-      const nextSettings = {
+      await save({
         autoApproveDescriptionAmendments: Boolean(settings.autoApproveDescriptionAmendments),
         autoApproveMarketProposals: Boolean(settings.autoApproveMarketProposals),
         autoApproveMarketGroupAnswers: Boolean(settings.autoApproveMarketGroupAnswers),
@@ -81,26 +40,11 @@ export const GovernanceAutoApprovalSetting = ({
           settings.autoApproveMarketGroupAnswers,
         ),
         [settingKey]: draft,
-      };
-      const saved = await updateMarketGovernanceSettings({
-        token,
-        autoApproveDescriptionAmendments: nextSettings.autoApproveDescriptionAmendments,
-        autoApproveMarketProposals: nextSettings.autoApproveMarketProposals,
-        autoApproveMarketGroupAnswers: nextSettings.autoApproveMarketGroupAnswers,
-        marketGroupAnswerAdditionApprovalPolicy: nextSettings.marketGroupAnswerAdditionApprovalPolicy,
-        version: settings.version,
       });
-      setSettings({
-        ...saved,
-        marketGroupAnswerAdditionApprovalPolicy: normalizeAnswerAdditionApprovalPolicy(
-          saved.marketGroupAnswerAdditionApprovalPolicy,
-          saved.autoApproveMarketGroupAnswers,
-        ),
-      });
-      setDraft(Boolean(saved[settingKey]));
+      setDraft(null);
       setMessage(savedMessage);
     } catch (err) {
-      setError((err as Error).message || 'Unable to save governance settings.');
+      setSaveError((err as Error).message || 'Unable to save governance settings.');
     } finally {
       setSaving(false);
     }

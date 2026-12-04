@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
-import { useAuth } from '../../../../helpers/AuthContent';
-import { getMarketGovernanceSettings, updateMarketGovernanceSettings } from '../../../../api/marketDescriptionAmendmentsApi';
+import { useState } from 'react';
 import { normalizeAnswerAdditionApprovalPolicy } from './governance';
 import { ReviewNotices } from './ReviewControls';
-import type { GovernanceSettingsState } from './governance';
+import { useGovernanceSettings } from './useGovernanceSettings';
 
 const marketGroupAnswerPolicyOptions = [
   {
@@ -24,89 +22,39 @@ const marketGroupAnswerPolicyOptions = [
 ];
 
 export const AnswerAdditionApprovalPolicySetting = () => {
-  const { token } = useAuth();
-  const [settings, setSettings] = useState<GovernanceSettingsState>({
-    autoApproveDescriptionAmendments: false,
-    autoApproveMarketProposals: false,
-    autoApproveMarketGroupAnswers: false,
-    marketGroupAnswerAdditionApprovalPolicy: 'moderator',
-    version: 0,
-  });
-  const [draft, setDraft] = useState('moderator');
-  const [loading, setLoading] = useState(true);
+  const { settings, loading, loadError, save } = useGovernanceSettings('Unable to load answer option approval settings.');
+  const savedPolicy = normalizeAnswerAdditionApprovalPolicy(
+    settings.marketGroupAnswerAdditionApprovalPolicy,
+    settings.autoApproveMarketGroupAnswers,
+  );
+  const [draftOverride, setDraft] = useState<string | null>(null);
+  const draft = draftOverride ?? savedPolicy;
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    if (!token) return undefined;
-    let ignore = false;
-    const loadSettings = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const data = await getMarketGovernanceSettings({ token });
-        if (!ignore) {
-          const policy = normalizeAnswerAdditionApprovalPolicy(
-            data.marketGroupAnswerAdditionApprovalPolicy,
-            data.autoApproveMarketGroupAnswers,
-          );
-          setSettings({
-            ...data,
-            marketGroupAnswerAdditionApprovalPolicy: policy,
-          });
-          setDraft(policy);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Unable to load answer option approval settings.');
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-    loadSettings();
-    return () => {
-      ignore = true;
-    };
-  }, [token]);
+  const error = saveError || loadError;
 
   const saveSettings = async () => {
     setSaving(true);
-    setError('');
+    setSaveError('');
     setMessage('');
     try {
-      const saved = await updateMarketGovernanceSettings({
-        token,
+      await save({
         autoApproveDescriptionAmendments: Boolean(settings.autoApproveDescriptionAmendments),
         autoApproveMarketProposals: Boolean(settings.autoApproveMarketProposals),
         autoApproveMarketGroupAnswers: draft === 'auto',
         marketGroupAnswerAdditionApprovalPolicy: draft,
-        version: settings.version,
       });
-      const policy = normalizeAnswerAdditionApprovalPolicy(
-        saved.marketGroupAnswerAdditionApprovalPolicy,
-        saved.autoApproveMarketGroupAnswers,
-      );
-      setSettings({
-        ...saved,
-        marketGroupAnswerAdditionApprovalPolicy: policy,
-      });
-      setDraft(policy);
+      setDraft(null);
       setMessage('Answer option approval policy saved.');
     } catch (err) {
-      setError((err as Error).message || 'Unable to save answer option approval policy.');
+      setSaveError((err as Error).message || 'Unable to save answer option approval policy.');
     } finally {
       setSaving(false);
     }
   };
 
-  const changed = draft !== normalizeAnswerAdditionApprovalPolicy(
-    settings.marketGroupAnswerAdditionApprovalPolicy,
-    settings.autoApproveMarketGroupAnswers,
-  );
+  const changed = draft !== savedPolicy;
 
   return (
     <div className="panel panel-pad grid min-w-0 gap-3">
