@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '../../api/queryKeys';
 import { useAuth } from '../../helpers/AuthContent';
 import LoadingSpinner from '../../components/loaders/LoadingSpinner';
-import { listMyMarketDescriptionAmendments } from '../../api/marketDescriptionAmendmentsApi';
 import { InlineAlert } from '../../components/trade/TradeFields';
-import { listMarketGroupAnswerAdditionsForReview, reviewMarketGroupAnswerAdditionForSteward } from '../../api/marketsApi';
+import { reviewMarketGroupAnswerAdditionForSteward } from '../../api/marketsApi';
 import {
   EmptyNote,
   ErrorMessage,
@@ -11,73 +12,27 @@ import {
   SearchField,
 } from './ProfileControls';
 import { ProfileMarketChangeCard } from './ProfileMarketChangeCard';
-import { filterMarketChanges, groupProfileMarketChanges, isGroupedAmendment } from './marketChanges';
+import { filterMarketChanges, groupProfileMarketChanges } from './marketChanges';
+import { useProfileMarketChanges } from './useProfileMarketChanges';
 import { pagedRows } from './profileUtils';
 import { reviewShortLabelByStatus } from './profileTabs';
-import type { MarketDescriptionAmendment, MarketGroupAnswerAddition } from '../../api/types';
+import type { MarketGroupAnswerAddition } from '../../api/types';
 
 export const ProfileMarketChangeStatusTab = ({ marketType, status }: { marketType: string; status: string }) => {
   const { token } = useAuth();
-  const [amendments, setAmendments] = useState<MarketDescriptionAmendment[]>([]);
-  const [answerOptions, setAnswerOptions] = useState<MarketGroupAnswerAddition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const { amendments, answerOptions, loading, loadError, removeAnswerOption } = useProfileMarketChanges(marketType, status);
+  const [actionError, setActionError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [busyAdditionId, setBusyAdditionId] = useState<number | null>(null);
   const [reasonById, setReasonById] = useState<Record<number, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(0);
+  const error = actionError || loadError;
 
   useEffect(() => {
     setPage(0);
   }, [marketType, status, searchQuery]);
-
-  useEffect(() => {
-    let ignore = false;
-
-    const loadChanges = async () => {
-      setLoading(true);
-      setError('');
-      setSuccessMessage('');
-      try {
-        const amendmentData = await listMyMarketDescriptionAmendments({ token, status, limit: 200 });
-        const rawAmendments = amendmentData.amendments || [];
-        const filteredAmendments = rawAmendments.filter((amendment) => (
-          marketType === 'grouped' ? isGroupedAmendment(amendment) : !isGroupedAmendment(amendment)
-        ));
-
-        let groupedAnswerOptions: MarketGroupAnswerAddition[] = [];
-        if (marketType === 'grouped') {
-          const answerOptionData = await listMarketGroupAnswerAdditionsForReview({
-            token,
-            status,
-            limit: 200,
-          });
-          groupedAnswerOptions = answerOptionData.additions || [];
-        }
-
-        if (!ignore) {
-          setAmendments(filteredAmendments);
-          setAnswerOptions(groupedAnswerOptions);
-        }
-      } catch (err) {
-        if (!ignore) {
-          setError((err as Error).message || 'Unable to load market changes.');
-          setAmendments([]);
-          setAnswerOptions([]);
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadChanges();
-    return () => {
-      ignore = true;
-    };
-  }, [marketType, status, token]);
 
   const updateReason = (additionId: number, reason: string) => {
     setReasonById((current) => ({
@@ -89,12 +44,12 @@ export const ProfileMarketChangeStatusTab = ({ marketType, status }: { marketTyp
   const reviewAddition = async (addition: MarketGroupAnswerAddition, nextStatus: string) => {
     const reason = String(reasonById[addition.id] || '').trim();
     if (nextStatus === 'rejected' && !reason) {
-      setError('A rejection reason is required.');
+      setActionError('A rejection reason is required.');
       return;
     }
 
     setBusyAdditionId(addition.id);
-    setError('');
+    setActionError('');
     setSuccessMessage('');
     try {
       await reviewMarketGroupAnswerAdditionForSteward({
@@ -105,10 +60,15 @@ export const ProfileMarketChangeStatusTab = ({ marketType, status }: { marketTyp
         confirm: nextStatus === 'approved',
       });
       updateReason(addition.id, '');
-      setAnswerOptions((current) => current.filter((item) => item.id !== addition.id));
+      removeAnswerOption(addition.id);
+      // The group page, its steward queue and the admin queues show this decision too.
+      queryClient.invalidateQueries({ queryKey: queryKeys.group(addition.groupId) });
+      queryClient.invalidateQueries({ queryKey: ['answer-additions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'review'] });
+      if (nextStatus === 'approved') queryClient.invalidateQueries({ queryKey: queryKeys.feeds() });
       setSuccessMessage(`Answer option "${addition.answerLabel}" ${nextStatus}.`);
     } catch (err) {
-      setError((err as Error).message || 'Unable to review grouped answer option.');
+      setActionError((err as Error).message || 'Unable to review grouped answer option.');
     } finally {
       setBusyAdditionId(null);
     }

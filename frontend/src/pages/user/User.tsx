@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link, useParams } from 'react-router';
-import { API_URL } from '../../config';
+import { useQuery } from '@tanstack/react-query';
+import { getJson } from '../../api/queryFetch';
+import { queryKeys } from '../../api/queryKeys';
 import { useAuth } from '../../helpers/AuthContent';
 import SiteTabs from '../../components/tabs/SiteTabs';
 import Icon from '../../components/ui/Icon';
@@ -14,27 +16,15 @@ import OwnedMarketsTabContent from '../../components/layouts/profile/public/Owne
 import type { UserInfo } from '../../api/types';
 
 const User = () => {
-  const [userData, setUserData] = useState<UserInfo | null>(null);
-  const [failed, setFailed] = useState(false);
   // Only mounted on /user/:username, so the param is always present (v7 types it string | undefined).
   const { username } = useParams() as { username: string };
   const { isLoggedIn, username: loggedInUsername, token } = useAuth();
-
-  useEffect(() => {
-    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : {};
-    setUserData(null);
-    setFailed(false);
-    fetch(`${API_URL}/v0/userinfo/${username}`, { headers })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Failed to fetch user data: ${response.status}`);
-        return response.json();
-      })
-      .then((data) => setUserData(data))
-      .catch((error) => {
-        console.error('Error fetching user data:', error);
-        setFailed(true);
-      });
-  }, [username, token]);
+  const userQuery = useQuery({
+    queryKey: queryKeys.userInfo(username),
+    queryFn: ({ signal }) => getJson<UserInfo>(`/v0/userinfo/${username}`, { signal, token, fallbackMessage: 'Failed to fetch user data' }),
+  });
+  const userData = userQuery.data ?? null;
+  const failed = userQuery.isError;
 
   if (failed) {
     return (
