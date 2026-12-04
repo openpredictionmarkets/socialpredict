@@ -11,9 +11,10 @@ interface LooseProbabilityChange {
     CreatedAt?: string;
 }
 
+// The details page passes its normalized market, whose fields may be null.
 interface LooseMarket {
-    initialProbability?: number;
-    createdAt?: string;
+    initialProbability?: number | null;
+    createdAt?: string | null;
     CreatedAt?: string;
     marketGroup?: { answerLabel?: string } | null;
 }

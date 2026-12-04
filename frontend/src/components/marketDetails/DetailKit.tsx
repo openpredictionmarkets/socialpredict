@@ -25,7 +25,7 @@ interface DetailHeaderProps {
   tags?: Array<{ slug?: string; displayName?: string }>;
   volume?: number;
   traders?: number;
-  closes?: string;
+  closes?: string | null;
   isOpen?: boolean;
   isResolved?: boolean;
   creator?: string;

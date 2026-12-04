@@ -33,6 +33,7 @@ import type { Creator, Market, MarketDescriptionAmendment, MarketGroup, MarketGr
 import type { AnswerResolution, GroupResolveMode } from '../marketGroups/GroupedResolveDialog';
 import type { ChartAnswer } from '../charts/GroupedMarketChart';
 import type { MarketOverview } from '../../api/types';
+import type { NormalizedCreator, NormalizedMarket, NormalizedMarketGroupLink } from '../../hooks/useMarketDetails';
 
 type Side = 'YES' | 'NO';
 
@@ -58,14 +59,14 @@ interface GroupedTradePanelProps {
 }
 
 interface GroupedMarketDetailsLayoutProps {
-  marketGroup: MarketGroupLink;
-  fallbackMarket: Market;
-  creator: Creator | null;
+  marketGroup: NormalizedMarketGroupLink;
+  fallbackMarket: NormalizedMarket;
+  creator: NormalizedCreator | null;
   isLoggedIn: boolean;
   token: string | null | undefined;
-  username: string | null;
-  usertype?: string;
-  moderatorStatus?: string;
+  username: string | null | undefined;
+  usertype?: string | null;
+  moderatorStatus?: string | null;
 }
 
 const toNumber = (value: unknown, fallback = 0) => {
@@ -264,8 +265,10 @@ export default function GroupedMarketDetailsLayout({ marketGroup, fallbackMarket
     if (intent.side && token && !wide && answers.length) setSheetOpen(true);
   }, [intent.side, token, wide, answers.length]);
 
-  const group: Partial<MarketGroup> = groupData?.group || marketGroup || {};
-  const groupId = group.id || marketGroup.id;
+  // The page's group link has a nullable id; a loaded market group always has one.
+  const group: Partial<Omit<MarketGroup, 'id'>> & { id?: number | null } = groupData?.group || marketGroup || {};
+  // The details page renders this layout only for a market with a group id.
+  const groupId = (group.id || marketGroup.id)!;
   const groupCreator: Partial<Creator> = groupData?.creator || creator || {};
   const creatorUsername = group.creatorUsername || groupCreator.username || fallbackMarket.creatorUsername || 'unknown';
   const tags = useMemo(() => uniqueTagsBySlug(answers), [answers]);
