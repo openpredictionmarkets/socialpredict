@@ -1,13 +1,24 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, type DefaultOptions } from '@tanstack/react-query';
+import type { ApiError } from './types';
 
-export const isRateLimited = (error) => error?.status === 429 || error?.reason === 'RATE_LIMITED';
+// Query and mutation errors come from httpClient (or backgroundFetch), so hooks see `status`/`reason` without casts.
+declare module '@tanstack/react-query' {
+  interface Register {
+    defaultError: ApiError;
+  }
+}
+
+export const isRateLimited = (error: ApiError | null | undefined) => error?.status === 429 || error?.reason === 'RATE_LIMITED';
 
 // Only rate limits and dropped connections are worth retrying; a 4xx/5xx will fail the same way again.
-const shouldRetry = (failureCount, error) => failureCount < 2 && (isRateLimited(error) || error instanceof TypeError);
+const shouldRetry = (failureCount: number, error: ApiError) => failureCount < 2 && (isRateLimited(error) || error instanceof TypeError);
 
-const retryDelay = (attempt, error) => (error?.retryAfter > 0 ? error.retryAfter * 1000 : 1200 * (attempt + 1));
+const retryDelay = (attempt: number, error: ApiError) => {
+  const retryAfter = error?.retryAfter ?? 0;
+  return retryAfter > 0 ? retryAfter * 1000 : 1200 * (attempt + 1);
+};
 
-export const createQueryClient = (overrides = {}) =>
+export const createQueryClient = (overrides: DefaultOptions = {}) =>
   new QueryClient({
     defaultOptions: {
       queries: {

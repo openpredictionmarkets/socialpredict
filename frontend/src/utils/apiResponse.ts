@@ -1,7 +1,9 @@
-export const unwrapApiResponse = (payload) => {
+// The backend wraps newer endpoints in { ok, result } and leaves older ones bare; this accepts both.
+export const unwrapApiResponse = (payload: unknown): unknown => {
   if (payload && typeof payload === 'object' && 'ok' in payload) {
     if (payload.ok === false) {
-      throw new Error(payload.message || payload.reason || 'Request failed');
+      const failure = payload as { message?: string; reason?: string };
+      throw new Error(failure.message || failure.reason || 'Request failed');
     }
 
     if (payload.ok === true && 'result' in payload) {
@@ -12,7 +14,7 @@ export const unwrapApiResponse = (payload) => {
   return payload;
 };
 
-export const parseApiResponseText = (text) => {
+export const parseApiResponseText = (text: string): unknown => {
   if (!text) {
     return {};
   }
@@ -24,22 +26,32 @@ export const parseApiResponseText = (text) => {
   }
 };
 
+export type ReasonMessages = Record<string, string>;
+
+// Error payloads are untyped: the backend's envelope ({ reason, message }) or an older { error } body.
+interface ErrorPayload {
+  reason?: string;
+  message?: string;
+  error?: string;
+}
+
 export const getApiErrorMessage = (
-  response,
-  payload,
-  fallbackMessage,
-  reasonMessages = {},
-) => {
-  if (payload?.reason && reasonMessages[payload.reason]) {
-    return reasonMessages[payload.reason];
+  response: Pick<Response, 'status'>,
+  payload: unknown,
+  fallbackMessage?: string,
+  reasonMessages: ReasonMessages = {},
+): string => {
+  const body = (payload && typeof payload === 'object' ? payload : {}) as ErrorPayload;
+  if (body.reason && reasonMessages[body.reason]) {
+    return reasonMessages[body.reason];
   }
 
-  if (payload?.message) {
-    return payload.message;
+  if (body.message) {
+    return body.message;
   }
 
-  if (payload?.error) {
-    return payload.error;
+  if (body.error) {
+    return body.error;
   }
 
   if (typeof payload === 'string' && payload.trim()) {

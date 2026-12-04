@@ -3,10 +3,26 @@ import {
   getApiErrorMessage,
   parseApiResponseText,
   unwrapApiResponse,
+  type ReasonMessages,
 } from '../utils/apiResponse';
 import { authStorage } from './authStorage';
+import type { ApiError } from './types';
 
-const buildUrl = (path) => {
+type HeaderMap = Record<string, string>;
+
+export interface ApiRequestOptions extends Omit<RequestInit, 'headers'> {
+  headers?: HeaderMap;
+  reasonMessages?: ReasonMessages;
+  fallbackMessage?: string;
+  // Return the { ok, result } envelope's result (default) or the raw body.
+  unwrap?: boolean;
+  authenticated?: boolean;
+  authToken?: string | null;
+  // Share one in-flight GET between identical callers (default).
+  dedupe?: boolean;
+}
+
+const buildUrl = (path: string) => {
   if (/^https?:\/\//.test(path)) {
     return path;
   }
@@ -14,17 +30,17 @@ const buildUrl = (path) => {
   return `${API_URL}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
-const mergeHeaders = (headers = {}, token) => {
-  const merged = { ...headers };
+const mergeHeaders = (headers: HeaderMap = {}, token: string | null) => {
+  const merged: HeaderMap = { ...headers };
   if (token) {
     merged.Authorization = `Bearer ${token}`;
   }
   return merged;
 };
 
-const inflightGetRequests = new Map();
+const inflightGetRequests = new Map<string, Promise<unknown>>();
 
-const requestDedupeKey = ({ url, token, headers }) => {
+const requestDedupeKey = ({ url, token, headers }: { url: string; token: string | null; headers: HeaderMap }) => {
   const headerEntries = Object.entries(headers || {})
     .filter(([key]) => key.toLowerCase() !== 'authorization')
     .sort(([left], [right]) => left.localeCompare(right));
@@ -35,8 +51,9 @@ const requestDedupeKey = ({ url, token, headers }) => {
   });
 };
 
-export const apiRequest = async (
-  path,
+// The body is not validated: T is the caller's statement of what the endpoint returns (see ./types).
+export const apiRequest = async <T = unknown>(
+  path: string,
   {
     headers,
     reasonMessages,
@@ -46,8 +63,8 @@ export const apiRequest = async (
     authToken,
     dedupe = true,
     ...options
-  } = {},
-) => {
+  }: ApiRequestOptions = {},
+): Promise<T> => {
   const token = authenticated ? (authToken || authStorage.getToken()) : null;
   const method = (options.method || 'GET').toUpperCase();
   const url = buildUrl(path);
@@ -62,16 +79,17 @@ export const apiRequest = async (
     const data = parseApiResponseText(text);
 
     if (!response.ok) {
-      const error = new Error(getApiErrorMessage(response, data, fallbackMessage, reasonMessages));
+      const failure = (data || {}) as { reason?: string; details?: Record<string, unknown> };
+      const error: ApiError = new Error(getApiErrorMessage(response, data, fallbackMessage, reasonMessages));
       error.status = response.status;
       error.retryAfter = Number(response.headers.get('Retry-After')) || 0;
-      error.reason = data?.reason || '';
-      error.details = data?.details || null;
+      error.reason = failure.reason || '';
+      error.details = failure.details || null;
       error.payload = data;
       throw error;
     }
 
-    return unwrap ? unwrapApiResponse(data) : data;
+    return (unwrap ? unwrapApiResponse(data) : data) as T;
   };
 
   if (method !== 'GET' || !dedupe) {
@@ -79,8 +97,9 @@ export const apiRequest = async (
   }
 
   const key = requestDedupeKey({ url, token, headers: mergedHeaders });
-  if (inflightGetRequests.has(key)) {
-    return inflightGetRequests.get(key);
+  const inflight = inflightGetRequests.get(key);
+  if (inflight) {
+    return inflight as Promise<T>;
   }
 
   const promise = runRequest().finally(() => {
@@ -90,7 +109,7 @@ export const apiRequest = async (
   return promise;
 };
 
-export const authenticatedApiRequest = (path, options = {}) => apiRequest(path, {
+export const authenticatedApiRequest = <T = unknown>(path: string, options: ApiRequestOptions = {}) => apiRequest<T>(path, {
   ...options,
   authenticated: true,
 });
