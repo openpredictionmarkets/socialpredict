@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom';
 import MarketTagChips from '../../markets/MarketTagChips';
 import { CHIP_CLASS } from '../../ui/Market';
 import type { ReactNode } from 'react';
-import type { AdminMarketTag, LifecycleMarket, MarketGroupReviewLink, MarketStewardshipAudit } from '../../../api/types';
+import type { AdminMarketTag, LifecycleMarket, MarketGroupLink, MarketGroupReviewLink, MarketStewardshipAudit } from '../../../api/types';
 
-// The group link as sent, plus the audit and ordering fields the grouping falls back from when a payload carries them.
-type LifecycleGroup = MarketGroupReviewLink &
-  Partial<Pick<LifecycleMarket, 'approvedBy' | 'approvedAt' | 'rejectedBy' | 'rejectedAt' | 'rejectionReason' | 'createdAt' | 'updatedAt'>> & { displayOrder?: number };
+// Admin and profile rows carry the short review link; owned-markets rows carry the full group link with its audit fields.
+type LifecycleGroup = MarketGroupReviewLink & Partial<MarketGroupLink>;
 
 export type LifecycleRow = Omit<LifecycleMarket, 'marketGroup' | 'childMarkets'> & { marketGroup?: LifecycleGroup; childMarkets?: LifecycleRow[] };
 
