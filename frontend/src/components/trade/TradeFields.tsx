@@ -115,8 +115,8 @@ export const AmountField = ({ label = 'Amount', value, onChange, max, disabled, 
               +{n}
             </button>
           ))}
-          {/* An unset max compares as false. */}
-          {max! > 0 && (
+          {// An unset max compares as false.
+          max! > 0 && (
             <button type='button' disabled={disabled} onClick={() => onChange({ target: { value: String(max) } })} className={chip}>
               Max
             </button>

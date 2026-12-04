@@ -152,8 +152,8 @@ const ReviewTrail = ({ market }: { market: LifecycleRow }) => {
   const pending = !market.approvedBy && !market.rejectedBy && !audits.length;
   return (
     <ul className='space-y-1 text-caption text-fg-secondary'>
-      {/* An unset cost compares as false. */}
-      {market.proposalCost! > 0 && <li>Proposal cost: {market.proposalCost} credits</li>}
+      {// An unset cost compares as false.
+      market.proposalCost! > 0 && <li>Proposal cost: {market.proposalCost} credits</li>}
       {market.approvedBy && <li>Approved by {market.approvedBy}, {formatDate(market.approvedAt)}</li>}
       {market.rejectedBy && <li>Rejected by {market.rejectedBy}, {formatDate(market.rejectedAt)}</li>}
       {market.rejectionReason && <li className='text-no'>Reason: {market.rejectionReason}</li>}
