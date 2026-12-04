@@ -45,7 +45,8 @@ const reviewMarket = async ({ marketId, token, action, body }: ReviewArgs & { ma
   });
 };
 
-const reviewMarketGroup = async ({ groupId, token, action, body }: ReviewArgs & { groupId: Id }) => {
+// Approve, reject and steward return the group; tags returns the admin review row.
+const reviewMarketGroup = async <T = MarketGroupReview>({ groupId, token, action, body }: ReviewArgs & { groupId: Id }) => {
   const normalizedGroupId = String(groupId || '').trim();
   if (!normalizedGroupId) {
     throw new Error('Market group ID is required.');
@@ -54,7 +55,7 @@ const reviewMarketGroup = async ({ groupId, token, action, body }: ReviewArgs & 
     throw new Error('Admin authentication token is missing. Please log in again.');
   }
 
-  return authenticatedApiRequest<MarketGroupReview>(`/v0/admin/market-groups/${normalizedGroupId}/${action}`, {
+  return authenticatedApiRequest<T>(`/v0/admin/market-groups/${normalizedGroupId}/${action}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
@@ -168,7 +169,7 @@ export const updateMarketGroupTags = ({ groupId, token, tagSlugs }: { groupId: I
     throw new Error('Market tags must be provided as a list.');
   }
 
-  return reviewMarketGroup({
+  return reviewMarketGroup<LifecycleMarket>({
     groupId,
     token,
     action: 'tags',
