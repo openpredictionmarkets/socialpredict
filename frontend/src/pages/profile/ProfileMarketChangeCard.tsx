@@ -1,8 +1,7 @@
 import { Link } from 'react-router';
 import { CHIP_CLASS } from '../../components/ui/Market';
-import { InlineAlert } from '../../components/trade/TradeFields';
+import { ProfileAnswerOptionCard } from './ProfileAnswerOptionCard';
 import { ProfileDescriptionAmendmentCard } from './ProfileDescriptionAmendmentCard';
-import { REVIEW_CHIP, formatTimestamp, sentence } from './profileUtils';
 import { amendmentRowKey } from './marketChanges';
 import type { MarketGroupAnswerAddition } from '../../api/types';
 import type { MarketChange } from './marketChanges';
@@ -60,58 +59,17 @@ export const ProfileMarketChangeCard = ({
           {change.answerOptions.length === 0 ? (
             <p className='text-body-sm text-fg-muted'>No {status} answer options for this grouped market.</p>
           ) : (
-            change.answerOptions.map((addition) => {
-              const reason = reasonById[addition.id] || '';
-              const reasonId = `answer-reason-${addition.id}`;
-              return (
-                <article key={addition.id} className='space-y-3 rounded-2xl border border-border-subtle p-4'>
-                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted'>
-                    <span className={REVIEW_CHIP[addition.status] || CHIP_CLASS.neutral}>{sentence(addition.status)}</span>
-                    <span>
-                      Proposed by{' '}
-                      <Link to={`/user/${addition.proposedBy}`} className='font-medium text-fg underline-offset-2 hover:underline'>
-                        @{addition.proposedBy}
-                      </Link>
-                    </span>
-                    <span>{formatTimestamp(addition.createdAt)}</span>
-                  </div>
-                  <div>
-                    <p className='text-title-sm font-semibold text-fg wrap-anywhere'>{addition.answerLabel}</p>
-                    <p className='text-caption text-fg-muted'>Costs {addition.additionCost} credits to add</p>
-                  </div>
-                  {addition.status === 'rejected' && addition.rejectionReason && <InlineAlert>Rejected: {addition.rejectionReason}</InlineAlert>}
-                  {addition.status === 'approved' && (
-                    <p className='text-body-sm text-fg-secondary'>
-                      Approved by @{addition.reviewedBy || 'reviewer'}
-                      {addition.reviewedAt ? `, ${formatTimestamp(addition.reviewedAt)}` : ''}.
-                    </p>
-                  )}
-                  {canReviewAnswerOptions && (
-                    <div className='space-y-3'>
-                      <div>
-                        <label htmlFor={reasonId} className='field-label'>
-                          Decision reason <span className='font-normal text-fg-muted'>(required to reject)</span>
-                        </label>
-                        <textarea id={reasonId} value={reason} onChange={(event) => onReasonChange(addition.id, event.target.value)} rows={2} className='input' />
-                      </div>
-                      <div className='flex flex-wrap gap-2'>
-                        <button type='button' disabled={busyAdditionId === addition.id} onClick={() => onReviewAddition(addition, 'approved')} className='btn btn-primary btn-sm'>
-                          Approve answer
-                        </button>
-                        <button
-                          type='button'
-                          disabled={busyAdditionId === addition.id || !reason.trim()}
-                          onClick={() => onReviewAddition(addition, 'rejected')}
-                          className='btn btn-danger btn-sm'
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </article>
-              );
-            })
+            change.answerOptions.map((addition) => (
+              <ProfileAnswerOptionCard
+                key={addition.id}
+                addition={addition}
+                canReview={canReviewAnswerOptions}
+                reason={reasonById[addition.id] || ''}
+                busy={busyAdditionId === addition.id}
+                onReasonChange={(reason) => onReasonChange(addition.id, reason)}
+                onReview={(nextStatus) => onReviewAddition(addition, nextStatus)}
+              />
+            ))
           )}
         </section>
       )}
