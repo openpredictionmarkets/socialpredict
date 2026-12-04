@@ -13,13 +13,30 @@ import { apiRequest, authenticatedApiRequest } from '../../api/httpClient';
 import { listMarketTags } from '../../api/marketTagsApi';
 import { createMarketGroup } from '../../api/marketsApi';
 import CreatePreview from '../../components/create/CreatePreview';
+import type { FormEvent, ReactNode } from 'react';
+import type { CreateMarketResponse, MarketGroup, MarketTag, Setup } from '../../api/types';
 
-const MARKET_TYPES = [
+type MarketType = 'binary' | 'group';
+
+interface MarketTypeOption {
+  value: MarketType;
+  title: string;
+  detail: string;
+}
+
+interface FormSectionProps {
+  title: ReactNode;
+  description?: ReactNode;
+  children?: ReactNode;
+  aside?: ReactNode;
+}
+
+const MARKET_TYPES: MarketTypeOption[] = [
   { value: 'binary', title: 'Yes / No', detail: 'One question with two outcomes.' },
   { value: 'group', title: 'Multiple choice', detail: 'Several answers, each traded as its own Yes / No market.' },
 ];
 
-const TypeCard = ({ option, checked, onChange }) => (
+const TypeCard = ({ option, checked, onChange }: { option: MarketTypeOption; checked: boolean; onChange: (value: MarketType) => void }) => (
   <label
     className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5 transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${
       checked ? 'border-fg bg-surface-2' : 'border-border-subtle hover:border-border-strong'
@@ -34,7 +51,7 @@ const TypeCard = ({ option, checked, onChange }) => (
   </label>
 );
 
-const FormSection = ({ title, description, children, aside }) => (
+const FormSection = ({ title, description, children, aside }: FormSectionProps) => (
   <section className='space-y-4 rounded-3xl border border-border-subtle bg-surface-1 p-5 sm:p-6'>
     <div className='flex flex-wrap items-baseline justify-between gap-2'>
       <div>
@@ -55,19 +72,19 @@ function Create() {
   );
   const [yesLabel, setYesLabel] = useState('');
   const [noLabel, setNoLabel] = useState('');
-  const [marketType, setMarketType] = useState('binary');
+  const [marketType, setMarketType] = useState<MarketType>('binary');
   const [answerLabels, setAnswerLabels] = useState(['', '']);
   const [autoApproveAnswerAdditions, setAutoApproveAnswerAdditions] = useState(false);
   const [error, setError] = useState('');
-  const [createdMarket, setCreatedMarket] = useState(null);
-  const [marketCreationCost, setMarketCreationCost] = useState(null);
+  const [createdMarket, setCreatedMarket] = useState<CreateMarketResponse | MarketGroup | null>(null);
+  const [marketCreationCost, setMarketCreationCost] = useState<number | null>(null);
   const [multipleChoicePolicy, setMultipleChoicePolicy] = useState({
     addAnswerCost: 2,
     softAnswerReviewThreshold: 12,
     hardAnswerSafetyCap: 50,
   });
-  const [marketTags, setMarketTags] = useState([]);
-  const [selectedTagSlugs, setSelectedTagSlugs] = useState([]);
+  const [marketTags, setMarketTags] = useState<MarketTag[]>([]);
+  const [selectedTagSlugs, setSelectedTagSlugs] = useState<string[]>([]);
   const { username } = useAuth();
   const queryClient = useQueryClient();
   const history = useHistory();
@@ -85,7 +102,7 @@ function Create() {
 
     const loadSetup = async () => {
       try {
-        const setup = await apiRequest('/v0/setup');
+        const setup = await apiRequest<Setup>('/v0/setup');
         const cost = setup?.marketincentives?.createMarketCost;
         if (!ignore && cost !== undefined && cost !== null) {
           setMarketCreationCost(cost);
@@ -130,7 +147,7 @@ function Create() {
     };
   }, []);
 
-  const toggleTagSlug = (slug) => {
+  const toggleTagSlug = (slug: string) => {
     setSelectedTagSlugs((current) => {
       if (current.includes(slug)) {
         return current.filter((value) => value !== slug);
@@ -144,7 +161,7 @@ function Create() {
     });
   };
 
-  const updateAnswerLabel = (index, value) => {
+  const updateAnswerLabel = (index: number, value: string) => {
     setAnswerLabels((current) => current.map((label, labelIndex) => (
       labelIndex === index ? value : label
     )));
@@ -162,7 +179,7 @@ function Create() {
     });
   };
 
-  const removeAnswerLabel = (index) => {
+  const removeAnswerLabel = (index: number) => {
     setAnswerLabels((current) => {
       if (current.length <= 2) {
         return current;
@@ -194,7 +211,7 @@ function Create() {
     return { error: '', labels: trimmedLabels };
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setCreatedMarket(null);
@@ -268,7 +285,7 @@ function Create() {
         tagSlugs: selectedTagSlugs,
       };
 
-      const responseData = await authenticatedApiRequest('/v0/markets', {
+      const responseData = await authenticatedApiRequest<CreateMarketResponse>('/v0/markets', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -291,7 +308,7 @@ function Create() {
       history.push(`/markets/${responseData.id}`);
     } catch (error) {
       console.error('Error during market creation:', error);
-      setError(error.message || 'Market creation failed. Please try again.');
+      setError((error as Error).message || 'Market creation failed. Please try again.');
     }
   };
 
