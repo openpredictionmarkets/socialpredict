@@ -59,7 +59,8 @@ function App() {
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <Router>
+            {/* Synchronous location updates, as in v5: the markets search input is bound to ?q= and drops keystrokes inside a transition. */}
+            <Router useTransitions={false}>
               <Shell />
             </Router>
           </AuthProvider>
