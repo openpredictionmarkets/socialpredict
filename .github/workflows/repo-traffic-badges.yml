@@ -3,7 +3,7 @@ name: Repository Traffic Badges
 on:
   workflow_dispatch:
   schedule:
-    - cron: '01 2 * * *'
+    - cron: '01 2 * * 0' # Sundays at 02:01 UTC
 
 permissions:
   contents: write
@@ -58,7 +58,8 @@ jobs:
 
           metrics_dir = Path(os.environ['METRICS_DIR'])
           data = json.loads(Path(os.environ['RUNNER_TEMP'], 'clones.json').read_text())
-          updated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+          updated_time = datetime.now(timezone.utc).replace(microsecond=0)
+          updated = updated_time.isoformat().replace('+00:00', 'Z')
 
           def write_badge(filename, label, value, color):
               payload = {
@@ -93,6 +94,13 @@ jobs:
           readme_text = re.sub(
               r'^\[unique-cloners-14d-img\]: .*$',
               f"[unique-cloners-14d-img]: {static_badge('14d cloners', data.get('uniques', 0), '2ea043')}",
+              readme_text,
+              flags=re.MULTILINE,
+          )
+          timestamp = quote(updated_time.strftime('%Y/%m/%d %H:%M UTC'), safe='')
+          readme_text = re.sub(
+              r'^\[traffic-updated-img\]: .*$',
+              f"[traffic-updated-img]: https://img.shields.io/badge/traffic%20updated-{timestamp}-6e7681",
               readme_text,
               flags=re.MULTILINE,
           )
