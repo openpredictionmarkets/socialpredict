@@ -32,11 +32,11 @@ chown -R $(whoami):staff data
 - Within the root of the `./socialpredict` repo, run the command, `./SocialPredict install`.
 - Select (1) Development, then select to rebuild the `.env` file and rebuild the images.
 - When this has completed, run `./SocialPredict up`...this will use `docker compose` to spin up the images into containers on your machine.
-- Once this is fully up and running, you can then visit `localhost` and log in to use the app.
+- Once this is fully up and running, visit `http://localhost:5173` (the `FRONTEND_PORT` in `.env`) and log in to use the app.
 
 #### Use the following login credentials:
 
-- Access the API at `localhost` in your browser
+- Open the app at `http://localhost:5173` in your browser
 - Sign in with the following Username/Password:
 - Username: `admin`
 - Password: `password`
@@ -74,6 +74,10 @@ All bootstrapped users receive password `password` and `must_change_password=fal
 - To shut down the service, navigate to the `./socialpredict` root directory in your terminal.
 - Run `./SocialPredict down`, which will use `docker compose down` to stop services.
 - The data in the database will be maintained for the next run.
+
+### Updating after a pull
+
+- Run `docker restart socialpredict-frontend-container`. If `frontend/package-lock.json` has changed, the container runs `npm ci` before it starts Vite, so new frontend dependencies need no image rebuild.
 
 ### Development Tools and Troubleshooting
 
