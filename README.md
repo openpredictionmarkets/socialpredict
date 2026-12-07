@@ -3,6 +3,7 @@
 [![GitHub Release][release-img]][release]
 [![14-day clones][clones-14d-img]][traffic]
 [![14-day unique cloners][unique-cloners-14d-img]][traffic]
+[![Traffic snapshot updated (UTC)][traffic-updated-img]][traffic-snapshot]
 [![Test][test-img]][test]
 [![License: MIT][license-img]][license]
 [![Trivy Scan][trivy-img]][trivy]
@@ -11,8 +12,10 @@
 
 [release-img]: https://img.shields.io/github/v/release/openpredictionmarkets/socialpredict?label=release
 [release]: https://github.com/openpredictionmarkets/socialpredict/releases/latest
-[clones-14d-img]: https://img.shields.io/badge/14d%20clones-15%2C321-62c3f8
-[unique-cloners-14d-img]: https://img.shields.io/badge/14d%20cloners-219-2ea043
+[clones-14d-img]: https://img.shields.io/badge/14d%20clones-2%2C266-62c3f8
+[unique-cloners-14d-img]: https://img.shields.io/badge/14d%20cloners-306-2ea043
+[traffic-updated-img]: https://img.shields.io/badge/traffic%20updated-2026%2F12%2F07%2003%3A57%20UTC-6e7681
+[traffic-snapshot]: README/METRICS/github-traffic-latest.json
 [traffic]: https://github.com/openpredictionmarkets/socialpredict/graphs/traffic
 [test-img]: https://github.com/openpredictionmarkets/socialpredict/actions/workflows/backend.yml/badge.svg?branch=main
 [test]: https://github.com/openpredictionmarkets/socialpredict/actions/workflows/backend.yml

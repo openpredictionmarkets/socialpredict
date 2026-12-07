@@ -1,10 +1,9 @@
 name: Deploy To Staging
 
 on:
-  pull_request:
+  push:
     branches:
       - main
-    types: [closed]
     paths-ignore:
       - '**/*.md'
       - 'README/**'
@@ -14,7 +13,15 @@ on:
       - 'integrationtest/**/*.jpg'
       - 'integrationtest/**/*.jpeg'
       - 'integrationtest/**/*.webp'
+  pull_request:
+    paths:
+      - '.github/workflows/deploy-to-staging.yml'
+      - 'scripts/staging-candidate-payload.py'
+      - 'scripts/tests/test_staging_candidate_payload.py'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: deploy-staging
@@ -26,13 +33,22 @@ env:
   STAGING_URL: https://kconfs.com
 
 jobs:
+  validate-contract:
+    name: Check staging image contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s scripts/tests -p test_staging_candidate_payload.py
+
   scan-candidate-images:
     name: Scan staging candidate images
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    needs: validate-contract
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
       security-events: write
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -41,12 +57,21 @@ jobs:
             dockerfile: docker/frontend/Dockerfile
           - image: backend
             dockerfile: docker/backend/Dockerfile
+    env:
+      CANDIDATE_IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.image }}:staging-${{ github.sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build ${{ matrix.image }} staging candidate
         uses: docker/build-push-action@v7
@@ -55,14 +80,15 @@ jobs:
           file: ${{ matrix.dockerfile }}
           platforms: linux/amd64
           load: true
-          tags: socialpredict-${{ matrix.image }}:staging-candidate
+          tags: ${{ env.CANDIDATE_IMAGE }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=socialpredict-staging-${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=socialpredict-staging-${{ matrix.image }},ignore-error=true
 
       - name: Scan ${{ matrix.image }} staging candidate for SARIF security alerts
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: socialpredict-${{ matrix.image }}:staging-candidate
+          image-ref: ${{ env.CANDIDATE_IMAGE }}
           format: sarif
           output: trivy-${{ matrix.image }}-staging-candidate.sarif
           scanners: vuln,secret
@@ -79,7 +105,7 @@ jobs:
       - name: Block staging deploy on critical ${{ matrix.image }} vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: socialpredict-${{ matrix.image }}:staging-candidate
+          image-ref: ${{ env.CANDIDATE_IMAGE }}
           format: table
           scanners: vuln
           vuln-type: os,library
@@ -87,16 +113,65 @@ jobs:
           ignore-unfixed: false
           exit-code: '1'
 
+      - name: Publish the scanned staging candidate
+        env:
+          CANDIDATE_COMPONENT: ${{ matrix.image }}
+          CANDIDATE_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker push "$CANDIDATE_IMAGE"
+          export CANDIDATE_IMAGE_REF="$(docker image inspect "$CANDIDATE_IMAGE" --format '{{index .RepoDigests 0}}')"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          directory = Path('staging-candidate')
+          directory.mkdir(exist_ok=True)
+          manifest = {
+              'source_revision': os.environ['CANDIDATE_REVISION'],
+              'image_ref': os.environ['CANDIDATE_IMAGE_REF'],
+          }
+          (directory / (os.environ['CANDIDATE_COMPONENT'] + '.json')).write_text(json.dumps(manifest))
+          PY
+
+      - name: Preserve the scanned candidate identity
+        uses: actions/upload-artifact@v7
+        with:
+          name: staging-candidate-${{ matrix.image }}-${{ github.run_attempt }}
+          path: staging-candidate/${{ matrix.image }}.json
+          if-no-files-found: error
+          retention-days: 7
+
   dispatch-deploy:
     name: Dispatch staging deploy
     runs-on: ubuntu-latest
     needs: scan-candidate-images
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
     outputs:
       dispatched_at: ${{ steps.dispatch-metadata.outputs.dispatched_at }}
     steps:
+      - name: Checkout dispatch helper
+        uses: actions/checkout@v7
+
+      - name: Download scanned candidate identities
+        uses: actions/download-artifact@v8
+        with:
+          pattern: staging-candidate-*
+          path: staging-candidate
+
+      - name: Validate and prepare the staging dispatch
+        id: payload
+        env:
+          CANDIDATE_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          payload="$(python3 scripts/staging-candidate-payload.py --revision "$CANDIDATE_REVISION" --directory staging-candidate)"
+          printf 'json=%s\n' "$payload" >> "$GITHUB_OUTPUT"
+          printf 'Staging candidate: `%s`\n\n```json\n%s\n```\n' "$CANDIDATE_REVISION" "$payload" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Capture dispatch timestamp
         id: dispatch-metadata
         run: echo "dispatched_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
@@ -107,12 +182,7 @@ jobs:
           token: ${{ secrets.ANSIBLE_PLAYBOOK_TOKEN }}
           repository: ${{ env.ANSIBLE_REPOSITORY }}
           event-type: deploy-to-staging
-          client-payload: >-
-            {
-              "startup_writer_service": "backend-startup-writer",
-              "serving_backend_service": "backend",
-              "serving_startup_writer": "false"
-            }
+          client-payload: ${{ steps.payload.outputs.json }}
 
   wait-for-ansible-deploy:
     name: Wait for Ansible staging deploy

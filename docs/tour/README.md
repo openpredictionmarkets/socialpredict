@@ -38,8 +38,8 @@ flows, checks every original capture, and checks all slides at 375, 768, and
   `backend/internal/domain/math/probabilities/wpam/wpam_marketprobabilities.go`.
   Demo seeds and fee match `backend/setup/setup.yaml`: initial probability 0.5,
   subsidy 10, initial YES/NO contributions 0, first trade fee 1.
-- Trade preview flow: `frontend/src/components/layouts/trade/BuySharesLayout.jsx`
-  and `frontend/src/components/layouts/marketprojection/MarketProjectionLayout.jsx`.
+- Trade preview flow: `frontend/src/components/layouts/trade/BuySharesLayout.tsx`
+  (its `useProjection` hook calls `/v0/marketprojection`).
 - Original screenshots and captions: the user's supplied Google Docs appendices
   A (admin platform), B (moderator and topics), C (participant search and trading),
   November 23, 2026. `sources.mjs` records all 41 images, captions, verification
