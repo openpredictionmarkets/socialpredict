@@ -1,57 +1,82 @@
 # SocialPredict Frontend
 
-This is the frontend application for SocialPredict, built with React and Vite.
+The SocialPredict web app: React 19 and TypeScript, built with Vite.
 
-This gets you started with running only the frontend using Docker.
+## Running it
 
-#### Prerequisites
+### With the full stack (recommended)
 
-- **Docker**: Version 20.10 or higher
-- **Docker Compose**: Version 2.0 or higher
+Follow [README/LOCAL_SETUP.md](../README/LOCAL_SETUP.md): `./SocialPredict install` (choose Development), then `./SocialPredict up`. The frontend runs the Vite dev server with hot reload at `http://localhost:5173` (`FRONTEND_PORT` in `.env`), with `frontend/` mounted into the container.
 
-#### Running with Docker
+Dependencies live in the `socialpredict_dev_node_modules` Docker volume, not in `frontend/node_modules`. When `package-lock.json` no longer matches that volume (after a pull or a dependency update), the container runs `npm ci` as it starts, so `docker restart socialpredict-frontend-container` picks up new packages without an image rebuild.
 
-1. **Build the frontend Docker image:**
+To run frontend commands, use the container:
 
-   ```bash
-   cd /path/to/socialpredict
-   cd frontend
-   docker build -t socialpredict .
-   ```
+```bash
+docker exec -it socialpredict-frontend-container sh
+npm test
+npm run typecheck
+```
 
-2. **Run the frontend container:**
+### Frontend only, in Docker
 
-   ```bash
-   docker run -d -p 5173:5173 socialpredict
-   ```
+Build the dev image from the repository root (the Dockerfiles are in `docker/frontend/`):
 
-   This will start the Vite development server with the following features:
+```bash
+docker build -t socialpredict-dev-frontend -f docker/frontend/Dockerfile.dev .
+docker run --rm -p 5173:5173 -e BACKEND_PORT=8080 \
+  -v "$PWD/frontend:/app" -v socialpredict_frontend_node_modules:/app/node_modules \
+  socialpredict-dev-frontend
+```
 
-   - **Port**: Typically runs on `http://localhost:5173` (Vite's default port)
-   - **Host**: Accessible from other devices on your network
-   - **Hot reload**: Automatic reloading when files change
-   - **Fast builds**: Vite's lightning-fast development experience
+The app is at `http://localhost:5173`. It calls the API at `http://localhost:8080`, so pages that need data fail without a backend running.
 
-3. **Access the application:**
-   Navigate to `http://localhost:5173` on your browser to view the application.
+### Without Docker
 
-4. **When ready, stop the container:**
-   ```bash
-   docker stop $(docker ps -n 1 -a -q)
-   ```
+You need Node `^22.22.2`, `^24.15.0` or `>=26` (see `engines` in `package.json`).
 
-### Mobile Responsiveness
+```bash
+cd frontend
+npm ci
+printf 'window.__ENV__ = { DOMAIN_URL: "http://localhost:5173", API_URL: "http://localhost:8080" };\n' > public/env-config.js
+npm start
+```
 
-The application is fully responsive and includes:
+`public/env-config.js` is git-ignored; in Docker it is generated at container start from `env-config.js.template`. It sets `window.__ENV__.API_URL`, the base URL of every API call.
 
-- Mobile-optimized navigation with hamburger menu
-- Touch-friendly interface
-- Responsive design for all screen sizes
+## Scripts
 
-### Tech Stack
+| Command | What it does |
+| --- | --- |
+| `npm start` | Vite dev server on port 5173, listening on all interfaces |
+| `npm run build` | Production build into `build/` |
+| `npm run build:report` | Build, then print the asset size table (CI runs this) |
+| `npm run serve` | Serve `build/` with `vite preview` |
+| `npm test` | Vitest, once |
+| `npm run typecheck` | `tsc --noEmit` (strict, no emit) |
 
-- **React 18**: UI framework
-- **Vite**: Build tool and development server
-- **Tailwind CSS**: Styling
-- **React Router**: Client-side routing
-- **Chart.js & Recharts**: Data visualization
+## Production image
+
+`docker/frontend/Dockerfile` builds the app and serves `build/` with nginx on port 80. At container start, `docker/frontend/entrypoint.sh` writes `env-config.js` from the template and the `DOMAIN_URL`/`API_URL` environment variables, so one image works for any domain. nginx serves `index.html` and `env-config.js` with `no-store`, and the hashed files in `/assets/` with a one-year immutable cache.
+
+## Tech stack
+
+- React 19, TypeScript (strict, `verbatimModuleSyntax`)
+- Vite 8
+- React Router 7 (declarative mode)
+- TanStack Query 5 for server data
+- Tailwind CSS 3.4 with a token layer for the dark and light themes
+- Recharts 3 for charts
+- Vitest and Testing Library
+
+## Code layout
+
+- `src/api/`: HTTP client, query keys, shared queries, backend response types (`types.ts`)
+- `src/pages/`: one folder per route
+- `src/components/`: shared UI, grouped by feature (`markets/`, `marketDetails/`, `layouts/`, `shell/`, `ui/`)
+- `src/hooks/`, `src/utils/`: shared hooks and helpers
+- `src/styles/tokens.css`: design tokens; [DESIGN.md](./DESIGN.md) describes the design system, and the `/style` route renders it
+
+## Layout and responsiveness
+
+Phones get a bottom tab bar and an account menu; larger screens get a top navigation bar with search (press `/` to focus it). Dark is the default theme, and a light theme is available from the account menu.

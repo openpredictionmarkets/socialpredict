@@ -21,7 +21,7 @@ Browser observability and reporting platform ideas now live in [FUTURE/09-long-t
 
 ## Current Baseline
 
-- `App.jsx` has a global error boundary fallback with `role="alert"` and a user-safe recovery message.
+- `App.tsx` has a global error boundary fallback with `role="alert"` and a user-safe recovery message.
 - Raw `error.message` detail is limited to development builds inside a collapsed details region.
 - Some components still render or alert raw `err.message` values.
 - Backend envelopes and public reasons are not consistently mapped into frontend recovery copy.
