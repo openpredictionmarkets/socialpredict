@@ -31,7 +31,7 @@ OpenPredictionMarkets uses this release-to-environment mapping:
 
 | Event | Environment | Domain |
 | --- | --- | --- |
-| Pull request merged into `main` | Staging | `https://kconfs.com` |
+| Code pushed/merged into `main` | Staging | `https://kconfs.com` |
 | GitHub release published | Model office / production | `https://brierfoxforecast.com` |
 
 The `openpredictionmarkets/socialpredict` repository dispatches deployment work
@@ -40,6 +40,21 @@ the VPS, updates the checkout, runs `./SocialPredict install`, starts the app,
 and performs host-level deployment steps. After that downstream Ansible workflow
 finishes successfully, the `socialpredict` workflow polls the public domain from
 GitHub Actions.
+
+Staging runs from trusted pushes to `main` (or manual dispatch on `main`), rather
+than a fork pull-request event. Pull requests touching the handoff run contract
+tests without registry or deployment credentials. The staging pipeline builds
+frontend/backend candidates once, scans them, and publishes those same images
+only after their critical-vulnerability gates pass. Candidate tags are separate
+from production's `latest` tag.
+
+Each image publishes a small artifact containing its immutable registry digest
+and source commit. Dispatch validates both artifacts and sends `app_revision`,
+`frontend_image`, and `backend_image` to Ansible. On retries, the latest available
+artifact for each component is used, so successful jobs need not be repeated.
+Ansible validates the references, checks out the matching source commit, and
+verifies that the serving containers use the selected images before reporting
+deployment success. Public readiness remains the final availability gate.
 
 This gives reviewers one visible path in the application repository:
 
