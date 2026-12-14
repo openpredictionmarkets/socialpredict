@@ -8,7 +8,7 @@ import { sources } from '../sources.mjs';
 
 test('nine-slide tour works under a GitHub project Pages path on desktop and mobile', { timeout: 120000 }, async () => {
   const root = new URL('../', import.meta.url);
-  const mime = { '.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  const mime = { '.html': 'text/html', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.js': 'text/javascript', '.woff2': 'font/woff2' };
   const server = createServer(async (req, res) => {
     try {
       const path = new URL(req.url, 'http://localhost').pathname;
@@ -36,6 +36,20 @@ test('nine-slide tour works under a GitHub project Pages path on desktop and mob
     await page.goto(url);
     assert.equal(await page.getByText('Nine slides. Real app captures. Click to try.', { exact: true }).count(), 0);
     assert.equal(await page.getByRole('heading', { name: 'Forecast together. Learn together.', exact: true }).isVisible(), true);
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    const heroImage = await page.locator('.hero-image img').boundingBox();
+    assert.ok(heroImage.height < heroImage.width, 'Hero capture fits the presentation instead of retaining its 1500px source height');
+    await page.getByRole('button', { name: 'Inspect redesigned frontend: Market discovery', exact: true }).click();
+    await page.locator('#design-image').evaluate(img => img.decode());
+    assert.equal(await page.locator('#design-image').evaluate(img => img.naturalWidth), 1440);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#design-reference').evaluate(d => d.open), false);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.fonts.check('16px Onest')), true);
+    await page.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.getByRole('button', { name: 'Switch to dark theme', exact: true }).click();
     await page.getByRole('button', { name: 'Try the tour', exact: true }).click();
     await page.getByLabel('Homepage title', { exact: true }).fill('<img src=x onerror=alert(1)>');
     await page.getByRole('button', { name: 'Save homepage', exact: true }).click();
@@ -56,17 +70,22 @@ test('nine-slide tour works under a GitHub project Pages path on desktop and mob
     assert.equal(await page.getByRole('button', { name: 'Will our lab publish a replication?', exact: true }).isVisible(), true);
     await page.getByRole('button', { name: 'Research & Replication', exact: true }).click();
     await page.getByLabel('Search questions', { exact: true }).fill('independent');
-    assert.equal(await page.locator('#market-results tr').count(), 1);
+    assert.equal(await page.locator('#market-results .market-card').count(), 1);
     await page.getByLabel('Search questions', { exact: true }).fill('meetup');
     assert.match(await page.locator('#market-results').textContent(), /No matching/);
     await page.getByRole('button', { name: 'All topics', exact: true }).click();
-    assert.equal(await page.locator('#market-results tr').count(), 2);
-    await next();
-    await page.getByRole('button', { name: 'Confirm YES purchase', exact: true }).click();
+    assert.equal(await page.locator('#market-results .market-card').count(), 2);
+    await page.getByLabel('Search questions', { exact: true }).fill('');
+    const firstCard = page.locator('.market-card').first();
+    await firstCard.getByRole('button', { name: 'Buy No', exact: true }).click();
+    await page.locator('[data-slide="trade"]').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'No', exact: true }).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm Yes purchase', exact: true }).click();
     assert.equal(await page.locator('#trade-credit').textContent(), '479');
     await page.getByLabel('Order amount', { exact: true }).fill('5');
-    await page.getByRole('button', { name: 'NO', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm NO purchase', exact: true }).click();
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm No purchase', exact: true }).click();
     assert.equal(await page.locator('#trade-credit').textContent(), '474');
     await next();
     assert.equal(await page.getByRole('button', { name: 'Confirm sale', exact: true }).isEnabled(), false);
@@ -97,13 +116,18 @@ test('nine-slide tour works under a GitHub project Pages path on desktop and mob
     await next();
     assert.equal(await page.locator('#counter').textContent(), '09 / 09');
     const slides = ['overview','community','create','review','discover','trade','sell','groups','start'];
-    for (const width of [375, 768, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const slide of slides) {
-        await page.goto(`${url}#${slide}`);
-        await page.locator(`[data-slide="${slide}"]`).waitFor();
-        assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${slide} overflows at ${width}px`);
+    for (const theme of ['dark', 'light']) {
+      for (const width of [320, 375, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const slide of slides) {
+          await page.goto(`${url}#${slide}`);
+          await page.locator(`[data-slide="${slide}"]`).waitFor();
+          if (await page.locator('html').getAttribute('data-theme') !== theme) {
+            await page.getByRole('button', { name: `Switch to ${theme} theme`, exact: true }).click();
+          }
+          assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, `${slide} overflows at ${width}px in ${theme} theme`);
+        }
       }
     }
     await page.getByRole('button', { name: 'Reset tour', exact: true }).click();

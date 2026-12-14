@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'docs/tour/**'
+      - 'frontend/src/styles/tokens.css'
       - '.github/workflows/pages.yml'
   push:
     branches: [main]
     paths:
       - 'docs/tour/**'
+      - 'frontend/src/styles/tokens.css'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -42,7 +44,7 @@ jobs:
       - name: Assemble static site
         run: |
           mkdir _site
-          cp docs/tour/index.html docs/tour/styles.css docs/tour/app.mjs docs/tour/model.mjs docs/tour/sources.mjs _site/
+          cp docs/tour/index.html docs/tour/styles.css docs/tour/app.mjs docs/tour/model.mjs docs/tour/sources.mjs docs/tour/theme.js _site/
           cp -R docs/tour/assets _site/assets
           touch _site/.nojekyll
       - name: Upload Pages artifact

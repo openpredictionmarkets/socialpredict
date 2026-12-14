@@ -34,3 +34,19 @@ test('entry point has unique IDs and only local runtime assets', async () => {
   }
   assert.equal([...html.matchAll(/src="app.mjs"/g)].length, 1);
 });
+
+// The static site has no build step; catch drift from the shipped palette.
+test('tour uses the shipped frontend tokens and vendors every font locally', async () => {
+  assert.equal(await readFile(new URL('assets/tokens.css', root), 'utf8'),
+    await readFile(new URL('../../frontend/src/styles/tokens.css', root), 'utf8'));
+  const css = await readFile(new URL('styles.css', root), 'utf8');
+  for (const match of css.matchAll(/url\('([^']+)'\)/g)) {
+    assert.doesNotMatch(match[1], /^(https?:|\/)/);
+    assert.ok((await stat(new URL(match[1], root))).isFile());
+  }
+  for (const name of ['home', 'markets', 'market', 'group', 'profile', 'create', 'admin-review']) {
+    const image = await readFile(new URL(`assets/redesign/${name}.png`, root));
+    assert.equal(image.subarray(1, 4).toString(), 'PNG');
+    assert.equal(image.readUInt32BE(16), 1440);
+  }
+});
