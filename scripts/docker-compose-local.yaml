@@ -81,5 +81,7 @@ networks:
     name: socialpredict_network
 
 volumes:
-  pgdata: {}
-  socialpredict_uploads: {}
+  pgdata:
+    name: socialpredict_local_pgdata
+  socialpredict_uploads:
+    name: socialpredict_local_uploads

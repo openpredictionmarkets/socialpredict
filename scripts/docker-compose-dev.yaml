@@ -69,6 +69,9 @@ networks:
     name: socialpredict_dev_network
 
 volumes:
-  pgdata: {}
-  socialpredict_dev_node_modules: {}
-  socialpredict_uploads: {}
+  pgdata:
+    name: socialpredict_dev_pgdata
+  socialpredict_dev_node_modules:
+    name: socialpredict_dev_node_modules
+  socialpredict_uploads:
+    name: socialpredict_dev_uploads

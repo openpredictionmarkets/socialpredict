@@ -25,10 +25,10 @@ check_if_running() {
       local app_env
       app_env=$(grep -i 'app_env' "${SCRIPT_DIR}/.env" | awk -F"=" '{print $NF}')
       if [ "${app_env}" == 'development' ]; then
-        if [ -z "$(docker compose --env-file "${SCRIPT_DIR}/.env" -f "${SCRIPT_DIR}/scripts/docker-compose-local.yaml" ps -q)" ]; then
+        if [ -z "$(docker compose --env-file "${SCRIPT_DIR}/.env" -f "${SCRIPT_DIR}/scripts/docker-compose-dev.yaml" ps -q)" ]; then
           :
         elif [ "$FORCE" == "y" ]; then
-          docker compose --env-file "${SCRIPT_DIR}/.env" -f "${SCRIPT_DIR}/scripts/docker-compose-local.yaml" down -v
+          docker compose --env-file "${SCRIPT_DIR}/.env" -f "${SCRIPT_DIR}/scripts/docker-compose-dev.yaml" down -v --remove-orphans
         else
           print_warning 'Application is already running.'
           print_error "Please stop it with './SocialPredict down' before proceeding with a new installation"
