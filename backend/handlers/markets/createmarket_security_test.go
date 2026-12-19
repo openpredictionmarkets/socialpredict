@@ -354,4 +354,20 @@ func TestMarketInputSanitization(t *testing.T) {
 	if !strings.Contains(sanitized.Description, "Official data") {
 		t.Error("Important content was removed from description")
 	}
+
+	punctuationInput := security.MarketInput{
+		Title:       `Test Market Please Don't Ignore "Q&A"`,
+		Description: `Resolves YES if O'Connor's "Plan A" & B pass.`,
+		EndTime:     "2024-12-31T23:59:59Z",
+	}
+	sanitizedPunctuation, err := securityService.ValidateAndSanitizeMarketInput(punctuationInput)
+	if err != nil {
+		t.Fatalf("Sanitization failed for punctuation input: %v", err)
+	}
+	if sanitizedPunctuation.Title != punctuationInput.Title {
+		t.Errorf("Title = %q, want %q", sanitizedPunctuation.Title, punctuationInput.Title)
+	}
+	if sanitizedPunctuation.Description != punctuationInput.Description {
+		t.Errorf("Description = %q, want %q", sanitizedPunctuation.Description, punctuationInput.Description)
+	}
 }
