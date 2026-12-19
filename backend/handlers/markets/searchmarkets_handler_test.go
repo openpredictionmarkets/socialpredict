@@ -191,15 +191,6 @@ func TestSearchMarketsHandlerDefaultsInvalidPaginationAtBoundary(t *testing.T) {
 }
 
 func TestSearchMarketsHandlerValidation(t *testing.T) {
-	t.Run("method not allowed", func(t *testing.T) {
-		handler := SearchMarketsHandler(&searchServiceMock{}, security.NewSecurityService())
-		req := httptest.NewRequest(http.MethodPost, "/v0/markets/search", nil)
-		rr := httptest.NewRecorder()
-
-		handler(rr, req)
-		assertFailureEnvelope(t, rr, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-	})
-
 	t.Run("missing query parameter", func(t *testing.T) {
 		handler := SearchMarketsHandler(&searchServiceMock{}, security.NewSecurityService())
 		req := httptest.NewRequest(http.MethodGet, "/v0/markets/search", nil)

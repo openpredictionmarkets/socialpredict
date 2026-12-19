@@ -53,10 +53,6 @@ type marketGroupAnswerAdditionListResponse struct {
 
 func ListMarketGroupAnswerAdditionsHandler(svc marketGroupAnswerAdditionReviewer, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if _, ok := requireAdminForMarketReview(w, r, auth); !ok {
 			return
 		}
@@ -88,10 +84,6 @@ func ListMarketGroupAnswerAdditionsHandler(svc marketGroupAnswerAdditionReviewer
 
 func ReviewMarketGroupAnswerAdditionHandler(svc marketGroupAnswerAdditionReviewer, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return

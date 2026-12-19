@@ -29,10 +29,6 @@ type lifecycleMarketsResponse struct {
 // ListMyLifecycleMarketsHandler returns proposed/published/rejected markets stewarded by the current user.
 func ListMyLifecycleMarketsHandler(svc lifecycleMarketLister, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if svc == nil || auth == nil {
 			_ = handlers.WriteFailure(w, http.StatusInternalServerError, handlers.ReasonInternalError)
 			return

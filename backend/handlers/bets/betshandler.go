@@ -15,11 +15,6 @@ import (
 // MarketBetsHandlerWithService creates a service-injected bets handler
 func MarketBetsHandlerWithService(svc dmarkets.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		marketID, err := parseMarketID(mux.Vars(r)["marketId"])
 		if err != nil {
 			_ = handlers.WriteFailure(w, http.StatusBadRequest, handlers.ReasonInvalidRequest)

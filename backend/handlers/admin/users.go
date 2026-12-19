@@ -61,10 +61,6 @@ type adminModeratorSuspensionRequest struct {
 
 func ListAdminUsersHandler(svc adminUserManager, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if _, ok := requireAdminForUserManagement(w, r, auth); !ok {
 			return
 		}
@@ -99,10 +95,6 @@ func ListAdminUsersHandler(svc adminUserManager, auth authsvc.Authenticator) htt
 
 func UpdateAdminUserRoleHandler(svc adminUserManager, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForUserManagement(w, r, auth)
 		if !ok {
 			return
@@ -141,10 +133,6 @@ func UpdateAdminModeratorSuspensionHandler(svc adminUserManager, auth authsvc.Au
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForUserManagement(w, r, auth)
 		if !ok {
 			return

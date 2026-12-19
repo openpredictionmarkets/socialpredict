@@ -196,15 +196,6 @@ func TestListMarketsHandlerFactoryUsesFailureEnvelope(t *testing.T) {
 
 		assertFailureEnvelope(t, res, http.StatusBadRequest, handlers.ReasonValidationFailed)
 	})
-
-	t.Run("method not allowed", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPost, "/v0/markets", nil)
-		res := httptest.NewRecorder()
-
-		ListMarketsHandlerFactory(&listMarketsServiceMock{})(res, req)
-
-		assertFailureEnvelope(t, res, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-	})
 }
 
 func TestGetMarketsHandlerUsesFailureEnvelope(t *testing.T) {

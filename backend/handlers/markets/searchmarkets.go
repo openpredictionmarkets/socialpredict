@@ -208,10 +208,6 @@ func writeSearchError(w http.ResponseWriter, err error) {
 }
 
 func handleSearchMarkets(w http.ResponseWriter, r *http.Request, svc dmarkets.ServiceInterface, securityService *security.SecurityService) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if securityService == nil || securityService.Sanitizer == nil {
 		writeInternalError(w)
 		return

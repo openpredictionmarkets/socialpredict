@@ -115,19 +115,6 @@ func TestGetPortfolioHandlerSuccess(t *testing.T) {
 	}
 }
 
-func TestGetPortfolioHandlerInvalidMethod(t *testing.T) {
-	handler := GetPortfolioHandler(&portfolioServiceMock{})
-	req := httptest.NewRequest(http.MethodPost, "/v0/portfolio/alice", nil)
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("expected status 405, got %d", rec.Code)
-	}
-	requirePortfolioFailureReason(t, rec, handlers.ReasonMethodNotAllowed)
-}
-
 func TestGetPortfolioHandlerServiceError(t *testing.T) {
 	mock := &portfolioServiceMock{err: errors.New("boom")}
 	handler := GetPortfolioHandler(mock)

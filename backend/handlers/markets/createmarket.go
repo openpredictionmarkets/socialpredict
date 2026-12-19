@@ -75,11 +75,6 @@ func (h *CreateMarketService) currentUser(r *http.Request) (*dusers.User, *auths
 }
 
 func (h *CreateMarketService) Handle(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	user, httpErr := h.currentUser(r)
 	if httpErr != nil {
 		logger.LogWarn("CreateMarket", "CurrentUser", httpErr.Message)
@@ -121,11 +116,6 @@ func (h *CreateMarketService) Handle(w http.ResponseWriter, r *http.Request) {
 // CreateMarketHandlerWithService creates a handler with service injection
 func CreateMarketHandlerWithService(svc dmarkets.ServiceInterface, auth authsvc.Authenticator, econConfig *setup.EconomicConfig, securityService *security.SecurityService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			writeMethodNotAllowed(w)
-			return
-		}
-
 		user, httpErr := currentUserOrError(w, r, auth)
 		if httpErr != nil {
 			return

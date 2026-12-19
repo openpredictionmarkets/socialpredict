@@ -23,11 +23,6 @@ type tradePositionReader interface {
 // user's position in the specified market via the markets service.
 func UserMarketPositionHandlerWithService(marketSvc dmarkets.ServiceInterface, usersSvc dusers.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		user, authErr := authsvc.ValidateUserAndEnforcePasswordChangeGetUser(r, usersSvc)
 		if authErr != nil {
 			_ = authhttp.WriteFailure(w, authErr)

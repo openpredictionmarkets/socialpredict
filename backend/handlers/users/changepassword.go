@@ -19,11 +19,6 @@ type changePasswordResult struct {
 // ChangePasswordHandler returns an HTTP handler that delegates password changes to the users service.
 func ChangePasswordHandler(svc dusers.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		logger.LogInfo("ChangePassword", "ChangePassword", "ChangePassword handler called")
 
 		user, authFailure := authhttp.TokenUser(r, svc)

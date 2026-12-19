@@ -29,11 +29,6 @@ type marketPositionsReadModelService interface {
 // MarketPositionsHandlerWithService creates a service-injected positions handler for all users
 func MarketPositionsHandlerWithService(svc dmarkets.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		marketID, err := parseMarketID(mux.Vars(r)["marketId"])
 		if err != nil {
 			_ = handlers.WriteFailure(w, http.StatusBadRequest, handlers.ReasonInvalidRequest)
@@ -120,11 +115,6 @@ func readModelFreshnessToResponse(freshness readmodels.Freshness) dto.Freshness 
 // MarketUserPositionHandlerWithService creates a service-injected handler for a specific user's position
 func MarketUserPositionHandlerWithService(svc dmarkets.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		marketID, username, err := parseMarketUserParams(mux.Vars(r))
 		if err != nil {
 			_ = handlers.WriteFailure(w, http.StatusBadRequest, handlers.ReasonInvalidRequest)

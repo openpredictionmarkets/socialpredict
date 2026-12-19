@@ -48,10 +48,6 @@ type marketTagsResponse struct {
 
 func ListAdminMarketTagsHandler(svc marketTagManager, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if _, ok := requireAdminForMarketReview(w, r, auth); !ok {
 			return
 		}
@@ -75,10 +71,6 @@ func ListAdminMarketTagsHandler(svc marketTagManager, auth authsvc.Authenticator
 
 func CreateAdminMarketTagHandler(svc marketTagManager, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -104,10 +96,6 @@ func CreateAdminMarketTagHandler(svc marketTagManager, auth authsvc.Authenticato
 
 func UpdateAdminMarketTagHandler(svc marketTagManager, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if _, ok := requireAdminForMarketReview(w, r, auth); !ok {
 			return
 		}

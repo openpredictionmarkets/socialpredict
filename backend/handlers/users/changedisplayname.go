@@ -13,11 +13,6 @@ import (
 // ChangeDisplayNameHandler returns an HTTP handler that delegates display name updates to the users service.
 func ChangeDisplayNameHandler(svc dusers.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		user, authFailure := authhttp.CurrentUser(r, svc)
 		if authFailure != nil {
 			_ = authFailure.Write(w)

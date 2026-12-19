@@ -22,11 +22,6 @@ type adminUserCreator interface {
 
 func AddUserHandler(userCreator adminUserCreator, configService configsvc.Service, auth authsvc.Authenticator, securityService *security.SecurityService) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		responseData, handlerErr := processAddUser(r, userCreator, configService, auth, securityService)
 		if handlerErr != nil {
 			_ = handlers.WriteFailure(w, handlerErr.statusCode, handlerErr.reason)

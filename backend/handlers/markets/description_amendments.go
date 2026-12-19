@@ -19,10 +19,6 @@ type descriptionAmendmentLister interface {
 }
 
 func (h *Handler) ProposeDescriptionAmendment(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -60,10 +56,6 @@ func (h *Handler) ProposeDescriptionAmendment(w http.ResponseWriter, r *http.Req
 }
 
 func (h *Handler) ListMyDescriptionAmendments(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return

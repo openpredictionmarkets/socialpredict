@@ -27,10 +27,6 @@ type userOwnedMarketsResponse struct {
 // ListUserOwnedMarketsHandler returns markets currently stewarded by a user.
 func ListUserOwnedMarketsHandler(svc userOwnedMarketLister, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if svc == nil || auth == nil {
 			_ = handlers.WriteFailure(w, http.StatusInternalServerError, handlers.ReasonInternalError)
 			return

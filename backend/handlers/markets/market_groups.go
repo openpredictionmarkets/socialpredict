@@ -42,10 +42,6 @@ type marketGroupAnswerAdditionService interface {
 
 // CreateMarketGroup handles POST /v0/market-groups.
 func (h *Handler) CreateMarketGroup(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -106,11 +102,6 @@ func (h *Handler) CreateMarketGroup(w http.ResponseWriter, r *http.Request) {
 
 // GetMarketGroup handles GET /v0/market-groups/{id}.
 func (h *Handler) GetMarketGroup(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	svc, ok := h.service.(marketGroupService)
 	if !ok {
 		writeInternalError(w)
@@ -134,10 +125,6 @@ func (h *Handler) GetMarketGroup(w http.ResponseWriter, r *http.Request) {
 
 // ResolveMarketGroup handles POST /v0/market-groups/{id}/resolve.
 func (h *Handler) ResolveMarketGroup(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -190,10 +177,6 @@ func (h *Handler) ResolveMarketGroup(w http.ResponseWriter, r *http.Request) {
 
 // ProposeMarketGroupAnswerAddition handles POST /v0/market-groups/{id}/answers.
 func (h *Handler) ProposeMarketGroupAnswerAddition(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -245,10 +228,6 @@ func (h *Handler) ProposeMarketGroupAnswerAddition(w http.ResponseWriter, r *htt
 // ListMarketGroupAnswerAdditionsForReview handles GET /v0/market-groups/{id}/answer-additions
 // and GET /v0/profile/market-group-answer-additions.
 func (h *Handler) ListMarketGroupAnswerAdditionsForReview(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -286,10 +265,6 @@ func (h *Handler) ListMarketGroupAnswerAdditionsForReview(w http.ResponseWriter,
 
 // ReviewMarketGroupAnswerAddition handles PATCH /v0/market-group-answer-additions/{additionId}.
 func (h *Handler) ReviewMarketGroupAnswerAddition(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPatch {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -339,10 +314,6 @@ func (h *Handler) ReviewMarketGroupAnswerAddition(w http.ResponseWriter, r *http
 
 // UpdateMarketGroupAnswerAdditionSettings handles PATCH /v0/market-groups/{id}/answer-addition-settings.
 func (h *Handler) UpdateMarketGroupAnswerAdditionSettings(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPatch {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -377,10 +348,6 @@ func (h *Handler) UpdateMarketGroupAnswerAdditionSettings(w http.ResponseWriter,
 
 // MarketGroupBets handles GET /v0/market-groups/{id}/bets.
 func (h *Handler) MarketGroupBets(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	svc, ok := h.service.(marketGroupActivityService)
 	if !ok {
 		writeInternalError(w)
@@ -404,10 +371,6 @@ func (h *Handler) MarketGroupBets(w http.ResponseWriter, r *http.Request) {
 
 // MarketGroupPositions handles GET /v0/market-groups/{id}/positions.
 func (h *Handler) MarketGroupPositions(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	svc, ok := h.service.(marketGroupActivityService)
 	if !ok {
 		writeInternalError(w)
@@ -431,10 +394,6 @@ func (h *Handler) MarketGroupPositions(w http.ResponseWriter, r *http.Request) {
 
 // MarketGroupLeaderboard handles GET /v0/market-groups/{id}/leaderboard.
 func (h *Handler) MarketGroupLeaderboard(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	svc, ok := h.service.(marketGroupActivityService)
 	if !ok {
 		writeInternalError(w)

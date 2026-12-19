@@ -36,10 +36,6 @@ type userFinancialReadModelResponse struct {
 // financial summary, but logged-out visitors cannot.
 func GetUserFinancialReadModelHandler(svc UserFinancialReadModelService, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if auth == nil {
 			_ = handlers.WriteFailure(w, http.StatusInternalServerError, handlers.ReasonInternalError)
 			return
