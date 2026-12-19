@@ -80,10 +80,7 @@ func (c MarketAccountingSnapshotCalculator) Calculate(market *Market, bets []bou
 	probabilityChanges := c.probabilities.Calculate(createdAt, bets)
 	probabilityPoints := make([]ProbabilityPoint, len(probabilityChanges))
 	for i, change := range probabilityChanges {
-		probabilityPoints[i] = ProbabilityPoint{
-			Probability: change.Probability,
-			Timestamp:   change.Timestamp,
-		}
+		probabilityPoints[i] = ProbabilityPoint(change)
 	}
 
 	lastProbability := 0.0

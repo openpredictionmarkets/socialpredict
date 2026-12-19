@@ -128,7 +128,7 @@ func (s *Service) UpdatePage(slug string, in UpdateInput) (*models.MarketDiscove
 	if page.ID == 0 {
 		page.Version = 1
 	} else {
-		page.Version = page.Version + 1
+		page.Version++
 	}
 
 	if err := s.repo.SavePage(page); err != nil {

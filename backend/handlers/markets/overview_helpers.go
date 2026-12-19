@@ -134,9 +134,7 @@ func buildMarketGroupDiscoveryOverviewResponse(ctx context.Context, provider mar
 			ResolutionResult: childOverview.Market.ResolutionResult,
 		})
 		allResolved = allResolved && childOverview.Market.IsResolved
-		for _, tag := range childrenTagsByID(children, childOverview.Market.ID) {
-			tags = append(tags, tag)
-		}
+		tags = append(tags, childrenTagsByID(children, childOverview.Market.ID)...)
 	}
 
 	response.Market.ID = representativeMarketID(representative, children)

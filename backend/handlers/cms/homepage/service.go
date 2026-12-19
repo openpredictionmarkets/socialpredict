@@ -151,7 +151,7 @@ func (s *Service) UpdateHome(in UpdateInput) (*models.HomepageContent, error) {
 	item.Title = in.Title
 	item.Format = in.Format
 	item.UpdatedBy = in.UpdatedBy
-	item.Version = item.Version + 1
+	item.Version++
 
 	rendered, err := s.RenderContent(RenderInput{
 		Format:   in.Format,

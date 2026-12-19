@@ -1,0 +1,70 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - gosec
+    - gocritic
+    - gocyclo
+
+  settings:
+    gocyclo:
+      # Current production max is 24; cap at 25 to block new overly-complex functions.
+      min-complexity: 25
+
+    gosec:
+      excludes:
+        # Pre-existing patterns tracked separately from CI enablement:
+        # - G101: env var key constant names flagged as potential credentials
+        # - G104: unchecked io.Writer/Close calls across legacy handlers
+        # - G115: int/int64 <-> uint conversions in GORM IDs and math helpers
+        # - G301/G304/G306: local CLI/store file paths and directory permissions
+        # - G404: non-security random emoji selection in admin user creation
+        - G101
+        - G104
+        - G115
+        - G301
+        - G304
+        - G306
+        - G404
+
+    gocritic:
+      disabled-checks:
+        # Migration registrations wrap migration functions in a uniform func(*gorm.DB) error signature.
+        - unlambda
+
+    staticcheck:
+      checks:
+        - all
+        # Pre-existing style/naming conventions and deprecated jwt/v4 StandardClaims struct:
+        - -ST1000
+        - -ST1003
+        - -ST1005
+        - -ST1020
+        - -ST1021
+        - -SA1019
+        - -QF1001
+        - -QF1008
+
+  exclusions:
+    rules:
+      # Exclude security, complexity, and style churn on test fixtures and table-driven tests.
+      - path: _test\.go$
+        linters:
+          - gosec
+          - gocyclo
+          - gocritic
+      # Deliberate nil-context edge-case unit tests (e.g. RequestIDFromContext(nil)).
+      - path: _test\.go$
+        text: "SA1012:"
+        linters:
+          - staticcheck
+      # Test helper packages mirror test-only patterns (fake JWTs, file fixtures).
+      - path: (modelstesting|setuptesting)/
+        linters:
+          - gosec
+          - gocyclo
+          - gocritic
+          - staticcheck
