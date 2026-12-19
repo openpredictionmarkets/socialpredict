@@ -699,30 +699,6 @@ func TestUserClaims(t *testing.T) {
 	}
 }
 
-func TestAuthenticate_MiddlewareStructure(t *testing.T) {
-	// Test that Authenticate returns a proper http.Handler
-	testHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-
-	middleware := Authenticate(testHandler)
-
-	if middleware == nil {
-		t.Error("Expected middleware to return a handler")
-	}
-
-	// Test that the middleware can be called
-	req := httptest.NewRequest("GET", "/test", nil)
-	w := httptest.NewRecorder()
-
-	middleware.ServeHTTP(w, req)
-
-	// The middleware currently doesn't implement any logic, so this is just testing structure
-	if w.Code != http.StatusOK {
-		t.Errorf("Expected status code %d, got %d", http.StatusOK, w.Code)
-	}
-}
-
 func TestValidateUserAndEnforcePasswordChangeGetUser_MissingToken(t *testing.T) {
 	db := modelstesting.NewFakeDB(t)
 	svc := dusers.NewService(rusers.NewGormRepository(db), nil, security.NewSecurityService().Sanitizer)

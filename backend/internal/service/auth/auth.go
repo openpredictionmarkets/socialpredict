@@ -37,14 +37,6 @@ func getJWTKey() []byte {
 	return currentJWTSigningKey()
 }
 
-func Authenticate(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Here you would verify the JWT token or session
-		// If it's valid, call next.ServeHTTP to pass to the next handler
-		// Otherwise, return an error
-	})
-}
-
 // ValidateUserAndEnforcePasswordChange performs user validation and checks if a password change is required.
 // It returns the user and any errors encountered.
 func ValidateUserAndEnforcePasswordChangeGetUser(r *http.Request, svc dusers.ServiceInterface) (*dusers.User, *AuthError) {

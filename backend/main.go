@@ -1,8 +1,6 @@
 package main
 
 import (
-	"net/http"
-
 	appenv "socialpredict/internal/app/env"
 	appruntime "socialpredict/internal/app/runtime"
 	authsvc "socialpredict/internal/service/auth"
@@ -15,9 +13,6 @@ import (
 )
 
 func main() {
-	// Secure endpoint example
-	http.Handle("/secure", authsvc.Authenticate(http.HandlerFunc(secureEndpoint)))
-
 	readiness := appruntime.NewReadiness()
 
 	// Load local development env overrides from .env.dev when present.
@@ -86,10 +81,6 @@ func main() {
 	readiness.MarkReady()
 
 	server.Start(openAPISpec, swaggerUIFS, db, configService, readiness, securityConfig, shutdownConfig)
-}
-
-func secureEndpoint(w http.ResponseWriter, r *http.Request) {
-	// This is a secure endpoint, only accessible if Authenticate middleware passes
 }
 
 func startupIncompatibilityFields(operation string) []logger.Field {
