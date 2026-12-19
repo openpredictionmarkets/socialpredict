@@ -92,14 +92,6 @@ func TestMarketBetsHandlerWithService(t *testing.T) {
 		verifyBody     bool
 	}{
 		{
-			name:           "non GET method rejected",
-			method:         http.MethodPost,
-			vars:           map[string]string{"marketId": "1"},
-			stub:           marketServiceStub{},
-			wantStatusCode: http.StatusMethodNotAllowed,
-			wantReason:     string(handlers.ReasonMethodNotAllowed),
-		},
-		{
 			name:           "missing market id",
 			method:         http.MethodGet,
 			wantStatusCode: http.StatusBadRequest,

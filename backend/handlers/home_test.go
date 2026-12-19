@@ -29,26 +29,3 @@ func TestHomeHandlerReturnsSharedEnvelope(t *testing.T) {
 		t.Fatalf("expected backend message, got %q", response.Result["message"])
 	}
 }
-
-func TestHomeHandlerRejectsUnsupportedMethods(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "/v0/home", nil)
-	rec := httptest.NewRecorder()
-
-	HomeHandler(rec, req)
-
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("expected status 405, got %d: %s", rec.Code, rec.Body.String())
-	}
-
-	var response FailureEnvelope
-	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-
-	if response.OK {
-		t.Fatalf("expected ok=false, got true")
-	}
-	if response.Reason != string(ReasonMethodNotAllowed) {
-		t.Fatalf("expected reason %q, got %q", ReasonMethodNotAllowed, response.Reason)
-	}
-}

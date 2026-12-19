@@ -106,20 +106,6 @@ func TestGetUserCreditHandlerSuccess(t *testing.T) {
 	}
 }
 
-func TestGetUserCreditHandlerMethodNotAllowed(t *testing.T) {
-	handler := GetUserCreditHandler(&creditServiceMock{}, 500)
-
-	req := httptest.NewRequest(http.MethodPost, "/v0/usercredit/alice", nil)
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("expected status 405, got %d", rec.Code)
-	}
-	requireCreditFailureReason(t, rec, handlers.ReasonMethodNotAllowed)
-}
-
 func TestGetUserCreditHandlerInternalError(t *testing.T) {
 	handler := GetUserCreditHandler(&creditServiceMock{err: errors.New("boom")}, 500)
 

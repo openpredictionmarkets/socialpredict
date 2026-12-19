@@ -97,10 +97,6 @@ type pinnedMarketResponse struct {
 }
 
 func (h *MarketDiscoveryReadModelHandler) Get(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h == nil || h.markets == nil || h.discovery == nil || h.snapshots == nil {
 		writeInternalError(w)
 		return

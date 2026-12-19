@@ -119,11 +119,6 @@ func isListMarketsKnownError(err error) bool {
 }
 
 func handleListMarkets(w http.ResponseWriter, r *http.Request, svc dmarkets.ServiceInterface) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	params, parseErr := parseListMarketsParams(r)
 	if parseErr != nil {
 		writeInvalidRequest(w)

@@ -66,11 +66,6 @@ func (h *Handler) SetReadModelInvalidator(invalidator readModelInvalidator) {
 
 // CreateMarket handles POST /markets
 func (h *Handler) CreateMarket(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	if h.auth == nil {
 		writeInternalError(w)
 		return
@@ -128,11 +123,6 @@ func (h *Handler) CreateMarket(w http.ResponseWriter, r *http.Request) {
 
 // UpdateLabels handles PUT /markets/{id}/labels
 func (h *Handler) UpdateLabels(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	// Parse market ID from URL
 	vars := mux.Vars(r)
 	idStr := vars["id"]
@@ -166,11 +156,6 @@ func (h *Handler) UpdateLabels(w http.ResponseWriter, r *http.Request) {
 
 // GetMarket handles GET /markets/{id}
 func (h *Handler) GetMarket(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	// Parse market ID from URL
 	vars := mux.Vars(r)
 	idStr := vars["id"]
@@ -201,11 +186,6 @@ func (h *Handler) GetMarket(w http.ResponseWriter, r *http.Request) {
 
 // ListMarkets handles GET /markets
 func (h *Handler) ListMarkets(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	params, err := parseListMarketsParams(r)
 	if err != nil {
 		writeInvalidRequest(w)
@@ -257,10 +237,6 @@ func (h *Handler) ListMarkets(w http.ResponseWriter, r *http.Request) {
 
 // SearchMarkets handles GET /markets/search
 func (h *Handler) SearchMarkets(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
 	if h.securityService == nil || h.securityService.Sanitizer == nil {
 		writeInternalError(w)
 		return
@@ -297,11 +273,6 @@ func (h *Handler) SearchMarkets(w http.ResponseWriter, r *http.Request) {
 
 // ResolveMarket handles POST /markets/{id}/resolve
 func (h *Handler) ResolveMarket(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	vars := mux.Vars(r)
 	idStr := vars["id"]
 	if idStr == "" {
@@ -347,11 +318,6 @@ func (h *Handler) ResolveMarket(w http.ResponseWriter, r *http.Request) {
 
 // ListByStatus handles GET /markets/status/{status}
 func (h *Handler) ListByStatus(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	statusValue, err := parseStatusFromRequest(r)
 	if err != nil {
 		writeInvalidRequest(w)
@@ -388,11 +354,6 @@ func (h *Handler) ListByStatus(w http.ResponseWriter, r *http.Request) {
 
 // GetDetails handles GET /markets/{id} with full market details
 func (h *Handler) GetDetails(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	vars := mux.Vars(r)
 	idStr := vars["id"]
 	if idStr == "" {
@@ -419,11 +380,6 @@ func (h *Handler) GetDetails(w http.ResponseWriter, r *http.Request) {
 
 // MarketLeaderboard handles GET /markets/{id}/leaderboard
 func (h *Handler) MarketLeaderboard(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	id, err := parseMarketIDFromRequest(r)
 	if err != nil {
 		writeInvalidRequest(w)
@@ -488,11 +444,6 @@ func (h *Handler) marketLeaderboardReadModel(ctx context.Context, marketID int64
 
 // ProjectProbability handles GET /markets/{id}/projection
 func (h *Handler) ProjectProbability(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	marketID, err := parseMarketIDFromRequest(r)
 	if err != nil {
 		writeInvalidRequest(w)

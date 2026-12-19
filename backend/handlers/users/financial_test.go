@@ -126,19 +126,6 @@ func TestGetUserFinancialHandlerInternalError(t *testing.T) {
 	requireFinancialFailureReason(t, rec, handlers.ReasonInternalError)
 }
 
-func TestGetUserFinancialHandlerInvalidMethod(t *testing.T) {
-	handler := GetUserFinancialHandler(&financialServiceMock{})
-	req := httptest.NewRequest(http.MethodPost, "/v0/users/alice/financial", nil)
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("expected status 405, got %d", rec.Code)
-	}
-	requireFinancialFailureReason(t, rec, handlers.ReasonMethodNotAllowed)
-}
-
 func requireFinancialFailureReason(t *testing.T, rec *httptest.ResponseRecorder, reason handlers.FailureReason) {
 	t.Helper()
 

@@ -162,18 +162,38 @@ func TestServerSharedMethodNotAllowedFailureEnvelope(t *testing.T) {
 	db := modelstesting.NewFakeDB(t)
 	handler := buildTestHandler(t, db)
 
-	req := httptest.NewRequest(http.MethodPost, "/v0/home", nil)
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("expected status 405, got %d: %s", rec.Code, rec.Body.String())
+	tests := []struct {
+		method string
+		path   string
+		allow  string
+	}{
+		{method: http.MethodPost, path: "/v0/home", allow: http.MethodGet},
+		{method: http.MethodPost, path: "/v0/markets/bets/1", allow: http.MethodGet},
+		{method: http.MethodPost, path: "/v0/markets/active", allow: http.MethodGet},
+		{method: http.MethodPost, path: "/v0/markets/search", allow: http.MethodGet},
+		{method: http.MethodPost, path: "/v0/users/alice/financial", allow: http.MethodGet},
+		{method: http.MethodPost, path: "/v0/usercredit/alice", allow: http.MethodGet},
+		{method: http.MethodPost, path: "/v0/portfolio/alice", allow: http.MethodGet},
+		{method: http.MethodGet, path: "/v0/sell", allow: http.MethodPost},
+		{method: http.MethodGet, path: "/v0/bet", allow: http.MethodPost},
 	}
-	if allow := rec.Header().Get("Allow"); allow != http.MethodGet {
-		t.Fatalf("expected Allow header %q, got %q", http.MethodGet, allow)
+
+	for _, tc := range tests {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, tc.path, nil)
+			rec := httptest.NewRecorder()
+
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusMethodNotAllowed {
+				t.Fatalf("expected status 405, got %d: %s", rec.Code, rec.Body.String())
+			}
+			if allow := rec.Header().Get("Allow"); allow != tc.allow {
+				t.Fatalf("expected Allow header %q, got %q", tc.allow, allow)
+			}
+			assertServerFailureReason(t, rec, handlers.ReasonMethodNotAllowed)
+		})
 	}
-	assertServerFailureReason(t, rec, handlers.ReasonMethodNotAllowed)
 }
 
 func TestServerAllowsHeadForPublicSocialShareImage(t *testing.T) {

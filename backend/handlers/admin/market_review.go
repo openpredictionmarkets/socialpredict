@@ -152,10 +152,6 @@ type marketReviewListResponse struct {
 
 func ApproveMarketHandler(svc marketReviewer, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -185,10 +181,6 @@ func ApproveMarketHandler(svc marketReviewer, auth authsvc.Authenticator) http.H
 
 func ApproveMarketGroupHandler(svc marketGroupReviewer, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -218,10 +210,6 @@ func ApproveMarketGroupHandler(svc marketGroupReviewer, auth authsvc.Authenticat
 
 func ListReviewMarketsHandler(svc marketReviewLister, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		if _, ok := requireAdminForMarketReview(w, r, auth); !ok {
 			return
 		}
@@ -254,10 +242,6 @@ func ListReviewMarketsHandler(svc marketReviewLister, auth authsvc.Authenticator
 
 func RejectMarketHandler(svc marketReviewer, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -287,10 +271,6 @@ func RejectMarketHandler(svc marketReviewer, auth authsvc.Authenticator) http.Ha
 
 func RejectMarketGroupHandler(svc marketGroupReviewer, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -320,10 +300,6 @@ func RejectMarketGroupHandler(svc marketGroupReviewer, auth authsvc.Authenticato
 
 func ReassignMarketStewardHandler(svc marketStewardReassigner, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -353,10 +329,6 @@ func ReassignMarketStewardHandler(svc marketStewardReassigner, auth authsvc.Auth
 
 func ReassignMarketGroupStewardHandler(svc marketGroupStewardReassigner, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -386,10 +358,6 @@ func ReassignMarketGroupStewardHandler(svc marketGroupStewardReassigner, auth au
 
 func UpdateMarketTagsHandler(svc marketTagAdjuster, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return
@@ -419,10 +387,6 @@ func UpdateMarketTagsHandler(svc marketTagAdjuster, auth authsvc.Authenticator) 
 
 func UpdateMarketGroupTagsHandler(svc marketGroupTagAdjuster, auth authsvc.Authenticator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
 		admin, ok := requireAdminForMarketReview(w, r, auth)
 		if !ok {
 			return

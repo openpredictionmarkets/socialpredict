@@ -14,11 +14,6 @@ import (
 // GetPortfolioHandler returns an HTTP handler that responds with a user's portfolio by delegating to the users service.
 func GetPortfolioHandler(svc dusers.ServiceInterface) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			_ = handlers.WriteFailure(w, http.StatusMethodNotAllowed, handlers.ReasonMethodNotAllowed)
-			return
-		}
-
 		username := mux.Vars(r)["username"]
 		if username == "" {
 			_ = handlers.WriteFailure(w, http.StatusBadRequest, handlers.ReasonInvalidRequest)

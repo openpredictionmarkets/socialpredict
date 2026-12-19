@@ -37,11 +37,6 @@ func readModelFreshnessToResponse(freshness readmodels.Freshness) dto.Freshness 
 }
 
 func (h *Handler) MarketSummaryReadModel(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeMethodNotAllowed(w)
-		return
-	}
-
 	marketID, err := parseMarketIDFromRequest(r)
 	if err != nil {
 		writeInvalidRequest(w)
