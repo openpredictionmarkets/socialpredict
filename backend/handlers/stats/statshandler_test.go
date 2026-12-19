@@ -6,14 +6,17 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"socialpredict/handlers"
+	appruntime "socialpredict/internal/app/runtime"
 	analytics "socialpredict/internal/domain/analytics"
 	ranalytics "socialpredict/internal/repository/analytics"
 	configsvc "socialpredict/internal/service/config"
 	"socialpredict/models"
 	"socialpredict/models/modelstesting"
+	"socialpredict/setup"
 )
 
 func TestStatsHandlerReturnsServiceBackedConfiguration(t *testing.T) {
@@ -45,6 +48,9 @@ func TestStatsHandlerReturnsServiceBackedConfiguration(t *testing.T) {
 
 	StatsHandler(statsService, economicsOnlyConfigService{
 		economics: configsvc.FromSetup(config).Economics,
+		explanations: configsvc.Explanations{
+			MaximumDebtAllowed: "Custom operator explanation for max debt",
+		},
 	}).ServeHTTP(rr, req)
 
 	if rr.Code != http.StatusOK {
@@ -73,6 +79,51 @@ func TestStatsHandlerReturnsServiceBackedConfiguration(t *testing.T) {
 	}
 	if response.Result.SetupConfiguration.GroupAddAnswerCost != 4 || response.Result.SetupConfiguration.GroupHardAnswerSafetyCap != 30 {
 		t.Fatalf("expected group answer policy 4/30, got %d/%d", response.Result.SetupConfiguration.GroupAddAnswerCost, response.Result.SetupConfiguration.GroupHardAnswerSafetyCap)
+	}
+	if response.Result.SetupExplanations.MaximumDebtAllowed != "Custom operator explanation for max debt" {
+		t.Fatalf("expected custom max debt explanation, got %q", response.Result.SetupExplanations.MaximumDebtAllowed)
+	}
+}
+
+func TestStatsHandlerEmbeddedSetupExplanationsMatchAllConfigurationKeys(t *testing.T) {
+	configService, err := appruntime.LoadConfigService(setup.EmbeddedSource{})
+	if err != nil {
+		t.Fatalf("LoadConfigService(EmbeddedSource{}) failed: %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/stats", nil)
+	rr := httptest.NewRecorder()
+	StatsHandler(&stubStatsService{}, configService).ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d with body %s", rr.Code, rr.Body.String())
+	}
+
+	var raw struct {
+		OK     bool `json:"ok"`
+		Result struct {
+			SetupConfiguration map[string]any    `json:"setupConfiguration"`
+			SetupExplanations  map[string]string `json:"setupExplanations"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &raw); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if !raw.OK {
+		t.Fatalf("expected ok=true")
+	}
+	if len(raw.Result.SetupConfiguration) != len(raw.Result.SetupExplanations) {
+		t.Fatalf("key count mismatch: setupConfiguration=%d setupExplanations=%d", len(raw.Result.SetupConfiguration), len(raw.Result.SetupExplanations))
+	}
+	for key := range raw.Result.SetupConfiguration {
+		explanation, ok := raw.Result.SetupExplanations[key]
+		if !ok {
+			t.Errorf("setupExplanations missing key %q present in setupConfiguration", key)
+			continue
+		}
+		if strings.TrimSpace(explanation) == "" {
+			t.Errorf("setupExplanations[%q] is empty", key)
+		}
 	}
 }
 
@@ -128,7 +179,8 @@ func (s *stubStatsService) ComputeFinancialStats(_ context.Context, _ analytics.
 }
 
 type economicsOnlyConfigService struct {
-	economics configsvc.Economics
+	economics    configsvc.Economics
+	explanations configsvc.Explanations
 }
 
 func (s economicsOnlyConfigService) Current() *configsvc.AppConfig {
@@ -145,6 +197,10 @@ func (economicsOnlyConfigService) Frontend() configsvc.Frontend {
 
 func (economicsOnlyConfigService) Game() configsvc.Game {
 	panic("Game should not be called")
+}
+
+func (s economicsOnlyConfigService) Explanations() configsvc.Explanations {
+	return s.explanations
 }
 
 func (economicsOnlyConfigService) ChartSigFigs() int {

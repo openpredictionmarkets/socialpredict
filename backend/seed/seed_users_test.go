@@ -30,6 +30,10 @@ func (s panicOnCurrentSeedConfigService) Game() configsvc.Game {
 	panic("Game should not be called")
 }
 
+func (s panicOnCurrentSeedConfigService) Explanations() configsvc.Explanations {
+	panic("Explanations should not be called")
+}
+
 func (s panicOnCurrentSeedConfigService) ChartSigFigs() int {
 	panic("ChartSigFigs should not be called")
 }

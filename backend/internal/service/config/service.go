@@ -8,6 +8,7 @@ type Service interface {
 	Economics() Economics
 	Frontend() Frontend
 	Game() Game
+	Explanations() Explanations
 	ChartSigFigs() int
 }
 
@@ -70,6 +71,13 @@ func (s *RuntimeService) Game() Game {
 		return NormalizeGame(Game{})
 	}
 	return s.current.Game
+}
+
+func (s *RuntimeService) Explanations() Explanations {
+	if s == nil || s.current == nil {
+		return Explanations{}
+	}
+	return s.current.Explanations
 }
 
 func (s *RuntimeService) ChartSigFigs() int {

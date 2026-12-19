@@ -857,6 +857,27 @@ export interface ReportingVisibility {
 
 // --- Stats and reporting -------------------------------------------------------------------------
 
+export interface SetupConfiguration {
+  initialMarketProbability: number;
+  initialMarketSubsidization: number;
+  initialMarketYes: number;
+  initialMarketNo: number;
+  createMarketCost: number;
+  traderBonus: number;
+  groupAddAnswerCost: number;
+  groupSoftAnswerThreshold: number;
+  groupHardAnswerSafetyCap: number;
+  initialAccountBalance: number;
+  maximumDebtAllowed: number;
+  minimumBet: number;
+  maxDustPerSale: number;
+  initialBetFee: number;
+  buySharesFee: number;
+  sellSharesFee: number;
+}
+
+export type SetupExplanations = Record<keyof SetupConfiguration, string>;
+
 export interface Stats {
   financialStats: {
     totalMoney: number;
@@ -867,24 +888,8 @@ export interface Stats {
     outstandingPayouts: number;
     totalMoneyInCirculation: number;
   };
-  setupConfiguration: {
-    initialMarketProbability: number;
-    initialMarketSubsidization: number;
-    initialMarketYes: number;
-    initialMarketNo: number;
-    createMarketCost: number;
-    traderBonus: number;
-    groupAddAnswerCost: number;
-    groupSoftAnswerThreshold: number;
-    groupHardAnswerSafetyCap: number;
-    initialAccountBalance: number;
-    maximumDebtAllowed: number;
-    minimumBet: number;
-    maxDustPerSale: number;
-    initialBetFee: number;
-    buySharesFee: number;
-    sellSharesFee: number;
-  };
+  setupConfiguration: SetupConfiguration;
+  setupExplanations: SetupExplanations;
 }
 
 export interface GlobalLeaderboardEntry {

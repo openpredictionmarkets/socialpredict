@@ -236,6 +236,10 @@ func (economicsOnlyConfigService) Game() configsvc.Game {
 	panic("Game should not be called")
 }
 
+func (economicsOnlyConfigService) Explanations() configsvc.Explanations {
+	panic("Explanations should not be called")
+}
+
 func (economicsOnlyConfigService) ChartSigFigs() int {
 	panic("ChartSigFigs should not be called")
 }

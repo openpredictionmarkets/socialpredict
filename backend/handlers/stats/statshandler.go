@@ -37,9 +37,29 @@ type SetupConfiguration struct {
 	SellSharesFee              int64   `json:"sellSharesFee"`
 }
 
+type SetupExplanations struct {
+	InitialMarketProbability   string `json:"initialMarketProbability"`
+	InitialMarketSubsidization string `json:"initialMarketSubsidization"`
+	InitialMarketYes           string `json:"initialMarketYes"`
+	InitialMarketNo            string `json:"initialMarketNo"`
+	CreateMarketCost           string `json:"createMarketCost"`
+	TraderBonus                string `json:"traderBonus"`
+	GroupAddAnswerCost         string `json:"groupAddAnswerCost"`
+	GroupSoftAnswerThreshold   string `json:"groupSoftAnswerThreshold"`
+	GroupHardAnswerSafetyCap   string `json:"groupHardAnswerSafetyCap"`
+	InitialAccountBalance      string `json:"initialAccountBalance"`
+	MaximumDebtAllowed         string `json:"maximumDebtAllowed"`
+	MinimumBet                 string `json:"minimumBet"`
+	MaxDustPerSale             string `json:"maxDustPerSale"`
+	InitialBetFee              string `json:"initialBetFee"`
+	BuySharesFee               string `json:"buySharesFee"`
+	SellSharesFee              string `json:"sellSharesFee"`
+}
+
 type StatsResponse struct {
 	FinancialStats     FinancialStats     `json:"financialStats"`
 	SetupConfiguration SetupConfiguration `json:"setupConfiguration"`
+	SetupExplanations  SetupExplanations  `json:"setupExplanations"`
 }
 
 type FinancialStatsService interface {
@@ -59,6 +79,7 @@ func StatsHandler(statsService FinancialStatsService, configService configsvc.Se
 		}
 
 		economics := configService.Economics()
+		explanations := configService.Explanations()
 
 		financialStats, err := statsService.ComputeFinancialStats(r.Context(), analytics.StatsConfig{
 			InitialAccountBalance: economics.User.InitialAccountBalance,
@@ -73,6 +94,7 @@ func StatsHandler(statsService FinancialStatsService, configService configsvc.Se
 		response := StatsResponse{
 			FinancialStats:     mapFinancialStats(financialStats),
 			SetupConfiguration: setupConfig,
+			SetupExplanations:  SetupExplanations(explanations),
 		}
 
 		if err := handlers.WriteResult(w, http.StatusOK, response); err != nil {

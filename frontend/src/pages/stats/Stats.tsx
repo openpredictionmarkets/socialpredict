@@ -109,7 +109,12 @@ const Stats = () => {
     return <InlineAlert>Could not load stats. {error}</InlineAlert>;
   }
 
-  const setupConfigContent = <SetupConfigPanel setupConfiguration={statsData?.setupConfiguration} />;
+  const setupConfigContent = (
+    <SetupConfigPanel
+      setupConfiguration={statsData?.setupConfiguration}
+      setupExplanations={statsData?.setupExplanations}
+    />
+  );
 
   const systemMetricsContent = (
     <SystemMetricsPanel

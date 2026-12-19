@@ -168,6 +168,36 @@ game:
 		t.Fatalf("expected moderatorCanTradeOwnMarkets false")
 	}
 }
+
+func TestDecodeYAMLParsesExplanationsAndReturnsDetachedValues(t *testing.T) {
+	cfg, err := decodeYAML([]byte(`
+explanations:
+  minimumBet: "Custom minimum trade size"
+  sellSharesFee: "Custom sell fee explanation"
+`))
+	if err != nil {
+		t.Fatalf("decodeYAML returned error: %v", err)
+	}
+
+	svc := NewStaticService(cfg)
+	explanations := svc.Explanations()
+	if explanations.MinimumBet != "Custom minimum trade size" {
+		t.Fatalf("MinimumBet explanation = %q, want custom value", explanations.MinimumBet)
+	}
+	if explanations.SellSharesFee != "Custom sell fee explanation" {
+		t.Fatalf("SellSharesFee explanation = %q, want custom value", explanations.SellSharesFee)
+	}
+
+	explanations.MinimumBet = "Mutated"
+	if got := svc.Explanations().MinimumBet; got != "Custom minimum trade size" {
+		t.Fatalf("Explanations returned %q after accessor mutation, want frozen value", got)
+	}
+
+	roundTrip := FromSetup(svc.Current().ToSetup())
+	if roundTrip.Explanations != svc.Explanations() {
+		t.Fatalf("FromSetup(ToSetup()) explanations = %+v, want %+v", roundTrip.Explanations, svc.Explanations())
+	}
+}
 func TestNewServicePropagatesLoaderError(t *testing.T) {
 	wantErr := errors.New("boom")
 

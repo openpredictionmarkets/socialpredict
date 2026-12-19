@@ -75,10 +75,30 @@ type Game struct {
 	Moderation Moderation `yaml:"moderation" json:"moderation"`
 }
 
+type Explanations struct {
+	InitialMarketProbability   string `yaml:"initialMarketProbability" json:"initialMarketProbability"`
+	InitialMarketSubsidization string `yaml:"initialMarketSubsidization" json:"initialMarketSubsidization"`
+	InitialMarketYes           string `yaml:"initialMarketYes" json:"initialMarketYes"`
+	InitialMarketNo            string `yaml:"initialMarketNo" json:"initialMarketNo"`
+	CreateMarketCost           string `yaml:"createMarketCost" json:"createMarketCost"`
+	TraderBonus                string `yaml:"traderBonus" json:"traderBonus"`
+	GroupAddAnswerCost         string `yaml:"groupAddAnswerCost" json:"groupAddAnswerCost"`
+	GroupSoftAnswerThreshold   string `yaml:"groupSoftAnswerThreshold" json:"groupSoftAnswerThreshold"`
+	GroupHardAnswerSafetyCap   string `yaml:"groupHardAnswerSafetyCap" json:"groupHardAnswerSafetyCap"`
+	InitialAccountBalance      string `yaml:"initialAccountBalance" json:"initialAccountBalance"`
+	MaximumDebtAllowed         string `yaml:"maximumDebtAllowed" json:"maximumDebtAllowed"`
+	MinimumBet                 string `yaml:"minimumBet" json:"minimumBet"`
+	MaxDustPerSale             string `yaml:"maxDustPerSale" json:"maxDustPerSale"`
+	InitialBetFee              string `yaml:"initialBetFee" json:"initialBetFee"`
+	BuySharesFee               string `yaml:"buySharesFee" json:"buySharesFee"`
+	SellSharesFee              string `yaml:"sellSharesFee" json:"sellSharesFee"`
+}
+
 type AppConfig struct {
-	Economics Economics `yaml:"economics" json:"economics"`
-	Frontend  Frontend  `yaml:"frontend" json:"frontend"`
-	Game      Game      `yaml:"game" json:"game"`
+	Economics    Economics    `yaml:"economics" json:"economics"`
+	Frontend     Frontend     `yaml:"frontend" json:"frontend"`
+	Game         Game         `yaml:"game" json:"game"`
+	Explanations Explanations `yaml:"explanations" json:"explanations"`
 }
 
 // Clone returns a detached copy of the application policy snapshot.
@@ -143,6 +163,7 @@ func FromSetup(cfg *setup.EconomicConfig) *AppConfig {
 				AdminCanYankMarkets:         cfg.Game.Moderation.AdminCanYankMarkets,
 			},
 		},
+		Explanations: Explanations(cfg.Explanations),
 	})
 }
 
@@ -200,6 +221,7 @@ func (cfg *AppConfig) ToSetup() *setup.EconomicConfig {
 				AdminCanYankMarkets:         cfg.Game.Moderation.AdminCanYankMarkets,
 			},
 		},
+		Explanations: setup.Explanations(cfg.Explanations),
 	}
 }
 
