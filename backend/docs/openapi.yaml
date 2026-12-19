@@ -5033,7 +5033,7 @@ paths:
       tags: [Metrics]
       operationId: getPlatformStats
       summary: Get platform stats
-      description: Returns aggregate stats and the current economics configuration.
+      description: Returns aggregate stats, the current economics configuration, and human-readable setup parameter explanations.
       responses:
         '200':
           description: Stats returned successfully.
@@ -5961,7 +5961,9 @@ components:
           $ref: '#/components/schemas/FinancialStats'
         setupConfiguration:
           $ref: '#/components/schemas/SetupConfiguration'
-      required: [financialStats, setupConfiguration]
+        setupExplanations:
+          $ref: '#/components/schemas/SetupExplanations'
+      required: [financialStats, setupConfiguration, setupExplanations]
 
     FinancialStats:
       type: object
@@ -6039,6 +6041,45 @@ components:
         sellSharesFee:
           type: integer
           format: int64
+      required:
+        [initialMarketProbability, initialMarketSubsidization, initialMarketYes, initialMarketNo, createMarketCost, traderBonus, groupAddAnswerCost, groupSoftAnswerThreshold, groupHardAnswerSafetyCap, initialAccountBalance, maximumDebtAllowed, minimumBet, maxDustPerSale, initialBetFee, buySharesFee, sellSharesFee]
+
+    SetupExplanations:
+      type: object
+      description: Human-readable descriptions for each platform setup parameter, loaded from setup.yaml.
+      properties:
+        initialMarketProbability:
+          type: string
+        initialMarketSubsidization:
+          type: string
+        initialMarketYes:
+          type: string
+        initialMarketNo:
+          type: string
+        createMarketCost:
+          type: string
+        traderBonus:
+          type: string
+        groupAddAnswerCost:
+          type: string
+        groupSoftAnswerThreshold:
+          type: string
+        groupHardAnswerSafetyCap:
+          type: string
+        initialAccountBalance:
+          type: string
+        maximumDebtAllowed:
+          type: string
+        minimumBet:
+          type: string
+        maxDustPerSale:
+          type: string
+        initialBetFee:
+          type: string
+        buySharesFee:
+          type: string
+        sellSharesFee:
+          type: string
       required:
         [initialMarketProbability, initialMarketSubsidization, initialMarketYes, initialMarketNo, createMarketCost, traderBonus, groupAddAnswerCost, groupSoftAnswerThreshold, groupHardAnswerSafetyCap, initialAccountBalance, maximumDebtAllowed, minimumBet, maxDustPerSale, initialBetFee, buySharesFee, sellSharesFee]
 

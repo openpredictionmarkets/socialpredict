@@ -1,6 +1,8 @@
 package setup
 
 import (
+	"reflect"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -97,6 +99,23 @@ economics:
 	policy := cfg.Economics.MarketIncentives.MultipleChoiceBinary
 	if policy.AddAnswerCost != 2 || policy.SoftAnswerReviewThreshold != 12 || policy.HardAnswerSafetyCap != 50 {
 		t.Fatalf("unexpected multiple choice policy: %+v", policy)
+	}
+}
+
+func TestEmbeddedSetupYAMLDefinesAllExplanations(t *testing.T) {
+	cfg, err := LoadEconomicConfigFromSource(EmbeddedSource{})
+	if err != nil {
+		t.Fatalf("LoadEconomicConfigFromSource(EmbeddedSource{}) returned error: %v", err)
+	}
+
+	val := reflect.ValueOf(cfg.Explanations)
+	typ := val.Type()
+	for i := 0; i < val.NumField(); i++ {
+		field := typ.Field(i)
+		got := strings.TrimSpace(val.Field(i).String())
+		if got == "" {
+			t.Errorf("embedded setup.yaml missing non-empty explanation for %s (yaml:%q)", field.Name, field.Tag.Get("yaml"))
+		}
 	}
 }
 
