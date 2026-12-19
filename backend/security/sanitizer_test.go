@@ -104,6 +104,30 @@ func TestSanitizer_SanitizeDisplayName(t *testing.T) {
 			expected: "",
 			wantErr:  true,
 		},
+		{
+			name:     "display name with apostrophe",
+			input:    "O'Connor",
+			expected: "O'Connor",
+			wantErr:  false,
+		},
+		{
+			name:     "display name with quotes and ampersand",
+			input:    `Alice "Ace" & Bob`,
+			expected: `Alice "Ace" & Bob`,
+			wantErr:  false,
+		},
+		{
+			name:     "display name with stripped HTML and apostrophe",
+			input:    "<b>O'Connor</b>",
+			expected: "O'Connor",
+			wantErr:  false,
+		},
+		{
+			name:     "display name preserves escaped angle brackets",
+			input:    "&lt;script&gt;alert(1)&lt;/script&gt;",
+			expected: "&lt;script&gt;alert(1)&lt;/script&gt;",
+			wantErr:  false,
+		},
 	}
 
 	for _, tt := range tests {
@@ -159,6 +183,24 @@ func TestSanitizer_SanitizeDescription(t *testing.T) {
 			expected: "",
 			wantErr:  true,
 		},
+		{
+			name:     "description with apostrophe, quotes, and ampersand",
+			input:    `It's a "test" & more`,
+			expected: `It's a "test" & more`,
+			wantErr:  false,
+		},
+		{
+			name:     "description with basic HTML and apostrophe",
+			input:    "It's <b>bold</b> & clear",
+			expected: "It's <b>bold</b> & clear",
+			wantErr:  false,
+		},
+		{
+			name:     "description preserves escaped angle brackets",
+			input:    "&lt;script&gt;alert(1)&lt;/script&gt;",
+			expected: "&lt;script&gt;alert(1)&lt;/script&gt;",
+			wantErr:  false,
+		},
 	}
 
 	for _, tt := range tests {
@@ -207,6 +249,30 @@ func TestSanitizer_SanitizeMarketTitle(t *testing.T) {
 			input:    string(make([]byte, 161)),
 			expected: "",
 			wantErr:  true,
+		},
+		{
+			name:     "market title with apostrophe",
+			input:    "Test Market Please Don't Ignore",
+			expected: "Test Market Please Don't Ignore",
+			wantErr:  false,
+		},
+		{
+			name:     "market title with quotes and ampersand",
+			input:    `Will "AT&T" beat Q4?`,
+			expected: `Will "AT&T" beat Q4?`,
+			wantErr:  false,
+		},
+		{
+			name:     "market title with stripped HTML and apostrophe",
+			input:    "Will <b>O'Reilly's</b> book win?",
+			expected: "Will O'Reilly's book win?",
+			wantErr:  false,
+		},
+		{
+			name:     "market title preserves escaped angle brackets",
+			input:    "&lt;script&gt;alert(1)&lt;/script&gt;",
+			expected: "&lt;script&gt;alert(1)&lt;/script&gt;",
+			wantErr:  false,
 		},
 	}
 

@@ -57,6 +57,18 @@ func (s *Sanitizer) SanitizeUsername(username string) (string, error) {
 }
 
 // SanitizeDisplayName removes HTML/script content but allows basic formatting
+var plainTextEntityUnescaper = strings.NewReplacer(
+	"&#39;", "'",
+	"&#34;", `"`,
+	"&amp;", "&",
+)
+
+// unescapePlainTextEntities restores safe text punctuation that bluemonday escapes
+// in text nodes without unescaping angle brackets (<, >).
+func unescapePlainTextEntities(s string) string {
+	return plainTextEntityUnescaper.Replace(s)
+}
+
 func (s *Sanitizer) SanitizeDisplayName(displayName string) (string, error) {
 	displayName = strings.TrimSpace(displayName)
 
@@ -71,7 +83,7 @@ func (s *Sanitizer) SanitizeDisplayName(displayName string) (string, error) {
 		return "", fmt.Errorf("display name contains potentially dangerous content")
 	}
 
-	sanitized := strings.TrimSpace(s.strictPolicy.Sanitize(displayName))
+	sanitized := strings.TrimSpace(unescapePlainTextEntities(s.strictPolicy.Sanitize(displayName)))
 	if sanitized == "" {
 		return "", fmt.Errorf("display name cannot be empty")
 	}
@@ -91,7 +103,7 @@ func (s *Sanitizer) SanitizeDescription(description string) (string, error) {
 		return "", fmt.Errorf("description contains potentially dangerous content")
 	}
 
-	sanitized := strings.TrimSpace(s.basicPolicy.Sanitize(description))
+	sanitized := strings.TrimSpace(unescapePlainTextEntities(s.basicPolicy.Sanitize(description)))
 
 	return sanitized, nil
 }
@@ -111,7 +123,7 @@ func (s *Sanitizer) SanitizeMarketTitle(title string) (string, error) {
 		return "", fmt.Errorf("market title contains potentially dangerous content")
 	}
 
-	sanitized := strings.TrimSpace(s.strictPolicy.Sanitize(title))
+	sanitized := strings.TrimSpace(unescapePlainTextEntities(s.strictPolicy.Sanitize(title)))
 	if sanitized == "" {
 		return "", fmt.Errorf("market title cannot be empty")
 	}
