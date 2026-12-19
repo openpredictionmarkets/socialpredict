@@ -59,10 +59,7 @@ func ListUserOwnedMarketsHandler(svc userOwnedMarketLister, auth authsvc.Authent
 				return
 			}
 			response := lifecycleMarketResponseFromDiscoveryRows(r.Context(), svc, page)
-			_ = handlers.WriteResult(w, http.StatusOK, userOwnedMarketsResponse{
-				Markets: response.Markets,
-				Total:   response.Total,
-			})
+			_ = handlers.WriteResult(w, http.StatusOK, userOwnedMarketsResponse(response))
 			return
 		}
 
@@ -72,9 +69,6 @@ func ListUserOwnedMarketsHandler(svc userOwnedMarketLister, auth authsvc.Authent
 			return
 		}
 		response := lifecycleMarketResponseFromMarkets(r.Context(), svc, markets)
-		_ = handlers.WriteResult(w, http.StatusOK, userOwnedMarketsResponse{
-			Markets: response.Markets,
-			Total:   response.Total,
-		})
+		_ = handlers.WriteResult(w, http.StatusOK, userOwnedMarketsResponse(response))
 	}
 }

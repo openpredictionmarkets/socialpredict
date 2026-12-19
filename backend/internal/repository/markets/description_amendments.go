@@ -459,15 +459,16 @@ func (r *GormRepository) UpdateMarketGovernanceSettings(ctx context.Context, upd
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var row models.MarketGovernanceSettings
 		err := tx.First(&row, 1).Error
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
 			row = models.MarketGovernanceSettings{
 				ID:                                      1,
 				Version:                                 1,
 				MarketGroupAnswerAdditionApprovalPolicy: dmarkets.MarketGroupAnswerAdditionApprovalPolicyModerator,
 			}
-		} else if err != nil {
+		case err != nil:
 			return err
-		} else if update.Version != 0 && update.Version != row.Version {
+		case update.Version != 0 && update.Version != row.Version:
 			return dmarkets.ErrInvalidState
 		}
 		if update.AutoApproveDescriptionAmendments != nil {

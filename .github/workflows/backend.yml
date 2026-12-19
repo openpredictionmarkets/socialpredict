@@ -94,6 +94,23 @@ jobs:
           sleep 10
           kill $SERVER_PID
 
+  static-analysis:
+    name: static-analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Go (from go.mod)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          check-latest: true
+          cache: true
+      - name: Run golangci-lint (govet, staticcheck, gosec, gocritic, gocyclo)
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16
+          working-directory: backend
+
   # Dynamic, ANY-version unit matrix (driven by prepare-matrix output)
   unit_matrix:
     name: unit (matrix)

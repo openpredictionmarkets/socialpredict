@@ -278,7 +278,7 @@ func TestServiceGetUserFinancials(t *testing.T) {
 		t.Fatalf("GetUserFinancials returned error: %v", err)
 	}
 
-	if snapshot == nil || len(snapshot) == 0 {
+	if len(snapshot) == 0 {
 		t.Fatalf("expected financial snapshot, got %v", snapshot)
 	}
 	if _, ok := snapshot["accountBalance"]; !ok {
