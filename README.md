@@ -12,9 +12,9 @@
 
 [release-img]: https://img.shields.io/github/v/release/openpredictionmarkets/socialpredict?label=release
 [release]: https://github.com/openpredictionmarkets/socialpredict/releases/latest
-[clones-14d-img]: https://img.shields.io/badge/14d%20clones-1%2C785-62c3f8
-[unique-cloners-14d-img]: https://img.shields.io/badge/14d%20cloners-232-2ea043
-[traffic-updated-img]: https://img.shields.io/badge/traffic%20updated-2026%2F12%2F13%2015%3A36%20UTC-6e7681
+[clones-14d-img]: https://img.shields.io/badge/14d%20clones-2%2C279-62c3f8
+[unique-cloners-14d-img]: https://img.shields.io/badge/14d%20cloners-485-2ea043
+[traffic-updated-img]: https://img.shields.io/badge/traffic%20updated-2026%2F12%2F20%2007%3A38%20UTC-6e7681
 [traffic-snapshot]: README/METRICS/github-traffic-latest.json
 [traffic]: https://github.com/openpredictionmarkets/socialpredict/graphs/traffic
 [test-img]: https://github.com/openpredictionmarkets/socialpredict/actions/workflows/backend.yml/badge.svg?branch=main
