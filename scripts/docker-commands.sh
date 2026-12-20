@@ -58,6 +58,11 @@ sp_up() {
       touch "${ACME_FILE}"
       chmod 600 "${ACME_FILE}"
     fi
+
+    # Ensure host-mounted uploads directory exists and is writable by non-root backend user
+    UPLOADS_DIR="${SCRIPT_DIR}/data/uploads/social-share"
+    mkdir -p "${UPLOADS_DIR}"
+    chmod -R a+rwX "${SCRIPT_DIR}/data/uploads"
   fi
 
   docker compose --env-file "${SCRIPT_DIR}/.env" "${COMPOSE_FILES[@]}" up -d
@@ -73,7 +78,7 @@ sp_up() {
 }
 
 sp_down() {
-  docker compose --env-file "${SCRIPT_DIR}/.env" "${COMPOSE_FILES[@]}" down -v
+  docker compose --env-file "${SCRIPT_DIR}/.env" "${COMPOSE_FILES[@]}" down -v --remove-orphans
 }
 
 print_cleanup_help() {
