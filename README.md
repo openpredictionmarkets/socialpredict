@@ -228,6 +228,7 @@ OpenPredictionMarkets deployment conventions:
 
 ### API, Operations, and Load Testing
 
+- [Backend Architecture & Codebase Navigation](/backend/README.md)
 - [Canonical Backend API documentation](/backend/docs/README.md)
 - [Load Testing Guide](/loadtest/README.md)
 - [Load Test CLI Runbook](/loadtest/cli/OPERATING.md)
